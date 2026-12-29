@@ -1,0 +1,4218 @@
+{
+  "schema_version": "1.0.0",
+  "ruleset": "Zombicide: Black Plague (Fantasy Stage 2)",
+  "source_pdf": "rulebook-black-plague mission.pdf (pp. 38-50, Quests 0-10)",
+  "tiles_reference": "zombicide_bp_tiles.json",
+  "audit_status": "DATA_LOCK_VERIFIED",
+  "total_quests": 11,
+  "summary_stats": {
+    "total_tile_placements": 61,
+    "total_doors": 104,
+    "total_spawn_locations": 36,
+    "total_spawn_tokens": 37,
+    "total_objectives": 54,
+    "total_vaults": 17,
+    "validation_errors": 0,
+    "interior_room_door_warnings": 5
+  },
+  "quests": [
+    {
+      "quest_id": "quest_00",
+      "quest_number": 0,
+      "title": "Danse Macabre",
+      "difficulty": "easy",
+      "is_tutorial": true,
+      "estimated_time_min": 45,
+      "min_survivors": 4,
+      "required_survivor_count": null,
+      "fail_on_any_survivor_death": false,
+      "rulebook_pages": [
+        38,
+        39
+      ],
+      "grid_size": {
+        "cols": 2,
+        "rows": 1
+      },
+      "tiles": [
+        {
+          "tile_id": "9R",
+          "col": 0,
+          "row": 0,
+          "rotation_deg": 0
+        },
+        {
+          "tile_id": "4V",
+          "col": 1,
+          "row": 0,
+          "rotation_deg": 270
+        }
+      ],
+      "player_start_zone": {
+        "tile_id": "9R",
+        "zone_id": "street_3",
+        "global_zone_id": "9R:street_3"
+      },
+      "exit_zone": {
+        "tile_id": "4V",
+        "zone_id": "room_4",
+        "global_zone_id": "4V:room_4"
+      },
+      "spawn_zones": [
+        {
+          "spawn_id": "spawn_00_01",
+          "tile_id": "9R",
+          "zone_id": "street_1",
+          "global_zone_id": "9R:street_1",
+          "color": "red",
+          "active_at_start": true,
+          "activation_trigger": null,
+          "token_count": 1
+        },
+        {
+          "spawn_id": "spawn_00_02",
+          "tile_id": "4V",
+          "zone_id": "street_4",
+          "global_zone_id": "4V:street_4",
+          "color": "green",
+          "active_at_start": false,
+          "activation_trigger": "green_objective_taken",
+          "token_count": 1
+        }
+      ],
+      "initial_zombies": [
+        {
+          "tile_id": "9R",
+          "zone_id": "street_2",
+          "global_zone_id": "9R:street_2",
+          "zombie_type": "walker",
+          "count": 1,
+          "tag": "tutorial_initial_walker"
+        },
+        {
+          "tile_id": "9R",
+          "zone_id": "room_2",
+          "global_zone_id": "9R:room_2",
+          "zombie_type": "fatty",
+          "count": 1,
+          "tag": "tutorial_initial_fatty"
+        },
+        {
+          "tile_id": "9R",
+          "zone_id": "room_4",
+          "global_zone_id": "9R:room_4",
+          "zombie_type": "runner",
+          "count": 1,
+          "tag": "tutorial_initial_runner"
+        }
+      ],
+      "objectives": {
+        "xp_per_objective": 5,
+        "pool": {
+          "blue_face_up": 1,
+          "red_random": 1,
+          "green_random": 1
+        },
+        "tokens": [
+          {
+            "objective_id": "obj_00_01",
+            "tile_id": "9R",
+            "zone_id": "room_3",
+            "global_zone_id": "9R:room_3",
+            "face_up_color": "blue",
+            "special_id": null,
+            "on_take_effect": "unlock_blue_door"
+          },
+          {
+            "objective_id": "obj_00_02",
+            "tile_id": "4V",
+            "zone_id": "street_1",
+            "global_zone_id": "4V:street_1",
+            "face_up_color": null,
+            "special_id": null,
+            "on_take_effect": "reveal_from_red_green_pool"
+          },
+          {
+            "objective_id": "obj_00_03",
+            "tile_id": "4V",
+            "zone_id": "street_5",
+            "global_zone_id": "4V:street_5",
+            "face_up_color": null,
+            "special_id": null,
+            "on_take_effect": "reveal_from_red_green_pool"
+          }
+        ]
+      },
+      "vaults": [
+        {
+          "vault_color": "yellow",
+          "artifact_count": 0,
+          "custom_contents": [],
+          "doors": [
+            {
+              "tile_id": "4V",
+              "zone_id": "room_1",
+              "global_zone_id": "4V:room_1",
+              "locked_until": null
+            },
+            {
+              "tile_id": "4V",
+              "zone_id": "room_3",
+              "global_zone_id": "4V:room_3",
+              "locked_until": null
+            }
+          ]
+        }
+      ],
+      "doors": [
+        {
+          "door_id": "door_00_01",
+          "zone_a": {
+            "tile_id": "9R",
+            "zone_id": "room_3",
+            "global_zone_id": "9R:room_3"
+          },
+          "zone_b": {
+            "tile_id": "9R",
+            "zone_id": "street_3",
+            "global_zone_id": "9R:street_3"
+          },
+          "color": "standard",
+          "initial_state": "open",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_00_02",
+          "zone_a": {
+            "tile_id": "9R",
+            "zone_id": "street_2",
+            "global_zone_id": "9R:street_2"
+          },
+          "zone_b": {
+            "tile_id": "9R",
+            "zone_id": "room_1",
+            "global_zone_id": "9R:room_1"
+          },
+          "color": "blue",
+          "initial_state": "locked",
+          "unlock_trigger": "blue_objective_taken"
+        },
+        {
+          "door_id": "door_00_03",
+          "zone_a": {
+            "tile_id": "9R",
+            "zone_id": "room_1",
+            "global_zone_id": "9R:room_1"
+          },
+          "zone_b": {
+            "tile_id": "9R",
+            "zone_id": "room_2",
+            "global_zone_id": "9R:room_2"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_00_04",
+          "zone_a": {
+            "tile_id": "9R",
+            "zone_id": "room_2",
+            "global_zone_id": "9R:room_2"
+          },
+          "zone_b": {
+            "tile_id": "9R",
+            "zone_id": "room_4",
+            "global_zone_id": "9R:room_4"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_00_05",
+          "zone_a": {
+            "tile_id": "4V",
+            "zone_id": "street_2",
+            "global_zone_id": "4V:street_2"
+          },
+          "zone_b": {
+            "tile_id": "4V",
+            "zone_id": "room_3",
+            "global_zone_id": "4V:room_3"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_00_06",
+          "zone_a": {
+            "tile_id": "4V",
+            "zone_id": "street_4",
+            "global_zone_id": "4V:street_4"
+          },
+          "zone_b": {
+            "tile_id": "4V",
+            "zone_id": "room_4",
+            "global_zone_id": "4V:room_4"
+          },
+          "color": "green",
+          "initial_state": "locked",
+          "unlock_trigger": "green_objective_taken"
+        }
+      ],
+      "deck_modifications": {
+        "exclude_spawn_card_ids": [
+          "41",
+          "42",
+          "43",
+          "44",
+          "45",
+          "46"
+        ],
+        "exclude_equipment_ids": [],
+        "treat_abomination_as_fatty": true
+      },
+      "special_rules": [
+        {
+          "rule_id": "q00_no_necromancers",
+          "description": "Remove all 6 Necromancer cards (#41-#46) from the Zombie deck before setup."
+        },
+        {
+          "rule_id": "q00_abomination_as_fatty",
+          "description": "Treat all Abomination spawns as Fatties instead."
+        },
+        {
+          "rule_id": "q00_empty_vault",
+          "description": "Yellow Vault contains 0 artifacts (shortcut only)."
+        },
+        {
+          "rule_id": "q00_colored_locks",
+          "description": "Blue Objective (face-up in 9R:room_3) unlocks the Blue Door. Taking the Green Objective unlocks the Green Door and activates the Green Spawn Zone (4V:street_4)."
+        }
+      ],
+      "win_conditions": {
+        "ordered": false,
+        "conditions": [
+          {
+            "type": "all_survivors_reach_exit",
+            "zone": {
+              "tile_id": "4V",
+              "zone_id": "room_4",
+              "global_zone_id": "4V:room_4"
+            },
+            "require_no_zombies_in_exit": false
+          }
+        ]
+      },
+      "lose_conditions": [
+        {
+          "type": "all_survivors_eliminated"
+        }
+      ]
+    },
+    {
+      "quest_id": "quest_01",
+      "quest_number": 1,
+      "title": "Big Game Hunting",
+      "difficulty": "easy",
+      "is_tutorial": false,
+      "estimated_time_min": 60,
+      "min_survivors": 6,
+      "required_survivor_count": null,
+      "fail_on_any_survivor_death": false,
+      "rulebook_pages": [
+        40
+      ],
+      "grid_size": {
+        "cols": 2,
+        "rows": 2
+      },
+      "tiles": [
+        {
+          "tile_id": "2R",
+          "col": 0,
+          "row": 0,
+          "rotation_deg": 90
+        },
+        {
+          "tile_id": "8V",
+          "col": 1,
+          "row": 0,
+          "rotation_deg": 180
+        },
+        {
+          "tile_id": "9V",
+          "col": 0,
+          "row": 1,
+          "rotation_deg": 180
+        },
+        {
+          "tile_id": "1V",
+          "col": 1,
+          "row": 1,
+          "rotation_deg": 0
+        }
+      ],
+      "player_start_zone": {
+        "tile_id": "2R",
+        "zone_id": "street_5",
+        "global_zone_id": "2R:street_5"
+      },
+      "exit_zone": null,
+      "spawn_zones": [
+        {
+          "spawn_id": "spawn_01_01",
+          "tile_id": "2R",
+          "zone_id": "street_1",
+          "global_zone_id": "2R:street_1",
+          "color": "red",
+          "active_at_start": true,
+          "activation_trigger": null,
+          "token_count": 1
+        },
+        {
+          "spawn_id": "spawn_01_02",
+          "tile_id": "1V",
+          "zone_id": "street_3",
+          "global_zone_id": "1V:street_3",
+          "color": "red",
+          "active_at_start": true,
+          "activation_trigger": null,
+          "token_count": 1
+        },
+        {
+          "spawn_id": "spawn_01_03",
+          "tile_id": "9V",
+          "zone_id": "street_1",
+          "global_zone_id": "9V:street_1",
+          "color": "red",
+          "active_at_start": true,
+          "activation_trigger": null,
+          "token_count": 1
+        }
+      ],
+      "initial_zombies": [],
+      "objectives": {
+        "xp_per_objective": 5,
+        "pool": {
+          "blue_random": 1,
+          "red_random": 6
+        },
+        "tokens": [
+          {
+            "objective_id": "obj_01_01",
+            "tile_id": "2R",
+            "zone_id": "room_4",
+            "global_zone_id": "2R:room_4",
+            "face_up_color": null,
+            "special_id": null,
+            "on_take_effect": "reveal_from_pool_blue_triggers_boss"
+          },
+          {
+            "objective_id": "obj_01_02",
+            "tile_id": "2R",
+            "zone_id": "room_3",
+            "global_zone_id": "2R:room_3",
+            "face_up_color": null,
+            "special_id": null,
+            "on_take_effect": "reveal_from_pool_blue_triggers_boss"
+          },
+          {
+            "objective_id": "obj_01_03",
+            "tile_id": "8V",
+            "zone_id": "room_5",
+            "global_zone_id": "8V:room_5",
+            "face_up_color": null,
+            "special_id": null,
+            "on_take_effect": "reveal_from_pool_blue_triggers_boss"
+          },
+          {
+            "objective_id": "obj_01_04",
+            "tile_id": "8V",
+            "zone_id": "room_3",
+            "global_zone_id": "8V:room_3",
+            "face_up_color": null,
+            "special_id": null,
+            "on_take_effect": "reveal_from_pool_blue_triggers_boss"
+          },
+          {
+            "objective_id": "obj_01_05",
+            "tile_id": "9V",
+            "zone_id": "room_2",
+            "global_zone_id": "9V:room_2",
+            "face_up_color": null,
+            "special_id": null,
+            "on_take_effect": "reveal_from_pool_blue_triggers_boss"
+          },
+          {
+            "objective_id": "obj_01_06",
+            "tile_id": "9V",
+            "zone_id": "room_1",
+            "global_zone_id": "9V:room_1",
+            "face_up_color": null,
+            "special_id": null,
+            "on_take_effect": "reveal_from_pool_blue_triggers_boss"
+          },
+          {
+            "objective_id": "obj_01_07",
+            "tile_id": "1V",
+            "zone_id": "room_1",
+            "global_zone_id": "1V:room_1",
+            "face_up_color": null,
+            "special_id": null,
+            "on_take_effect": "reveal_from_pool_blue_triggers_boss"
+          }
+        ]
+      },
+      "vaults": [
+        {
+          "vault_color": "yellow",
+          "artifact_count": 1,
+          "custom_contents": [],
+          "doors": [
+            {
+              "tile_id": "2R",
+              "zone_id": "room_4",
+              "global_zone_id": "2R:room_4",
+              "locked_until": null
+            },
+            {
+              "tile_id": "1V",
+              "zone_id": "room_1",
+              "global_zone_id": "1V:room_1",
+              "locked_until": null
+            }
+          ]
+        },
+        {
+          "vault_color": "violet",
+          "artifact_count": 1,
+          "custom_contents": [],
+          "doors": [
+            {
+              "tile_id": "8V",
+              "zone_id": "room_5",
+              "global_zone_id": "8V:room_5",
+              "locked_until": null
+            },
+            {
+              "tile_id": "9V",
+              "zone_id": "room_2",
+              "global_zone_id": "9V:room_2",
+              "locked_until": null
+            }
+          ]
+        }
+      ],
+      "doors": [
+        {
+          "door_id": "door_01_01",
+          "zone_a": {
+            "tile_id": "2R",
+            "zone_id": "street_4",
+            "global_zone_id": "2R:street_4"
+          },
+          "zone_b": {
+            "tile_id": "2R",
+            "zone_id": "room_4",
+            "global_zone_id": "2R:room_4"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_01_02",
+          "zone_a": {
+            "tile_id": "2R",
+            "zone_id": "street_1",
+            "global_zone_id": "2R:street_1"
+          },
+          "zone_b": {
+            "tile_id": "2R",
+            "zone_id": "room_2",
+            "global_zone_id": "2R:room_2"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_01_03",
+          "zone_a": {
+            "tile_id": "2R",
+            "zone_id": "street_1",
+            "global_zone_id": "2R:street_1"
+          },
+          "zone_b": {
+            "tile_id": "8V",
+            "zone_id": "room_7",
+            "global_zone_id": "8V:room_7"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_01_04",
+          "zone_a": {
+            "tile_id": "9V",
+            "zone_id": "street_5",
+            "global_zone_id": "9V:street_5"
+          },
+          "zone_b": {
+            "tile_id": "9V",
+            "zone_id": "room_2",
+            "global_zone_id": "9V:room_2"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_01_05",
+          "zone_a": {
+            "tile_id": "9V",
+            "zone_id": "street_3",
+            "global_zone_id": "9V:street_3"
+          },
+          "zone_b": {
+            "tile_id": "2R",
+            "zone_id": "room_1",
+            "global_zone_id": "2R:room_1"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_01_06",
+          "zone_a": {
+            "tile_id": "9V",
+            "zone_id": "street_1",
+            "global_zone_id": "9V:street_1"
+          },
+          "zone_b": {
+            "tile_id": "9V",
+            "zone_id": "room_2",
+            "global_zone_id": "9V:room_2"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_01_07",
+          "zone_a": {
+            "tile_id": "9V",
+            "zone_id": "street_1",
+            "global_zone_id": "9V:street_1"
+          },
+          "zone_b": {
+            "tile_id": "9V",
+            "zone_id": "room_1",
+            "global_zone_id": "9V:room_1"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_01_08",
+          "zone_a": {
+            "tile_id": "1V",
+            "zone_id": "street_3",
+            "global_zone_id": "1V:street_3"
+          },
+          "zone_b": {
+            "tile_id": "8V",
+            "zone_id": "room_1",
+            "global_zone_id": "8V:room_1"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_01_09",
+          "zone_a": {
+            "tile_id": "1V",
+            "zone_id": "street_3",
+            "global_zone_id": "1V:street_3"
+          },
+          "zone_b": {
+            "tile_id": "1V",
+            "zone_id": "room_1",
+            "global_zone_id": "1V:room_1"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        }
+      ],
+      "deck_modifications": {
+        "exclude_spawn_card_ids": [],
+        "exclude_equipment_ids": [],
+        "treat_abomination_as_fatty": false
+      },
+      "special_rules": [
+        {
+          "rule_id": "q01_blue_objective_boss_spawn",
+          "description": "When the Blue Objective is taken, immediately spawn a Necromancer in that Zone (or an Abomination if a Necromancer is already on the board)."
+        }
+      ],
+      "win_conditions": {
+        "ordered": false,
+        "conditions": [
+          {
+            "type": "kill_zombie_type",
+            "zombie_type": "abomination",
+            "min_count": 1
+          },
+          {
+            "type": "kill_zombie_type",
+            "zombie_type": "necromancer",
+            "min_count": 1
+          },
+          {
+            "type": "take_all_objectives"
+          }
+        ]
+      },
+      "lose_conditions": [
+        {
+          "type": "all_survivors_eliminated"
+        },
+        {
+          "type": "necromancer_escape_limit_reached"
+        }
+      ]
+    },
+    {
+      "quest_id": "quest_02",
+      "quest_number": 2,
+      "title": "The Black Book",
+      "difficulty": "easy",
+      "is_tutorial": false,
+      "estimated_time_min": 60,
+      "min_survivors": 6,
+      "required_survivor_count": null,
+      "fail_on_any_survivor_death": false,
+      "rulebook_pages": [
+        41
+      ],
+      "grid_size": {
+        "cols": 2,
+        "rows": 2
+      },
+      "tiles": [
+        {
+          "tile_id": "8R",
+          "col": 0,
+          "row": 0,
+          "rotation_deg": 270
+        },
+        {
+          "tile_id": "5R",
+          "col": 1,
+          "row": 0,
+          "rotation_deg": 90
+        },
+        {
+          "tile_id": "4V",
+          "col": 0,
+          "row": 1,
+          "rotation_deg": 180
+        },
+        {
+          "tile_id": "7V",
+          "col": 1,
+          "row": 1,
+          "rotation_deg": 270
+        }
+      ],
+      "player_start_zone": {
+        "tile_id": "8R",
+        "zone_id": "street_1",
+        "global_zone_id": "8R:street_1"
+      },
+      "exit_zone": null,
+      "spawn_zones": [
+        {
+          "spawn_id": "spawn_02_01",
+          "tile_id": "8R",
+          "zone_id": "street_3",
+          "global_zone_id": "8R:street_3",
+          "color": "green",
+          "active_at_start": false,
+          "activation_trigger": "green_objective_taken",
+          "token_count": 1
+        },
+        {
+          "spawn_id": "spawn_02_02",
+          "tile_id": "5R",
+          "zone_id": "street_1",
+          "global_zone_id": "5R:street_1",
+          "color": "red",
+          "active_at_start": true,
+          "activation_trigger": null,
+          "token_count": 1
+        },
+        {
+          "spawn_id": "spawn_02_03",
+          "tile_id": "7V",
+          "zone_id": "street_5",
+          "global_zone_id": "7V:street_5",
+          "color": "red",
+          "active_at_start": true,
+          "activation_trigger": null,
+          "token_count": 1
+        },
+        {
+          "spawn_id": "spawn_02_04",
+          "tile_id": "4V",
+          "zone_id": "street_4",
+          "global_zone_id": "4V:street_4",
+          "color": "red",
+          "active_at_start": true,
+          "activation_trigger": null,
+          "token_count": 1
+        }
+      ],
+      "initial_zombies": [],
+      "objectives": {
+        "xp_per_objective": 5,
+        "pool": {
+          "blue_random": 1,
+          "green_random": 1,
+          "red_random": 3
+        },
+        "tokens": [
+          {
+            "objective_id": "obj_02_01",
+            "tile_id": "8R",
+            "zone_id": "room_3",
+            "global_zone_id": "8R:room_3",
+            "face_up_color": null,
+            "special_id": "black_book",
+            "on_take_effect": "reveal_from_pool_and_take_black_book"
+          },
+          {
+            "objective_id": "obj_02_02",
+            "tile_id": "5R",
+            "zone_id": "room_3",
+            "global_zone_id": "5R:room_3",
+            "face_up_color": null,
+            "special_id": null,
+            "on_take_effect": "reveal_from_pool"
+          },
+          {
+            "objective_id": "obj_02_03",
+            "tile_id": "4V",
+            "zone_id": "room_2",
+            "global_zone_id": "4V:room_2",
+            "face_up_color": null,
+            "special_id": null,
+            "on_take_effect": "reveal_from_pool"
+          },
+          {
+            "objective_id": "obj_02_04",
+            "tile_id": "7V",
+            "zone_id": "room_1",
+            "global_zone_id": "7V:room_1",
+            "face_up_color": null,
+            "special_id": null,
+            "on_take_effect": "reveal_from_pool"
+          },
+          {
+            "objective_id": "obj_02_05",
+            "tile_id": "7V",
+            "zone_id": "room_3",
+            "global_zone_id": "7V:room_3",
+            "face_up_color": null,
+            "special_id": null,
+            "on_take_effect": "reveal_from_pool"
+          }
+        ]
+      },
+      "vaults": [
+        {
+          "vault_color": "yellow",
+          "artifact_count": 1,
+          "custom_contents": [],
+          "doors": [
+            {
+              "tile_id": "4V",
+              "zone_id": "room_4",
+              "global_zone_id": "4V:room_4",
+              "locked_until": null
+            },
+            {
+              "tile_id": "4V",
+              "zone_id": "room_3",
+              "global_zone_id": "4V:room_3",
+              "locked_until": null
+            }
+          ]
+        },
+        {
+          "vault_color": "violet",
+          "artifact_count": 1,
+          "custom_contents": [],
+          "doors": [
+            {
+              "tile_id": "5R",
+              "zone_id": "room_4",
+              "global_zone_id": "5R:room_4",
+              "locked_until": null
+            },
+            {
+              "tile_id": "5R",
+              "zone_id": "room_1",
+              "global_zone_id": "5R:room_1",
+              "locked_until": null
+            }
+          ]
+        }
+      ],
+      "doors": [
+        {
+          "door_id": "door_02_01",
+          "zone_a": {
+            "tile_id": "8R",
+            "zone_id": "street_3",
+            "global_zone_id": "8R:street_3"
+          },
+          "zone_b": {
+            "tile_id": "8R",
+            "zone_id": "room_4",
+            "global_zone_id": "8R:room_4"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_02_02",
+          "zone_a": {
+            "tile_id": "4V",
+            "zone_id": "street_4",
+            "global_zone_id": "4V:street_4"
+          },
+          "zone_b": {
+            "tile_id": "4V",
+            "zone_id": "room_4",
+            "global_zone_id": "4V:room_4"
+          },
+          "color": "green",
+          "initial_state": "locked",
+          "unlock_trigger": "green_objective_taken"
+        },
+        {
+          "door_id": "door_02_03",
+          "zone_a": {
+            "tile_id": "4V",
+            "zone_id": "street_1",
+            "global_zone_id": "4V:street_1"
+          },
+          "zone_b": {
+            "tile_id": "4V",
+            "zone_id": "room_2",
+            "global_zone_id": "4V:room_2"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_02_04",
+          "zone_a": {
+            "tile_id": "4V",
+            "zone_id": "street_1",
+            "global_zone_id": "4V:street_1"
+          },
+          "zone_b": {
+            "tile_id": "4V",
+            "zone_id": "room_1",
+            "global_zone_id": "4V:room_1"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_02_05",
+          "zone_a": {
+            "tile_id": "7V",
+            "zone_id": "street_5",
+            "global_zone_id": "7V:street_5"
+          },
+          "zone_b": {
+            "tile_id": "7V",
+            "zone_id": "room_4",
+            "global_zone_id": "7V:room_4"
+          },
+          "color": "blue",
+          "initial_state": "locked",
+          "unlock_trigger": "blue_objective_taken"
+        },
+        {
+          "door_id": "door_02_06",
+          "zone_a": {
+            "tile_id": "7V",
+            "zone_id": "street_2",
+            "global_zone_id": "7V:street_2"
+          },
+          "zone_b": {
+            "tile_id": "7V",
+            "zone_id": "room_3",
+            "global_zone_id": "7V:room_3"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        }
+      ],
+      "deck_modifications": {
+        "exclude_spawn_card_ids": [],
+        "exclude_equipment_ids": [],
+        "treat_abomination_as_fatty": false
+      },
+      "special_rules": [
+        {
+          "rule_id": "q02_colored_locks",
+          "description": "Blue Objective unlocks the Blue Door (7V:street_5 <-> 7V:room_4). Green Objective unlocks the Green Door (4V:street_4 <-> 4V:room_4) and activates the Green Spawn Zone (8R:street_3)."
+        },
+        {
+          "rule_id": "q02_black_book",
+          "description": "The Objective in 8R:room_3 represents The Black Book and must be taken to win."
+        }
+      ],
+      "win_conditions": {
+        "ordered": false,
+        "conditions": [
+          {
+            "type": "take_specific_objective",
+            "objective_id": "obj_02_01",
+            "special_id": "black_book"
+          },
+          {
+            "type": "take_all_vault_artifacts",
+            "count": 2
+          },
+          {
+            "type": "any_survivor_reach_danger_level",
+            "danger_level": "RED"
+          }
+        ]
+      },
+      "lose_conditions": [
+        {
+          "type": "all_survivors_eliminated"
+        },
+        {
+          "type": "necromancer_escape_limit_reached"
+        }
+      ]
+    },
+    {
+      "quest_id": "quest_03",
+      "quest_number": 3,
+      "title": "The Shepherds",
+      "difficulty": "medium",
+      "is_tutorial": false,
+      "estimated_time_min": 90,
+      "min_survivors": 6,
+      "required_survivor_count": null,
+      "fail_on_any_survivor_death": false,
+      "rulebook_pages": [
+        42
+      ],
+      "grid_size": {
+        "cols": 2,
+        "rows": 3
+      },
+      "tiles": [
+        {
+          "tile_id": "3V",
+          "col": 0,
+          "row": 0,
+          "rotation_deg": 0
+        },
+        {
+          "tile_id": "1R",
+          "col": 1,
+          "row": 0,
+          "rotation_deg": 270
+        },
+        {
+          "tile_id": "4V",
+          "col": 0,
+          "row": 1,
+          "rotation_deg": 180
+        },
+        {
+          "tile_id": "2R",
+          "col": 1,
+          "row": 1,
+          "rotation_deg": 90
+        },
+        {
+          "tile_id": "5R",
+          "col": 0,
+          "row": 2,
+          "rotation_deg": 270
+        },
+        {
+          "tile_id": "9V",
+          "col": 1,
+          "row": 2,
+          "rotation_deg": 90
+        }
+      ],
+      "player_start_zone": {
+        "tile_id": "4V",
+        "zone_id": "street_4",
+        "global_zone_id": "4V:street_4"
+      },
+      "exit_zone": null,
+      "spawn_zones": [
+        {
+          "spawn_id": "spawn_03_01",
+          "tile_id": "3V",
+          "zone_id": "street_1",
+          "global_zone_id": "3V:street_1",
+          "color": "red",
+          "active_at_start": true,
+          "activation_trigger": null,
+          "token_count": 1
+        },
+        {
+          "spawn_id": "spawn_03_02",
+          "tile_id": "2R",
+          "zone_id": "street_2",
+          "global_zone_id": "2R:street_2",
+          "color": "red",
+          "active_at_start": true,
+          "activation_trigger": null,
+          "token_count": 1
+        },
+        {
+          "spawn_id": "spawn_03_03",
+          "tile_id": "5R",
+          "zone_id": "street_1",
+          "global_zone_id": "5R:street_1",
+          "color": "red",
+          "active_at_start": true,
+          "activation_trigger": null,
+          "token_count": 1
+        }
+      ],
+      "initial_zombies": [],
+      "objectives": {
+        "xp_per_objective": 5,
+        "pool": {
+          "blue_random": 1,
+          "green_random": 1,
+          "red_random": 5
+        },
+        "tokens": [
+          {
+            "objective_id": "obj_03_01",
+            "tile_id": "3V",
+            "zone_id": "room_1",
+            "global_zone_id": "3V:room_1",
+            "face_up_color": null,
+            "special_id": null,
+            "on_take_effect": "reveal_from_pool_blue_green_spawn_here"
+          },
+          {
+            "objective_id": "obj_03_02",
+            "tile_id": "1R",
+            "zone_id": "room_2",
+            "global_zone_id": "1R:room_2",
+            "face_up_color": null,
+            "special_id": null,
+            "on_take_effect": "reveal_from_pool_blue_green_spawn_here"
+          },
+          {
+            "objective_id": "obj_03_03",
+            "tile_id": "2R",
+            "zone_id": "room_4",
+            "global_zone_id": "2R:room_4",
+            "face_up_color": null,
+            "special_id": null,
+            "on_take_effect": "reveal_from_pool_blue_green_spawn_here"
+          },
+          {
+            "objective_id": "obj_03_04",
+            "tile_id": "2R",
+            "zone_id": "room_1",
+            "global_zone_id": "2R:room_1",
+            "face_up_color": null,
+            "special_id": null,
+            "on_take_effect": "reveal_from_pool_blue_green_spawn_here"
+          },
+          {
+            "objective_id": "obj_03_05",
+            "tile_id": "5R",
+            "zone_id": "room_4",
+            "global_zone_id": "5R:room_4",
+            "face_up_color": null,
+            "special_id": null,
+            "on_take_effect": "reveal_from_pool_blue_green_spawn_here"
+          },
+          {
+            "objective_id": "obj_03_06",
+            "tile_id": "5R",
+            "zone_id": "room_1",
+            "global_zone_id": "5R:room_1",
+            "face_up_color": null,
+            "special_id": null,
+            "on_take_effect": "reveal_from_pool_blue_green_spawn_here"
+          },
+          {
+            "objective_id": "obj_03_07",
+            "tile_id": "5R",
+            "zone_id": "room_3",
+            "global_zone_id": "5R:room_3",
+            "face_up_color": null,
+            "special_id": null,
+            "on_take_effect": "reveal_from_pool_blue_green_spawn_here"
+          }
+        ]
+      },
+      "vaults": [
+        {
+          "vault_color": "yellow",
+          "artifact_count": 1,
+          "custom_contents": [],
+          "doors": [
+            {
+              "tile_id": "1R",
+              "zone_id": "room_3",
+              "global_zone_id": "1R:room_3",
+              "locked_until": null
+            },
+            {
+              "tile_id": "4V",
+              "zone_id": "room_4",
+              "global_zone_id": "4V:room_4",
+              "locked_until": null
+            }
+          ]
+        },
+        {
+          "vault_color": "violet",
+          "artifact_count": 1,
+          "custom_contents": [],
+          "doors": [
+            {
+              "tile_id": "4V",
+              "zone_id": "room_2",
+              "global_zone_id": "4V:room_2",
+              "locked_until": null
+            },
+            {
+              "tile_id": "9V",
+              "zone_id": "room_2",
+              "global_zone_id": "9V:room_2",
+              "locked_until": null
+            }
+          ]
+        }
+      ],
+      "doors": [
+        {
+          "door_id": "door_03_01",
+          "zone_a": {
+            "tile_id": "3V",
+            "zone_id": "street_2",
+            "global_zone_id": "3V:street_2"
+          },
+          "zone_b": {
+            "tile_id": "3V",
+            "zone_id": "room_3",
+            "global_zone_id": "3V:room_3"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_03_02",
+          "zone_a": {
+            "tile_id": "3V",
+            "zone_id": "street_4",
+            "global_zone_id": "3V:street_4"
+          },
+          "zone_b": {
+            "tile_id": "3V",
+            "zone_id": "room_2",
+            "global_zone_id": "3V:room_2"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_03_03",
+          "zone_a": {
+            "tile_id": "3V",
+            "zone_id": "street_4",
+            "global_zone_id": "3V:street_4"
+          },
+          "zone_b": {
+            "tile_id": "4V",
+            "zone_id": "room_4",
+            "global_zone_id": "4V:room_4"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_03_04",
+          "zone_a": {
+            "tile_id": "1R",
+            "zone_id": "street_5",
+            "global_zone_id": "1R:street_5"
+          },
+          "zone_b": {
+            "tile_id": "1R",
+            "zone_id": "room_2",
+            "global_zone_id": "1R:room_2"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_03_05",
+          "zone_a": {
+            "tile_id": "4V",
+            "zone_id": "street_4",
+            "global_zone_id": "4V:street_4"
+          },
+          "zone_b": {
+            "tile_id": "4V",
+            "zone_id": "room_2",
+            "global_zone_id": "4V:room_2"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_03_06",
+          "zone_a": {
+            "tile_id": "2R",
+            "zone_id": "street_4",
+            "global_zone_id": "2R:street_4"
+          },
+          "zone_b": {
+            "tile_id": "2R",
+            "zone_id": "room_4",
+            "global_zone_id": "2R:room_4"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_03_07",
+          "zone_a": {
+            "tile_id": "2R",
+            "zone_id": "street_5",
+            "global_zone_id": "2R:street_5"
+          },
+          "zone_b": {
+            "tile_id": "4V",
+            "zone_id": "room_1",
+            "global_zone_id": "4V:room_1"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_03_08",
+          "zone_a": {
+            "tile_id": "2R",
+            "zone_id": "street_5",
+            "global_zone_id": "2R:street_5"
+          },
+          "zone_b": {
+            "tile_id": "2R",
+            "zone_id": "room_3",
+            "global_zone_id": "2R:room_3"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_03_09",
+          "zone_a": {
+            "tile_id": "9V",
+            "zone_id": "street_3",
+            "global_zone_id": "9V:street_3"
+          },
+          "zone_b": {
+            "tile_id": "5R",
+            "zone_id": "room_4",
+            "global_zone_id": "5R:room_4"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_03_10",
+          "zone_a": {
+            "tile_id": "9V",
+            "zone_id": "street_3",
+            "global_zone_id": "9V:street_3"
+          },
+          "zone_b": {
+            "tile_id": "9V",
+            "zone_id": "room_1",
+            "global_zone_id": "9V:room_1"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_03_11",
+          "zone_a": {
+            "tile_id": "9V",
+            "zone_id": "street_5",
+            "global_zone_id": "9V:street_5"
+          },
+          "zone_b": {
+            "tile_id": "5R",
+            "zone_id": "room_3",
+            "global_zone_id": "5R:room_3"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_03_12",
+          "zone_a": {
+            "tile_id": "9V",
+            "zone_id": "street_5",
+            "global_zone_id": "9V:street_5"
+          },
+          "zone_b": {
+            "tile_id": "9V",
+            "zone_id": "room_2",
+            "global_zone_id": "9V:room_2"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        }
+      ],
+      "deck_modifications": {
+        "exclude_spawn_card_ids": [],
+        "exclude_equipment_ids": [],
+        "treat_abomination_as_fatty": false
+      },
+      "special_rules": [
+        {
+          "rule_id": "q03_ambush_objectives",
+          "description": "When the Blue or Green Objective is revealed and taken, immediately draw a Zombie card and spawn those Zombies in that Objective's Zone."
+        }
+      ],
+      "win_conditions": {
+        "ordered": false,
+        "conditions": [
+          {
+            "type": "take_all_objectives"
+          }
+        ]
+      },
+      "lose_conditions": [
+        {
+          "type": "all_survivors_eliminated"
+        },
+        {
+          "type": "necromancer_escape_limit_reached"
+        }
+      ]
+    },
+    {
+      "quest_id": "quest_04",
+      "quest_number": 4,
+      "title": "Famine",
+      "difficulty": "medium",
+      "is_tutorial": false,
+      "estimated_time_min": null,
+      "min_survivors": 6,
+      "required_survivor_count": 6,
+      "fail_on_any_survivor_death": true,
+      "rulebook_pages": [
+        43
+      ],
+      "grid_size": {
+        "cols": 2,
+        "rows": 3
+      },
+      "tiles": [
+        {
+          "tile_id": "8R",
+          "col": 0,
+          "row": 0,
+          "rotation_deg": 270
+        },
+        {
+          "tile_id": "3R",
+          "col": 1,
+          "row": 0,
+          "rotation_deg": 90
+        },
+        {
+          "tile_id": "6R",
+          "col": 0,
+          "row": 1,
+          "rotation_deg": 0
+        },
+        {
+          "tile_id": "2R",
+          "col": 1,
+          "row": 1,
+          "rotation_deg": 180
+        },
+        {
+          "tile_id": "5R",
+          "col": 0,
+          "row": 2,
+          "rotation_deg": 180
+        },
+        {
+          "tile_id": "1R",
+          "col": 1,
+          "row": 2,
+          "rotation_deg": 0
+        }
+      ],
+      "player_start_zone": {
+        "tile_id": "6R",
+        "zone_id": "street_4",
+        "global_zone_id": "6R:street_4"
+      },
+      "exit_zone": null,
+      "spawn_zones": [
+        {
+          "spawn_id": "spawn_04_01",
+          "tile_id": "8R",
+          "zone_id": "street_3",
+          "global_zone_id": "8R:street_3",
+          "color": "red",
+          "active_at_start": true,
+          "activation_trigger": null,
+          "token_count": 1
+        },
+        {
+          "spawn_id": "spawn_04_02",
+          "tile_id": "3R",
+          "zone_id": "street_1",
+          "global_zone_id": "3R:street_1",
+          "color": "red",
+          "active_at_start": true,
+          "activation_trigger": null,
+          "token_count": 1
+        },
+        {
+          "spawn_id": "spawn_04_03",
+          "tile_id": "1R",
+          "zone_id": "street_4",
+          "global_zone_id": "1R:street_4",
+          "color": "red",
+          "active_at_start": true,
+          "activation_trigger": null,
+          "token_count": 1
+        },
+        {
+          "spawn_id": "spawn_04_04",
+          "tile_id": "5R",
+          "zone_id": "street_3",
+          "global_zone_id": "5R:street_3",
+          "color": "red",
+          "active_at_start": true,
+          "activation_trigger": null,
+          "token_count": 1
+        }
+      ],
+      "initial_zombies": [],
+      "objectives": {
+        "xp_per_objective": 5,
+        "pool": {
+          "blue_random": 1,
+          "red_random": 4
+        },
+        "tokens": [
+          {
+            "objective_id": "obj_04_01",
+            "tile_id": "8R",
+            "zone_id": "room_1",
+            "global_zone_id": "8R:room_1",
+            "face_up_color": null,
+            "special_id": null,
+            "on_take_effect": "reveal_from_pool_blue_unlocks_yellow_vault"
+          },
+          {
+            "objective_id": "obj_04_02",
+            "tile_id": "3R",
+            "zone_id": "room_2",
+            "global_zone_id": "3R:room_2",
+            "face_up_color": null,
+            "special_id": null,
+            "on_take_effect": "reveal_from_pool_blue_unlocks_yellow_vault"
+          },
+          {
+            "objective_id": "obj_04_03",
+            "tile_id": "5R",
+            "zone_id": "room_4",
+            "global_zone_id": "5R:room_4",
+            "face_up_color": null,
+            "special_id": null,
+            "on_take_effect": "reveal_from_pool_blue_unlocks_yellow_vault"
+          },
+          {
+            "objective_id": "obj_04_04",
+            "tile_id": "5R",
+            "zone_id": "room_1",
+            "global_zone_id": "5R:room_1",
+            "face_up_color": null,
+            "special_id": null,
+            "on_take_effect": "reveal_from_pool_blue_unlocks_yellow_vault"
+          },
+          {
+            "objective_id": "obj_04_05",
+            "tile_id": "1R",
+            "zone_id": "room_2",
+            "global_zone_id": "1R:room_2",
+            "face_up_color": null,
+            "special_id": null,
+            "on_take_effect": "reveal_from_pool_blue_unlocks_yellow_vault"
+          }
+        ]
+      },
+      "vaults": [
+        {
+          "vault_color": "yellow",
+          "artifact_count": 1,
+          "custom_contents": [],
+          "doors": [
+            {
+              "tile_id": "3R",
+              "zone_id": "room_3",
+              "global_zone_id": "3R:room_3",
+              "locked_until": "blue_objective_taken"
+            },
+            {
+              "tile_id": "6R",
+              "zone_id": "room_1",
+              "global_zone_id": "6R:room_1",
+              "locked_until": "blue_objective_taken"
+            }
+          ]
+        }
+      ],
+      "doors": [
+        {
+          "door_id": "door_04_01",
+          "zone_a": {
+            "tile_id": "3R",
+            "zone_id": "street_3",
+            "global_zone_id": "3R:street_3"
+          },
+          "zone_b": {
+            "tile_id": "3R",
+            "zone_id": "room_2",
+            "global_zone_id": "3R:room_2"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_04_02",
+          "zone_a": {
+            "tile_id": "6R",
+            "zone_id": "street_2",
+            "global_zone_id": "6R:street_2"
+          },
+          "zone_b": {
+            "tile_id": "6R",
+            "zone_id": "room_1",
+            "global_zone_id": "6R:room_1"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_04_03",
+          "zone_a": {
+            "tile_id": "6R",
+            "zone_id": "street_3",
+            "global_zone_id": "6R:street_3"
+          },
+          "zone_b": {
+            "tile_id": "8R",
+            "zone_id": "room_3",
+            "global_zone_id": "8R:room_3"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_04_04",
+          "zone_a": {
+            "tile_id": "6R",
+            "zone_id": "street_8",
+            "global_zone_id": "6R:street_8"
+          },
+          "zone_b": {
+            "tile_id": "2R",
+            "zone_id": "room_1",
+            "global_zone_id": "2R:room_1"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_04_05",
+          "zone_a": {
+            "tile_id": "6R",
+            "zone_id": "street_8",
+            "global_zone_id": "6R:street_8"
+          },
+          "zone_b": {
+            "tile_id": "5R",
+            "zone_id": "room_3",
+            "global_zone_id": "5R:room_3"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_04_06",
+          "zone_a": {
+            "tile_id": "6R",
+            "zone_id": "street_6",
+            "global_zone_id": "6R:street_6"
+          },
+          "zone_b": {
+            "tile_id": "5R",
+            "zone_id": "room_4",
+            "global_zone_id": "5R:room_4"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_04_07",
+          "zone_a": {
+            "tile_id": "1R",
+            "zone_id": "street_2",
+            "global_zone_id": "1R:street_2"
+          },
+          "zone_b": {
+            "tile_id": "1R",
+            "zone_id": "room_1",
+            "global_zone_id": "1R:room_1"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_04_08",
+          "zone_a": {
+            "tile_id": "1R",
+            "zone_id": "street_3",
+            "global_zone_id": "1R:street_3"
+          },
+          "zone_b": {
+            "tile_id": "1R",
+            "zone_id": "room_2",
+            "global_zone_id": "1R:room_2"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_04_09",
+          "zone_a": {
+            "tile_id": "1R",
+            "zone_id": "street_5",
+            "global_zone_id": "1R:street_5"
+          },
+          "zone_b": {
+            "tile_id": "5R",
+            "zone_id": "room_1",
+            "global_zone_id": "5R:room_1"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_04_10",
+          "zone_a": {
+            "tile_id": "6R",
+            "zone_id": "street_1",
+            "global_zone_id": "6R:street_1"
+          },
+          "zone_b": {
+            "tile_id": "8R",
+            "zone_id": "room_1",
+            "global_zone_id": "8R:room_1"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_04_11",
+          "zone_a": {
+            "tile_id": "2R",
+            "zone_id": "street_5",
+            "global_zone_id": "2R:street_5"
+          },
+          "zone_b": {
+            "tile_id": "3R",
+            "zone_id": "room_4",
+            "global_zone_id": "3R:room_4"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        }
+      ],
+      "deck_modifications": {
+        "exclude_spawn_card_ids": [],
+        "exclude_equipment_ids": [],
+        "treat_abomination_as_fatty": false
+      },
+      "special_rules": [
+        {
+          "rule_id": "q04_yellow_vault_locked",
+          "description": "Both Yellow Vault doors (3R:room_3 and 6R:room_1) cannot be opened until the Blue Objective is taken."
+        },
+        {
+          "rule_id": "q04_zero_casualties",
+          "description": "Exactly 6 Survivors start; if any Survivor is eliminated, the Quest is immediately lost."
+        },
+        {
+          "rule_id": "q04_provisions_check",
+          "description": "Survivors must carry at least 2 Apples, 2 Salted Meat, and 2 Water in their combined inventories before sheltering in the Yellow Vault."
+        }
+      ],
+      "win_conditions": {
+        "ordered": true,
+        "conditions": [
+          {
+            "step": 1,
+            "type": "collect_equipment_counts",
+            "items": {
+              "apples": 2,
+              "salted_meat": 2,
+              "water": 2
+            }
+          },
+          {
+            "step": 2,
+            "type": "all_starting_survivors_in_vault_end_phase",
+            "vault_color": "yellow",
+            "required_survivor_count": 6,
+            "require_no_zombies_in_vault": true
+          }
+        ]
+      },
+      "lose_conditions": [
+        {
+          "type": "any_survivor_eliminated"
+        },
+        {
+          "type": "necromancer_escape_limit_reached"
+        }
+      ]
+    },
+    {
+      "quest_id": "quest_05",
+      "quest_number": 5,
+      "title": "The Commandry",
+      "difficulty": "medium",
+      "is_tutorial": false,
+      "estimated_time_min": 120,
+      "min_survivors": 6,
+      "required_survivor_count": null,
+      "fail_on_any_survivor_death": false,
+      "rulebook_pages": [
+        44
+      ],
+      "grid_size": {
+        "cols": 2,
+        "rows": 3
+      },
+      "tiles": [
+        {
+          "tile_id": "7R",
+          "col": 0,
+          "row": 0,
+          "rotation_deg": 270
+        },
+        {
+          "tile_id": "4R",
+          "col": 1,
+          "row": 0,
+          "rotation_deg": 270
+        },
+        {
+          "tile_id": "8R",
+          "col": 0,
+          "row": 1,
+          "rotation_deg": 90
+        },
+        {
+          "tile_id": "6R",
+          "col": 1,
+          "row": 1,
+          "rotation_deg": 0
+        },
+        {
+          "tile_id": "9R",
+          "col": 0,
+          "row": 2,
+          "rotation_deg": 180
+        },
+        {
+          "tile_id": "5R",
+          "col": 1,
+          "row": 2,
+          "rotation_deg": 0
+        }
+      ],
+      "player_start_zone": {
+        "tile_id": "8R",
+        "zone_id": "street_4",
+        "global_zone_id": "8R:street_4"
+      },
+      "exit_zone": {
+        "tile_id": "6R",
+        "zone_id": "room_1",
+        "global_zone_id": "6R:room_1"
+      },
+      "spawn_zones": [
+        {
+          "spawn_id": "spawn_05_01",
+          "tile_id": "4R",
+          "zone_id": "street_3",
+          "global_zone_id": "4R:street_3",
+          "color": "red",
+          "active_at_start": true,
+          "activation_trigger": null,
+          "token_count": 1
+        },
+        {
+          "spawn_id": "spawn_05_02",
+          "tile_id": "5R",
+          "zone_id": "street_3",
+          "global_zone_id": "5R:street_3",
+          "color": "red",
+          "active_at_start": true,
+          "activation_trigger": null,
+          "token_count": 1
+        },
+        {
+          "spawn_id": "spawn_05_03",
+          "tile_id": "8R",
+          "zone_id": "street_4",
+          "global_zone_id": "8R:street_4",
+          "color": "red",
+          "active_at_start": true,
+          "activation_trigger": null,
+          "token_count": 1
+        }
+      ],
+      "initial_zombies": [],
+      "objectives": {
+        "xp_per_objective": 5,
+        "pool": {
+          "blue_random": 1,
+          "green_random": 1,
+          "red_random": 4
+        },
+        "tokens": [
+          {
+            "objective_id": "obj_05_01",
+            "tile_id": "7R",
+            "zone_id": "room_2",
+            "global_zone_id": "7R:room_2",
+            "face_up_color": null,
+            "special_id": null,
+            "on_take_effect": "reveal_from_pool"
+          },
+          {
+            "objective_id": "obj_05_02",
+            "tile_id": "4R",
+            "zone_id": "room_2",
+            "global_zone_id": "4R:room_2",
+            "face_up_color": null,
+            "special_id": null,
+            "on_take_effect": "reveal_from_pool"
+          },
+          {
+            "objective_id": "obj_05_03",
+            "tile_id": "4R",
+            "zone_id": "room_4",
+            "global_zone_id": "4R:room_4",
+            "face_up_color": null,
+            "special_id": null,
+            "on_take_effect": "reveal_from_pool"
+          },
+          {
+            "objective_id": "obj_05_04",
+            "tile_id": "9R",
+            "zone_id": "room_2",
+            "global_zone_id": "9R:room_2",
+            "face_up_color": null,
+            "special_id": null,
+            "on_take_effect": "reveal_from_pool"
+          },
+          {
+            "objective_id": "obj_05_05",
+            "tile_id": "5R",
+            "zone_id": "room_3",
+            "global_zone_id": "5R:room_3",
+            "face_up_color": null,
+            "special_id": null,
+            "on_take_effect": "reveal_from_pool"
+          },
+          {
+            "objective_id": "obj_05_06",
+            "tile_id": "5R",
+            "zone_id": "room_4",
+            "global_zone_id": "5R:room_4",
+            "face_up_color": null,
+            "special_id": null,
+            "on_take_effect": "reveal_from_pool"
+          }
+        ]
+      },
+      "vaults": [
+        {
+          "vault_color": "yellow",
+          "artifact_count": 1,
+          "custom_contents": [],
+          "doors": [
+            {
+              "tile_id": "7R",
+              "zone_id": "room_2",
+              "global_zone_id": "7R:room_2",
+              "locked_until": null
+            },
+            {
+              "tile_id": "5R",
+              "zone_id": "room_4",
+              "global_zone_id": "5R:room_4",
+              "locked_until": null
+            }
+          ]
+        },
+        {
+          "vault_color": "violet",
+          "artifact_count": 1,
+          "custom_contents": [],
+          "doors": [
+            {
+              "tile_id": "4R",
+              "zone_id": "room_2",
+              "global_zone_id": "4R:room_2",
+              "locked_until": null
+            },
+            {
+              "tile_id": "9R",
+              "zone_id": "room_2",
+              "global_zone_id": "9R:room_2",
+              "locked_until": null
+            }
+          ]
+        }
+      ],
+      "doors": [
+        {
+          "door_id": "door_05_01",
+          "zone_a": {
+            "tile_id": "4R",
+            "zone_id": "street_3",
+            "global_zone_id": "4R:street_3"
+          },
+          "zone_b": {
+            "tile_id": "4R",
+            "zone_id": "room_4",
+            "global_zone_id": "4R:room_4"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_05_02",
+          "zone_a": {
+            "tile_id": "8R",
+            "zone_id": "street_4",
+            "global_zone_id": "8R:street_4"
+          },
+          "zone_b": {
+            "tile_id": "8R",
+            "zone_id": "room_3",
+            "global_zone_id": "8R:room_3"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_05_03",
+          "zone_a": {
+            "tile_id": "8R",
+            "zone_id": "street_4",
+            "global_zone_id": "8R:street_4"
+          },
+          "zone_b": {
+            "tile_id": "8R",
+            "zone_id": "room_4",
+            "global_zone_id": "8R:room_4"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_05_04",
+          "zone_a": {
+            "tile_id": "8R",
+            "zone_id": "street_2",
+            "global_zone_id": "8R:street_2"
+          },
+          "zone_b": {
+            "tile_id": "8R",
+            "zone_id": "room_1",
+            "global_zone_id": "8R:room_1"
+          },
+          "color": "green",
+          "initial_state": "locked",
+          "unlock_trigger": "green_objective_taken"
+        },
+        {
+          "door_id": "door_05_05",
+          "zone_a": {
+            "tile_id": "6R",
+            "zone_id": "street_1",
+            "global_zone_id": "6R:street_1"
+          },
+          "zone_b": {
+            "tile_id": "8R",
+            "zone_id": "room_1",
+            "global_zone_id": "8R:room_1"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_05_06",
+          "zone_a": {
+            "tile_id": "6R",
+            "zone_id": "street_3",
+            "global_zone_id": "6R:street_3"
+          },
+          "zone_b": {
+            "tile_id": "4R",
+            "zone_id": "room_3",
+            "global_zone_id": "4R:room_3"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_05_07",
+          "zone_a": {
+            "tile_id": "6R",
+            "zone_id": "street_5",
+            "global_zone_id": "6R:street_5"
+          },
+          "zone_b": {
+            "tile_id": "6R",
+            "zone_id": "room_1",
+            "global_zone_id": "6R:room_1"
+          },
+          "color": "blue",
+          "initial_state": "locked",
+          "unlock_trigger": "blue_objective_taken"
+        },
+        {
+          "door_id": "door_05_08",
+          "zone_a": {
+            "tile_id": "6R",
+            "zone_id": "street_6",
+            "global_zone_id": "6R:street_6"
+          },
+          "zone_b": {
+            "tile_id": "8R",
+            "zone_id": "room_2",
+            "global_zone_id": "8R:room_2"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_05_09",
+          "zone_a": {
+            "tile_id": "6R",
+            "zone_id": "street_6",
+            "global_zone_id": "6R:street_6"
+          },
+          "zone_b": {
+            "tile_id": "5R",
+            "zone_id": "room_1",
+            "global_zone_id": "5R:room_1"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_05_10",
+          "zone_a": {
+            "tile_id": "6R",
+            "zone_id": "street_8",
+            "global_zone_id": "6R:street_8"
+          },
+          "zone_b": {
+            "tile_id": "5R",
+            "zone_id": "room_2",
+            "global_zone_id": "5R:room_2"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_05_11",
+          "zone_a": {
+            "tile_id": "5R",
+            "zone_id": "street_4",
+            "global_zone_id": "5R:street_4"
+          },
+          "zone_b": {
+            "tile_id": "5R",
+            "zone_id": "room_4",
+            "global_zone_id": "5R:room_4"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        }
+      ],
+      "deck_modifications": {
+        "exclude_spawn_card_ids": [],
+        "exclude_equipment_ids": [],
+        "treat_abomination_as_fatty": false
+      },
+      "special_rules": [
+        {
+          "rule_id": "q05_colored_locks",
+          "description": "Blue Objective unlocks the Blue Door (6R:street_5 <-> 6R:room_1). Green Objective unlocks the Green Door (8R:street_2 <-> 8R:room_1)."
+        }
+      ],
+      "win_conditions": {
+        "ordered": false,
+        "conditions": [
+          {
+            "type": "all_survivors_reach_exit",
+            "zone": {
+              "tile_id": "6R",
+              "zone_id": "room_1",
+              "global_zone_id": "6R:room_1"
+            },
+            "require_no_zombies_in_exit": true
+          }
+        ]
+      },
+      "lose_conditions": [
+        {
+          "type": "all_survivors_eliminated"
+        },
+        {
+          "type": "necromancer_escape_limit_reached"
+        }
+      ]
+    },
+    {
+      "quest_id": "quest_06",
+      "quest_number": 6,
+      "title": "In Caligine Abditus",
+      "difficulty": "medium",
+      "is_tutorial": false,
+      "estimated_time_min": 120,
+      "min_survivors": 6,
+      "required_survivor_count": null,
+      "fail_on_any_survivor_death": false,
+      "rulebook_pages": [
+        45
+      ],
+      "grid_size": {
+        "cols": 2,
+        "rows": 3
+      },
+      "tiles": [
+        {
+          "tile_id": "9V",
+          "col": 0,
+          "row": 0,
+          "rotation_deg": 180
+        },
+        {
+          "tile_id": "2R",
+          "col": 1,
+          "row": 0,
+          "rotation_deg": 180
+        },
+        {
+          "tile_id": "6R",
+          "col": 0,
+          "row": 1,
+          "rotation_deg": 0
+        },
+        {
+          "tile_id": "3R",
+          "col": 1,
+          "row": 1,
+          "rotation_deg": 90
+        },
+        {
+          "tile_id": "8R",
+          "col": 0,
+          "row": 2,
+          "rotation_deg": 180
+        },
+        {
+          "tile_id": "5R",
+          "col": 1,
+          "row": 2,
+          "rotation_deg": 180
+        }
+      ],
+      "player_start_zone": {
+        "tile_id": "6R",
+        "zone_id": "street_4",
+        "global_zone_id": "6R:street_4"
+      },
+      "exit_zone": {
+        "tile_id": "5R",
+        "zone_id": "room_1",
+        "global_zone_id": "5R:room_1"
+      },
+      "spawn_zones": [
+        {
+          "spawn_id": "spawn_06_01",
+          "tile_id": "9V",
+          "zone_id": "street_5",
+          "global_zone_id": "9V:street_5",
+          "color": "red",
+          "active_at_start": true,
+          "activation_trigger": null,
+          "token_count": 1
+        },
+        {
+          "spawn_id": "spawn_06_02",
+          "tile_id": "2R",
+          "zone_id": "street_1",
+          "global_zone_id": "2R:street_1",
+          "color": "red",
+          "active_at_start": true,
+          "activation_trigger": null,
+          "token_count": 1
+        },
+        {
+          "spawn_id": "spawn_06_03",
+          "tile_id": "5R",
+          "zone_id": "street_1",
+          "global_zone_id": "5R:street_1",
+          "color": "red",
+          "active_at_start": true,
+          "activation_trigger": null,
+          "token_count": 1
+        },
+        {
+          "spawn_id": "spawn_06_04",
+          "tile_id": "8R",
+          "zone_id": "street_3",
+          "global_zone_id": "8R:street_3",
+          "color": "red",
+          "active_at_start": true,
+          "activation_trigger": null,
+          "token_count": 1
+        }
+      ],
+      "initial_zombies": [],
+      "objectives": {
+        "xp_per_objective": 5,
+        "pool": {
+          "blue_random": 1,
+          "green_random": 1,
+          "red_random": 2
+        },
+        "tokens": [
+          {
+            "objective_id": "obj_06_01",
+            "tile_id": "9V",
+            "zone_id": "room_2",
+            "global_zone_id": "9V:room_2",
+            "face_up_color": null,
+            "special_id": null,
+            "on_take_effect": "reveal_from_pool"
+          },
+          {
+            "objective_id": "obj_06_02",
+            "tile_id": "2R",
+            "zone_id": "room_4",
+            "global_zone_id": "2R:room_4",
+            "face_up_color": null,
+            "special_id": null,
+            "on_take_effect": "reveal_from_pool"
+          },
+          {
+            "objective_id": "obj_06_03",
+            "tile_id": "2R",
+            "zone_id": "room_1",
+            "global_zone_id": "2R:room_1",
+            "face_up_color": null,
+            "special_id": null,
+            "on_take_effect": "reveal_from_pool"
+          },
+          {
+            "objective_id": "obj_06_04",
+            "tile_id": "8R",
+            "zone_id": "room_4",
+            "global_zone_id": "8R:room_4",
+            "face_up_color": null,
+            "special_id": null,
+            "on_take_effect": "reveal_from_pool"
+          }
+        ]
+      },
+      "vaults": [
+        {
+          "vault_color": "yellow",
+          "artifact_count": 2,
+          "custom_contents": [],
+          "doors": [
+            {
+              "tile_id": "9V",
+              "zone_id": "room_1",
+              "global_zone_id": "9V:room_1",
+              "locked_until": null
+            },
+            {
+              "tile_id": "3R",
+              "zone_id": "room_1",
+              "global_zone_id": "3R:room_1",
+              "locked_until": null
+            }
+          ]
+        },
+        {
+          "vault_color": "violet",
+          "artifact_count": 0,
+          "custom_contents": [],
+          "doors": [
+            {
+              "tile_id": "8R",
+              "zone_id": "room_2",
+              "global_zone_id": "8R:room_2",
+              "locked_until": null
+            },
+            {
+              "tile_id": "5R",
+              "zone_id": "room_3",
+              "global_zone_id": "5R:room_3",
+              "locked_until": null
+            }
+          ]
+        }
+      ],
+      "doors": [
+        {
+          "door_id": "door_06_01",
+          "zone_a": {
+            "tile_id": "2R",
+            "zone_id": "street_3",
+            "global_zone_id": "2R:street_3"
+          },
+          "zone_b": {
+            "tile_id": "2R",
+            "zone_id": "room_2",
+            "global_zone_id": "2R:room_2"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_06_02",
+          "zone_a": {
+            "tile_id": "2R",
+            "zone_id": "street_1",
+            "global_zone_id": "2R:street_1"
+          },
+          "zone_b": {
+            "tile_id": "3R",
+            "zone_id": "room_1",
+            "global_zone_id": "3R:room_1"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_06_03",
+          "zone_a": {
+            "tile_id": "6R",
+            "zone_id": "street_1",
+            "global_zone_id": "6R:street_1"
+          },
+          "zone_b": {
+            "tile_id": "9V",
+            "zone_id": "room_2",
+            "global_zone_id": "9V:room_2"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_06_04",
+          "zone_a": {
+            "tile_id": "6R",
+            "zone_id": "street_3",
+            "global_zone_id": "6R:street_3"
+          },
+          "zone_b": {
+            "tile_id": "9V",
+            "zone_id": "room_1",
+            "global_zone_id": "9V:room_1"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_06_05",
+          "zone_a": {
+            "tile_id": "6R",
+            "zone_id": "street_3",
+            "global_zone_id": "6R:street_3"
+          },
+          "zone_b": {
+            "tile_id": "3R",
+            "zone_id": "room_3",
+            "global_zone_id": "3R:room_3"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_06_06",
+          "zone_a": {
+            "tile_id": "6R",
+            "zone_id": "street_6",
+            "global_zone_id": "6R:street_6"
+          },
+          "zone_b": {
+            "tile_id": "8R",
+            "zone_id": "room_4",
+            "global_zone_id": "8R:room_4"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_06_07",
+          "zone_a": {
+            "tile_id": "6R",
+            "zone_id": "street_8",
+            "global_zone_id": "6R:street_8"
+          },
+          "zone_b": {
+            "tile_id": "3R",
+            "zone_id": "room_4",
+            "global_zone_id": "3R:room_4"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_06_08",
+          "zone_a": {
+            "tile_id": "6R",
+            "zone_id": "street_8",
+            "global_zone_id": "6R:street_8"
+          },
+          "zone_b": {
+            "tile_id": "8R",
+            "zone_id": "room_3",
+            "global_zone_id": "8R:room_3"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_06_09",
+          "zone_a": {
+            "tile_id": "3R",
+            "zone_id": "room_1",
+            "global_zone_id": "3R:room_1"
+          },
+          "zone_b": {
+            "tile_id": "3R",
+            "zone_id": "room_2",
+            "global_zone_id": "3R:room_2"
+          },
+          "color": "green",
+          "initial_state": "locked",
+          "unlock_trigger": "green_objective_taken"
+        },
+        {
+          "door_id": "door_06_10",
+          "zone_a": {
+            "tile_id": "3R",
+            "zone_id": "room_2",
+            "global_zone_id": "3R:room_2"
+          },
+          "zone_b": {
+            "tile_id": "5R",
+            "zone_id": "room_3",
+            "global_zone_id": "5R:room_3"
+          },
+          "color": "blue",
+          "initial_state": "locked",
+          "unlock_trigger": "blue_objective_taken"
+        }
+      ],
+      "deck_modifications": {
+        "exclude_spawn_card_ids": [],
+        "exclude_equipment_ids": [],
+        "treat_abomination_as_fatty": false
+      },
+      "special_rules": [
+        {
+          "rule_id": "q06_vault_distribution",
+          "description": "Yellow Vault contains BOTH Vault artifacts (2). Violet Vault contains 0 artifacts."
+        },
+        {
+          "rule_id": "q06_colored_locks",
+          "description": "Green Objective unlocks the Green Door (3R:room_1 <-> 3R:room_2). Blue Objective unlocks the Blue Door (3R:room_2 <-> 5R:room_3)."
+        }
+      ],
+      "win_conditions": {
+        "ordered": false,
+        "conditions": [
+          {
+            "type": "all_survivors_reach_exit",
+            "zone": {
+              "tile_id": "5R",
+              "zone_id": "room_1",
+              "global_zone_id": "5R:room_1"
+            },
+            "require_no_zombies_in_exit": true
+          }
+        ]
+      },
+      "lose_conditions": [
+        {
+          "type": "all_survivors_eliminated"
+        },
+        {
+          "type": "necromancer_escape_limit_reached"
+        }
+      ]
+    },
+    {
+      "quest_id": "quest_07",
+      "quest_number": 7,
+      "title": "Dead Trail",
+      "difficulty": "medium",
+      "is_tutorial": false,
+      "estimated_time_min": 150,
+      "min_survivors": 6,
+      "required_survivor_count": null,
+      "fail_on_any_survivor_death": false,
+      "rulebook_pages": [
+        46
+      ],
+      "grid_size": {
+        "cols": 2,
+        "rows": 3
+      },
+      "tiles": [
+        {
+          "tile_id": "3V",
+          "col": 0,
+          "row": 0,
+          "rotation_deg": 90
+        },
+        {
+          "tile_id": "5V",
+          "col": 1,
+          "row": 0,
+          "rotation_deg": 270
+        },
+        {
+          "tile_id": "6V",
+          "col": 0,
+          "row": 1,
+          "rotation_deg": 90
+        },
+        {
+          "tile_id": "1R",
+          "col": 1,
+          "row": 1,
+          "rotation_deg": 270
+        },
+        {
+          "tile_id": "4R",
+          "col": 0,
+          "row": 2,
+          "rotation_deg": 180
+        },
+        {
+          "tile_id": "2R",
+          "col": 1,
+          "row": 2,
+          "rotation_deg": 270
+        }
+      ],
+      "player_start_zone": {
+        "tile_id": "2R",
+        "zone_id": "street_5",
+        "global_zone_id": "2R:street_5"
+      },
+      "exit_zone": {
+        "tile_id": "3V",
+        "zone_id": "street_4",
+        "global_zone_id": "3V:street_4"
+      },
+      "spawn_zones": [
+        {
+          "spawn_id": "spawn_07_01",
+          "tile_id": "3V",
+          "zone_id": "street_5",
+          "global_zone_id": "3V:street_5",
+          "color": "red",
+          "active_at_start": true,
+          "activation_trigger": null,
+          "token_count": 1
+        },
+        {
+          "spawn_id": "spawn_07_02",
+          "tile_id": "2R",
+          "zone_id": "street_1",
+          "global_zone_id": "2R:street_1",
+          "color": "red",
+          "active_at_start": true,
+          "activation_trigger": null,
+          "token_count": 1
+        },
+        {
+          "spawn_id": "spawn_07_03",
+          "tile_id": "4R",
+          "zone_id": "street_1",
+          "global_zone_id": "4R:street_1",
+          "color": "red",
+          "active_at_start": true,
+          "activation_trigger": null,
+          "token_count": 1
+        },
+        {
+          "spawn_id": "spawn_07_04",
+          "tile_id": "6V",
+          "zone_id": "street_5",
+          "global_zone_id": "6V:street_5",
+          "color": "red",
+          "active_at_start": true,
+          "activation_trigger": null,
+          "token_count": 1
+        }
+      ],
+      "initial_zombies": [],
+      "objectives": {
+        "xp_per_objective": 5,
+        "pool": {
+          "blue_random": 1,
+          "green_random": 1,
+          "red_random": 4
+        },
+        "tokens": [
+          {
+            "objective_id": "obj_07_01",
+            "tile_id": "3V",
+            "zone_id": "room_2",
+            "global_zone_id": "3V:room_2",
+            "face_up_color": null,
+            "special_id": null,
+            "on_take_effect": "reveal_from_pool"
+          },
+          {
+            "objective_id": "obj_07_02",
+            "tile_id": "6V",
+            "zone_id": "room_3",
+            "global_zone_id": "6V:room_3",
+            "face_up_color": null,
+            "special_id": null,
+            "on_take_effect": "reveal_from_pool"
+          },
+          {
+            "objective_id": "obj_07_03",
+            "tile_id": "1R",
+            "zone_id": "room_3",
+            "global_zone_id": "1R:room_3",
+            "face_up_color": null,
+            "special_id": null,
+            "on_take_effect": "reveal_from_pool"
+          },
+          {
+            "objective_id": "obj_07_04",
+            "tile_id": "6V",
+            "zone_id": "room_2",
+            "global_zone_id": "6V:room_2",
+            "face_up_color": null,
+            "special_id": null,
+            "on_take_effect": "reveal_from_pool"
+          },
+          {
+            "objective_id": "obj_07_05",
+            "tile_id": "4R",
+            "zone_id": "room_2",
+            "global_zone_id": "4R:room_2",
+            "face_up_color": null,
+            "special_id": null,
+            "on_take_effect": "reveal_from_pool"
+          },
+          {
+            "objective_id": "obj_07_06",
+            "tile_id": "2R",
+            "zone_id": "room_2",
+            "global_zone_id": "2R:room_2",
+            "face_up_color": null,
+            "special_id": null,
+            "on_take_effect": "reveal_from_pool"
+          }
+        ]
+      },
+      "vaults": [
+        {
+          "vault_color": "violet",
+          "artifact_count": 1,
+          "custom_contents": [],
+          "doors": [
+            {
+              "tile_id": "5V",
+              "zone_id": "street_2",
+              "global_zone_id": "5V:street_2",
+              "locked_until": "blue_objective_taken"
+            },
+            {
+              "tile_id": "4R",
+              "zone_id": "street_1",
+              "global_zone_id": "4R:street_1",
+              "locked_until": "blue_objective_taken"
+            }
+          ]
+        },
+        {
+          "vault_color": "yellow",
+          "artifact_count": 1,
+          "custom_contents": [],
+          "doors": [
+            {
+              "tile_id": "6V",
+              "zone_id": "room_2",
+              "global_zone_id": "6V:room_2",
+              "locked_until": "green_objective_taken"
+            }
+          ]
+        }
+      ],
+      "doors": [
+        {
+          "door_id": "door_07_01",
+          "zone_a": {
+            "tile_id": "3V",
+            "zone_id": "street_3",
+            "global_zone_id": "3V:street_3"
+          },
+          "zone_b": {
+            "tile_id": "3V",
+            "zone_id": "room_2",
+            "global_zone_id": "3V:room_2"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_07_02",
+          "zone_a": {
+            "tile_id": "3V",
+            "zone_id": "street_2",
+            "global_zone_id": "3V:street_2"
+          },
+          "zone_b": {
+            "tile_id": "3V",
+            "zone_id": "room_3",
+            "global_zone_id": "3V:room_3"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_07_03",
+          "zone_a": {
+            "tile_id": "3V",
+            "zone_id": "street_2",
+            "global_zone_id": "3V:street_2"
+          },
+          "zone_b": {
+            "tile_id": "5V",
+            "zone_id": "room_1",
+            "global_zone_id": "5V:room_1"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_07_04",
+          "zone_a": {
+            "tile_id": "5V",
+            "zone_id": "street_2",
+            "global_zone_id": "5V:street_2"
+          },
+          "zone_b": {
+            "tile_id": "5V",
+            "zone_id": "room_4",
+            "global_zone_id": "5V:room_4"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_07_05",
+          "zone_a": {
+            "tile_id": "6V",
+            "zone_id": "street_5",
+            "global_zone_id": "6V:street_5"
+          },
+          "zone_b": {
+            "tile_id": "6V",
+            "zone_id": "room_4",
+            "global_zone_id": "6V:room_4"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_07_06",
+          "zone_a": {
+            "tile_id": "6V",
+            "zone_id": "street_5",
+            "global_zone_id": "6V:street_5"
+          },
+          "zone_b": {
+            "tile_id": "4R",
+            "zone_id": "room_4",
+            "global_zone_id": "4R:room_4"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_07_07",
+          "zone_a": {
+            "tile_id": "1R",
+            "zone_id": "street_1",
+            "global_zone_id": "1R:street_1"
+          },
+          "zone_b": {
+            "tile_id": "1R",
+            "zone_id": "room_1",
+            "global_zone_id": "1R:room_1"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_07_08",
+          "zone_a": {
+            "tile_id": "1R",
+            "zone_id": "street_5",
+            "global_zone_id": "1R:street_5"
+          },
+          "zone_b": {
+            "tile_id": "1R",
+            "zone_id": "room_2",
+            "global_zone_id": "1R:room_2"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_07_09",
+          "zone_a": {
+            "tile_id": "4R",
+            "zone_id": "street_3",
+            "global_zone_id": "4R:street_3"
+          },
+          "zone_b": {
+            "tile_id": "4R",
+            "zone_id": "room_3",
+            "global_zone_id": "4R:room_3"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_07_10",
+          "zone_a": {
+            "tile_id": "2R",
+            "zone_id": "street_4",
+            "global_zone_id": "2R:street_4"
+          },
+          "zone_b": {
+            "tile_id": "2R",
+            "zone_id": "room_4",
+            "global_zone_id": "2R:room_4"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_07_11",
+          "zone_a": {
+            "tile_id": "2R",
+            "zone_id": "street_1",
+            "global_zone_id": "2R:street_1"
+          },
+          "zone_b": {
+            "tile_id": "4R",
+            "zone_id": "room_1",
+            "global_zone_id": "4R:room_1"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        }
+      ],
+      "deck_modifications": {
+        "exclude_spawn_card_ids": [],
+        "exclude_equipment_ids": [],
+        "treat_abomination_as_fatty": false
+      },
+      "special_rules": [
+        {
+          "rule_id": "q07_locked_vaults",
+          "description": "Violet Vault doors (5V:street_2, 4R:street_1) unlock when the Blue Objective is taken. Yellow Vault single door (6V:room_2) unlocks when the Green Objective is taken."
+        },
+        {
+          "rule_id": "q07_ordered_exit",
+          "description": "F-ADJ-20: Survivors may only win via the Exit Zone (3V:street_4) AFTER all 6 Objectives and both Vault artifacts have been taken."
+        }
+      ],
+      "win_conditions": {
+        "ordered": true,
+        "conditions": [
+          {
+            "step": 1,
+            "type": "take_all_objectives_and_vault_artifacts",
+            "artifact_count": 2
+          },
+          {
+            "step": 2,
+            "type": "all_survivors_reach_exit",
+            "zone": {
+              "tile_id": "3V",
+              "zone_id": "street_4",
+              "global_zone_id": "3V:street_4"
+            },
+            "require_no_zombies_in_exit": true
+          }
+        ]
+      },
+      "lose_conditions": [
+        {
+          "type": "all_survivors_eliminated"
+        },
+        {
+          "type": "necromancer_escape_limit_reached"
+        }
+      ]
+    },
+    {
+      "quest_id": "quest_08",
+      "quest_number": 8,
+      "title": "The Evil Temple",
+      "difficulty": "hard",
+      "is_tutorial": false,
+      "estimated_time_min": 120,
+      "min_survivors": 6,
+      "required_survivor_count": null,
+      "fail_on_any_survivor_death": false,
+      "rulebook_pages": [
+        47
+      ],
+      "grid_size": {
+        "cols": 3,
+        "rows": 2
+      },
+      "tiles": [
+        {
+          "tile_id": "8R",
+          "col": 0,
+          "row": 0,
+          "rotation_deg": 0
+        },
+        {
+          "tile_id": "9V",
+          "col": 1,
+          "row": 0,
+          "rotation_deg": 270
+        },
+        {
+          "tile_id": "1V",
+          "col": 2,
+          "row": 0,
+          "rotation_deg": 180
+        },
+        {
+          "tile_id": "5R",
+          "col": 0,
+          "row": 1,
+          "rotation_deg": 180
+        },
+        {
+          "tile_id": "4R",
+          "col": 1,
+          "row": 1,
+          "rotation_deg": 90
+        },
+        {
+          "tile_id": "2R",
+          "col": 2,
+          "row": 1,
+          "rotation_deg": 270
+        }
+      ],
+      "player_start_zone": {
+        "tile_id": "1V",
+        "zone_id": "street_1",
+        "global_zone_id": "1V:street_1"
+      },
+      "exit_zone": null,
+      "spawn_zones": [
+        {
+          "spawn_id": "spawn_08_01",
+          "tile_id": "9V",
+          "zone_id": "street_5",
+          "global_zone_id": "9V:street_5",
+          "color": "red",
+          "active_at_start": true,
+          "activation_trigger": null,
+          "token_count": 1
+        },
+        {
+          "spawn_id": "spawn_08_02",
+          "tile_id": "2R",
+          "zone_id": "street_1",
+          "global_zone_id": "2R:street_1",
+          "color": "red",
+          "active_at_start": true,
+          "activation_trigger": null,
+          "token_count": 1
+        },
+        {
+          "spawn_id": "spawn_08_03",
+          "tile_id": "8R",
+          "zone_id": "street_1",
+          "global_zone_id": "8R:street_1",
+          "color": "red",
+          "active_at_start": true,
+          "activation_trigger": null,
+          "token_count": 1
+        }
+      ],
+      "initial_zombies": [],
+      "objectives": {
+        "xp_per_objective": 5,
+        "pool": {
+          "blue_random": 1,
+          "green_random": 1,
+          "red_random": 2
+        },
+        "tokens": [
+          {
+            "objective_id": "obj_08_01",
+            "tile_id": "8R",
+            "zone_id": "room_2",
+            "global_zone_id": "8R:room_2",
+            "face_up_color": null,
+            "special_id": null,
+            "on_take_effect": "reveal_from_pool"
+          },
+          {
+            "objective_id": "obj_08_02",
+            "tile_id": "4R",
+            "zone_id": "room_3",
+            "global_zone_id": "4R:room_3",
+            "face_up_color": null,
+            "special_id": null,
+            "on_take_effect": "reveal_from_pool"
+          },
+          {
+            "objective_id": "obj_08_03",
+            "tile_id": "4R",
+            "zone_id": "room_4",
+            "global_zone_id": "4R:room_4",
+            "face_up_color": null,
+            "special_id": null,
+            "on_take_effect": "reveal_from_pool"
+          },
+          {
+            "objective_id": "obj_08_04",
+            "tile_id": "2R",
+            "zone_id": "room_2",
+            "global_zone_id": "2R:room_2",
+            "face_up_color": null,
+            "special_id": null,
+            "on_take_effect": "reveal_from_pool"
+          }
+        ]
+      },
+      "vaults": [
+        {
+          "vault_color": "violet",
+          "artifact_count": 2,
+          "custom_contents": [
+            {
+              "type": "initial_zombie_in_vault",
+              "zombie_type": "abomination",
+              "count": 1,
+              "tag": "quest_08_vault_abomination"
+            }
+          ],
+          "doors": [
+            {
+              "tile_id": "1V",
+              "zone_id": "room_1",
+              "global_zone_id": "1V:room_1",
+              "locked_until": "blue_objective_taken"
+            }
+          ]
+        },
+        {
+          "vault_color": "yellow",
+          "artifact_count": 0,
+          "custom_contents": [
+            {
+              "type": "equipment_card",
+              "equipment_id": "dragon_bile",
+              "count": 1
+            },
+            {
+              "type": "equipment_card",
+              "equipment_id": "torch",
+              "count": 1
+            }
+          ],
+          "doors": [
+            {
+              "tile_id": "8R",
+              "zone_id": "room_3",
+              "global_zone_id": "8R:room_3",
+              "locked_until": "green_objective_taken"
+            }
+          ]
+        }
+      ],
+      "doors": [
+        {
+          "door_id": "door_08_01",
+          "zone_a": {
+            "tile_id": "8R",
+            "zone_id": "street_1",
+            "global_zone_id": "8R:street_1"
+          },
+          "zone_b": {
+            "tile_id": "8R",
+            "zone_id": "room_1",
+            "global_zone_id": "8R:room_1"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_08_02",
+          "zone_a": {
+            "tile_id": "8R",
+            "zone_id": "street_1",
+            "global_zone_id": "8R:street_1"
+          },
+          "zone_b": {
+            "tile_id": "8R",
+            "zone_id": "room_3",
+            "global_zone_id": "8R:room_3"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_08_03",
+          "zone_a": {
+            "tile_id": "9V",
+            "zone_id": "street_5",
+            "global_zone_id": "9V:street_5"
+          },
+          "zone_b": {
+            "tile_id": "9V",
+            "zone_id": "room_2",
+            "global_zone_id": "9V:room_2"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_08_04",
+          "zone_a": {
+            "tile_id": "9V",
+            "zone_id": "street_5",
+            "global_zone_id": "9V:street_5"
+          },
+          "zone_b": {
+            "tile_id": "1V",
+            "zone_id": "room_1",
+            "global_zone_id": "1V:room_1"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_08_05",
+          "zone_a": {
+            "tile_id": "9V",
+            "zone_id": "street_3",
+            "global_zone_id": "9V:street_3"
+          },
+          "zone_b": {
+            "tile_id": "4R",
+            "zone_id": "room_1",
+            "global_zone_id": "4R:room_1"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_08_06",
+          "zone_a": {
+            "tile_id": "1V",
+            "zone_id": "street_3",
+            "global_zone_id": "1V:street_3"
+          },
+          "zone_b": {
+            "tile_id": "2R",
+            "zone_id": "room_1",
+            "global_zone_id": "2R:room_1"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_08_07",
+          "zone_a": {
+            "tile_id": "5R",
+            "zone_id": "street_2",
+            "global_zone_id": "5R:street_2"
+          },
+          "zone_b": {
+            "tile_id": "5R",
+            "zone_id": "room_1",
+            "global_zone_id": "5R:room_1"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_08_08",
+          "zone_a": {
+            "tile_id": "2R",
+            "zone_id": "street_4",
+            "global_zone_id": "2R:street_4"
+          },
+          "zone_b": {
+            "tile_id": "2R",
+            "zone_id": "room_4",
+            "global_zone_id": "2R:room_4"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_08_09",
+          "zone_a": {
+            "tile_id": "2R",
+            "zone_id": "street_1",
+            "global_zone_id": "2R:street_1"
+          },
+          "zone_b": {
+            "tile_id": "4R",
+            "zone_id": "room_2",
+            "global_zone_id": "4R:room_2"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        }
+      ],
+      "deck_modifications": {
+        "exclude_spawn_card_ids": [],
+        "exclude_equipment_ids": [
+          "dragon_bile",
+          "torch"
+        ],
+        "treat_abomination_as_fatty": false
+      },
+      "special_rules": [
+        {
+          "rule_id": "q08_deck_exclusion",
+          "description": "Remove all Dragon Bile and Torch cards from the Equipment deck. Place 1 Dragon Bile and 1 Torch inside the Yellow Vault."
+        },
+        {
+          "rule_id": "q08_locked_vaults",
+          "description": "Violet Vault (1V:room_1) unlocks when the Blue Objective is taken; it contains BOTH Vault artifacts and 1 Abomination. Yellow Vault (8R:room_3) unlocks when the Green Objective is taken."
+        }
+      ],
+      "win_conditions": {
+        "ordered": false,
+        "conditions": [
+          {
+            "type": "take_all_vault_artifacts",
+            "count": 2
+          },
+          {
+            "type": "kill_zombie_type",
+            "zombie_type": "abomination",
+            "min_count": 1
+          }
+        ]
+      },
+      "lose_conditions": [
+        {
+          "type": "all_survivors_eliminated"
+        },
+        {
+          "type": "necromancer_escape_limit_reached"
+        }
+      ]
+    },
+    {
+      "quest_id": "quest_09",
+      "quest_number": 9,
+      "title": "The Hellhole",
+      "difficulty": "hard",
+      "is_tutorial": false,
+      "estimated_time_min": 150,
+      "min_survivors": 6,
+      "required_survivor_count": null,
+      "fail_on_any_survivor_death": false,
+      "rulebook_pages": [
+        48
+      ],
+      "grid_size": {
+        "cols": 3,
+        "rows": 2
+      },
+      "tiles": [
+        {
+          "tile_id": "7R",
+          "col": 0,
+          "row": 0,
+          "rotation_deg": 270
+        },
+        {
+          "tile_id": "9R",
+          "col": 1,
+          "row": 0,
+          "rotation_deg": 90
+        },
+        {
+          "tile_id": "8V",
+          "col": 2,
+          "row": 0,
+          "rotation_deg": 90
+        },
+        {
+          "tile_id": "2R",
+          "col": 0,
+          "row": 1,
+          "rotation_deg": 180
+        },
+        {
+          "tile_id": "1V",
+          "col": 1,
+          "row": 1,
+          "rotation_deg": 180
+        },
+        {
+          "tile_id": "6V",
+          "col": 2,
+          "row": 1,
+          "rotation_deg": 270
+        }
+      ],
+      "player_start_zone": {
+        "tile_id": "9R",
+        "zone_id": "street_1",
+        "global_zone_id": "9R:street_1"
+      },
+      "exit_zone": null,
+      "spawn_zones": [
+        {
+          "spawn_id": "spawn_09_01",
+          "tile_id": "6V",
+          "zone_id": "street_5",
+          "global_zone_id": "6V:street_5",
+          "color": "red",
+          "active_at_start": true,
+          "activation_trigger": null,
+          "token_count": 1
+        },
+        {
+          "spawn_id": "spawn_09_02",
+          "tile_id": "1V",
+          "zone_id": "room_1",
+          "global_zone_id": "1V:room_1",
+          "color": "red",
+          "active_at_start": true,
+          "activation_trigger": null,
+          "token_count": 2
+        },
+        {
+          "spawn_id": "spawn_09_03",
+          "tile_id": "2R",
+          "zone_id": "street_5",
+          "global_zone_id": "2R:street_5",
+          "color": "red",
+          "active_at_start": true,
+          "activation_trigger": null,
+          "token_count": 1
+        }
+      ],
+      "initial_zombies": [],
+      "objectives": {
+        "xp_per_objective": 5,
+        "pool": {
+          "red_fixed": 4
+        },
+        "tokens": [
+          {
+            "objective_id": "obj_09_01",
+            "tile_id": "7R",
+            "zone_id": "room_2",
+            "global_zone_id": "7R:room_2",
+            "face_up_color": "red",
+            "special_id": null,
+            "on_take_effect": "grant_dragon_bile_from_deck_or_discard_and_shuffle"
+          },
+          {
+            "objective_id": "obj_09_02",
+            "tile_id": "8V",
+            "zone_id": "room_1",
+            "global_zone_id": "8V:room_1",
+            "face_up_color": "red",
+            "special_id": null,
+            "on_take_effect": "grant_dragon_bile_from_deck_or_discard_and_shuffle"
+          },
+          {
+            "objective_id": "obj_09_03",
+            "tile_id": "6V",
+            "zone_id": "room_4",
+            "global_zone_id": "6V:room_4",
+            "face_up_color": "red",
+            "special_id": null,
+            "on_take_effect": "grant_dragon_bile_from_deck_or_discard_and_shuffle"
+          },
+          {
+            "objective_id": "obj_09_04",
+            "tile_id": "2R",
+            "zone_id": "room_3",
+            "global_zone_id": "2R:room_3",
+            "face_up_color": "red",
+            "special_id": null,
+            "on_take_effect": "grant_dragon_bile_from_deck_or_discard_and_shuffle"
+          }
+        ]
+      },
+      "vaults": [],
+      "doors": [
+        {
+          "door_id": "door_09_01",
+          "zone_a": {
+            "tile_id": "9R",
+            "zone_id": "street_1",
+            "global_zone_id": "9R:street_1"
+          },
+          "zone_b": {
+            "tile_id": "9R",
+            "zone_id": "room_3",
+            "global_zone_id": "9R:room_3"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_09_02",
+          "zone_a": {
+            "tile_id": "9R",
+            "zone_id": "street_1",
+            "global_zone_id": "9R:street_1"
+          },
+          "zone_b": {
+            "tile_id": "9R",
+            "zone_id": "room_1",
+            "global_zone_id": "9R:room_1"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_09_03",
+          "zone_a": {
+            "tile_id": "9R",
+            "zone_id": "room_1",
+            "global_zone_id": "9R:room_1"
+          },
+          "zone_b": {
+            "tile_id": "9R",
+            "zone_id": "room_2",
+            "global_zone_id": "9R:room_2"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_09_04",
+          "zone_a": {
+            "tile_id": "8V",
+            "zone_id": "room_6",
+            "global_zone_id": "8V:room_6"
+          },
+          "zone_b": {
+            "tile_id": "8V",
+            "zone_id": "room_7",
+            "global_zone_id": "8V:room_7"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_09_05",
+          "zone_a": {
+            "tile_id": "2R",
+            "zone_id": "street_4",
+            "global_zone_id": "2R:street_4"
+          },
+          "zone_b": {
+            "tile_id": "2R",
+            "zone_id": "room_4",
+            "global_zone_id": "2R:room_4"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_09_06",
+          "zone_a": {
+            "tile_id": "2R",
+            "zone_id": "street_3",
+            "global_zone_id": "2R:street_3"
+          },
+          "zone_b": {
+            "tile_id": "2R",
+            "zone_id": "room_3",
+            "global_zone_id": "2R:room_3"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_09_07",
+          "zone_a": {
+            "tile_id": "1V",
+            "zone_id": "street_2",
+            "global_zone_id": "1V:street_2"
+          },
+          "zone_b": {
+            "tile_id": "1V",
+            "zone_id": "room_1",
+            "global_zone_id": "1V:room_1"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_09_08",
+          "zone_a": {
+            "tile_id": "6V",
+            "zone_id": "street_4",
+            "global_zone_id": "6V:street_4"
+          },
+          "zone_b": {
+            "tile_id": "6V",
+            "zone_id": "room_2",
+            "global_zone_id": "6V:room_2"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_09_09",
+          "zone_a": {
+            "tile_id": "6V",
+            "zone_id": "street_5",
+            "global_zone_id": "6V:street_5"
+          },
+          "zone_b": {
+            "tile_id": "8V",
+            "zone_id": "room_3",
+            "global_zone_id": "8V:room_3"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_09_10",
+          "zone_a": {
+            "tile_id": "6V",
+            "zone_id": "street_3",
+            "global_zone_id": "6V:street_3"
+          },
+          "zone_b": {
+            "tile_id": "6V",
+            "zone_id": "room_4",
+            "global_zone_id": "6V:room_4"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        }
+      ],
+      "deck_modifications": {
+        "exclude_spawn_card_ids": [],
+        "exclude_equipment_ids": [],
+        "treat_abomination_as_fatty": false
+      },
+      "special_rules": [
+        {
+          "rule_id": "q09_hellhole_double_spawn",
+          "description": "F-ADJ-14: The Hellhole (1V:room_1) contains TWO independent Red Spawn tokens (each draws a separate Zombie card every Spawn Phase)."
+        },
+        {
+          "rule_id": "q09_dragon_bile_objectives",
+          "description": "Each Red Objective taken grants the Survivor a free Dragon Bile card searched from the Equipment deck or discard pile, then reshuffle the Equipment deck."
+        },
+        {
+          "rule_id": "q09_move_spawns_to_hellhole",
+          "description": "All Spawn Zones (including any Necromancer Spawn tokens) must be consolidated into the Hellhole (1V:room_1) before igniting Dragon Fire there."
+        }
+      ],
+      "win_conditions": {
+        "ordered": true,
+        "conditions": [
+          {
+            "step": 1,
+            "type": "all_spawn_zones_in_zone",
+            "zone": {
+              "tile_id": "1V",
+              "zone_id": "room_1",
+              "global_zone_id": "1V:room_1"
+            }
+          },
+          {
+            "step": 2,
+            "type": "create_dragon_fire_in_zone",
+            "zone": {
+              "tile_id": "1V",
+              "zone_id": "room_1",
+              "global_zone_id": "1V:room_1"
+            }
+          }
+        ]
+      },
+      "lose_conditions": [
+        {
+          "type": "all_survivors_eliminated"
+        },
+        {
+          "type": "necromancer_escape_limit_reached"
+        }
+      ]
+    },
+    {
+      "quest_id": "quest_10",
+      "quest_number": 10,
+      "title": "Trial by Fire",
+      "difficulty": "hard",
+      "is_tutorial": false,
+      "estimated_time_min": 180,
+      "min_survivors": 6,
+      "required_survivor_count": null,
+      "fail_on_any_survivor_death": false,
+      "rulebook_pages": [
+        49,
+        50
+      ],
+      "grid_size": {
+        "cols": 3,
+        "rows": 3
+      },
+      "tiles": [
+        {
+          "tile_id": "8V",
+          "col": 0,
+          "row": 0,
+          "rotation_deg": 0
+        },
+        {
+          "tile_id": "3R",
+          "col": 1,
+          "row": 0,
+          "rotation_deg": 0
+        },
+        {
+          "tile_id": "4V",
+          "col": 2,
+          "row": 0,
+          "rotation_deg": 270
+        },
+        {
+          "tile_id": "7R",
+          "col": 0,
+          "row": 1,
+          "rotation_deg": 270
+        },
+        {
+          "tile_id": "6R",
+          "col": 1,
+          "row": 1,
+          "rotation_deg": 0
+        },
+        {
+          "tile_id": "5R",
+          "col": 2,
+          "row": 1,
+          "rotation_deg": 90
+        },
+        {
+          "tile_id": "2R",
+          "col": 0,
+          "row": 2,
+          "rotation_deg": 180
+        },
+        {
+          "tile_id": "1V",
+          "col": 1,
+          "row": 2,
+          "rotation_deg": 180
+        },
+        {
+          "tile_id": "9V",
+          "col": 2,
+          "row": 2,
+          "rotation_deg": 0
+        }
+      ],
+      "player_start_zone": {
+        "tile_id": "6R",
+        "zone_id": "street_4",
+        "global_zone_id": "6R:street_4"
+      },
+      "exit_zone": null,
+      "spawn_zones": [
+        {
+          "spawn_id": "spawn_10_01",
+          "tile_id": "4V",
+          "zone_id": "street_4",
+          "global_zone_id": "4V:street_4",
+          "color": "red",
+          "active_at_start": true,
+          "activation_trigger": null,
+          "token_count": 1
+        },
+        {
+          "spawn_id": "spawn_10_02",
+          "tile_id": "9V",
+          "zone_id": "street_5",
+          "global_zone_id": "9V:street_5",
+          "color": "red",
+          "active_at_start": true,
+          "activation_trigger": null,
+          "token_count": 1
+        },
+        {
+          "spawn_id": "spawn_10_03",
+          "tile_id": "2R",
+          "zone_id": "street_5",
+          "global_zone_id": "2R:street_5",
+          "color": "red",
+          "active_at_start": true,
+          "activation_trigger": null,
+          "token_count": 1
+        }
+      ],
+      "initial_zombies": [
+        {
+          "tile_id": "1V",
+          "zone_id": "room_1",
+          "global_zone_id": "1V:room_1",
+          "zombie_type": "abomination",
+          "count": 1,
+          "tag": "quest_10_boss_abomination"
+        }
+      ],
+      "objectives": {
+        "xp_per_objective": 5,
+        "pool": {
+          "blue_random": 1,
+          "red_random": 2
+        },
+        "tokens": [
+          {
+            "objective_id": "obj_10_01",
+            "tile_id": "8V",
+            "zone_id": "room_1",
+            "global_zone_id": "8V:room_1",
+            "face_up_color": null,
+            "special_id": null,
+            "on_take_effect": "reveal_from_pool_blue_grants_random_vault_artifact"
+          },
+          {
+            "objective_id": "obj_10_02",
+            "tile_id": "5R",
+            "zone_id": "room_1",
+            "global_zone_id": "5R:room_1",
+            "face_up_color": null,
+            "special_id": null,
+            "on_take_effect": "reveal_from_pool_blue_grants_random_vault_artifact"
+          },
+          {
+            "objective_id": "obj_10_03",
+            "tile_id": "2R",
+            "zone_id": "room_1",
+            "global_zone_id": "2R:room_1",
+            "face_up_color": null,
+            "special_id": null,
+            "on_take_effect": "reveal_from_pool_blue_grants_random_vault_artifact"
+          }
+        ]
+      },
+      "vaults": [
+        {
+          "vault_color": "violet",
+          "artifact_count": 0,
+          "custom_contents": [
+            {
+              "type": "equipment_card",
+              "equipment_id": "dragon_bile",
+              "count": 4
+            }
+          ],
+          "doors": [
+            {
+              "tile_id": "5R",
+              "zone_id": "room_4",
+              "global_zone_id": "5R:room_4",
+              "locked_until": "all_objectives_taken"
+            }
+          ]
+        }
+      ],
+      "doors": [
+        {
+          "door_id": "door_10_01",
+          "zone_a": {
+            "tile_id": "3R",
+            "zone_id": "street_3",
+            "global_zone_id": "3R:street_3"
+          },
+          "zone_b": {
+            "tile_id": "3R",
+            "zone_id": "room_2",
+            "global_zone_id": "3R:room_2"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_10_02",
+          "zone_a": {
+            "tile_id": "6R",
+            "zone_id": "street_1",
+            "global_zone_id": "6R:street_1"
+          },
+          "zone_b": {
+            "tile_id": "3R",
+            "zone_id": "room_3",
+            "global_zone_id": "3R:room_3"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_10_03",
+          "zone_a": {
+            "tile_id": "6R",
+            "zone_id": "street_1",
+            "global_zone_id": "6R:street_1"
+          },
+          "zone_b": {
+            "tile_id": "7R",
+            "zone_id": "room_4",
+            "global_zone_id": "7R:room_4"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_10_04",
+          "zone_a": {
+            "tile_id": "6R",
+            "zone_id": "street_3",
+            "global_zone_id": "6R:street_3"
+          },
+          "zone_b": {
+            "tile_id": "3R",
+            "zone_id": "room_4",
+            "global_zone_id": "3R:room_4"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_10_05",
+          "zone_a": {
+            "tile_id": "6R",
+            "zone_id": "street_3",
+            "global_zone_id": "6R:street_3"
+          },
+          "zone_b": {
+            "tile_id": "5R",
+            "zone_id": "room_3",
+            "global_zone_id": "5R:room_3"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_10_06",
+          "zone_a": {
+            "tile_id": "6R",
+            "zone_id": "street_6",
+            "global_zone_id": "6R:street_6"
+          },
+          "zone_b": {
+            "tile_id": "7R",
+            "zone_id": "room_3",
+            "global_zone_id": "7R:room_3"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_10_07",
+          "zone_a": {
+            "tile_id": "6R",
+            "zone_id": "street_6",
+            "global_zone_id": "6R:street_6"
+          },
+          "zone_b": {
+            "tile_id": "1V",
+            "zone_id": "room_1",
+            "global_zone_id": "1V:room_1"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_10_08",
+          "zone_a": {
+            "tile_id": "6R",
+            "zone_id": "street_8",
+            "global_zone_id": "6R:street_8"
+          },
+          "zone_b": {
+            "tile_id": "5R",
+            "zone_id": "room_4",
+            "global_zone_id": "5R:room_4"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_10_09",
+          "zone_a": {
+            "tile_id": "6R",
+            "zone_id": "street_8",
+            "global_zone_id": "6R:street_8"
+          },
+          "zone_b": {
+            "tile_id": "1V",
+            "zone_id": "room_1",
+            "global_zone_id": "1V:room_1"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_10_10",
+          "zone_a": {
+            "tile_id": "2R",
+            "zone_id": "street_3",
+            "global_zone_id": "2R:street_3"
+          },
+          "zone_b": {
+            "tile_id": "2R",
+            "zone_id": "room_3",
+            "global_zone_id": "2R:room_3"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        },
+        {
+          "door_id": "door_10_11",
+          "zone_a": {
+            "tile_id": "9V",
+            "zone_id": "street_2",
+            "global_zone_id": "9V:street_2"
+          },
+          "zone_b": {
+            "tile_id": "9V",
+            "zone_id": "room_2",
+            "global_zone_id": "9V:room_2"
+          },
+          "color": "standard",
+          "initial_state": "closed",
+          "unlock_trigger": null
+        }
+      ],
+      "deck_modifications": {
+        "exclude_spawn_card_ids": [],
+        "exclude_equipment_ids": [
+          "dragon_bile"
+        ],
+        "treat_abomination_as_fatty": false
+      },
+      "special_rules": [
+        {
+          "rule_id": "q10_dragon_bile_vault",
+          "description": "Remove all 4 Dragon Bile cards from the Equipment deck and place them inside the Violet Vault (5R:room_4), which remains locked until ALL 3 Objectives are taken."
+        },
+        {
+          "rule_id": "q10_blue_artifact",
+          "description": "Taking the Blue Objective immediately grants the Survivor 1 random Vault artifact."
+        },
+        {
+          "rule_id": "q10_sealed_room_4v_r4",
+          "description": "4V:room_4 intentionally has no door on the official map."
+        },
+        {
+          "rule_id": "q10_boss_target",
+          "description": "Victory requires eliminating the specific Abomination set on tile 1V (quest_10_boss_abomination)."
+        }
+      ],
+      "win_conditions": {
+        "ordered": false,
+        "conditions": [
+          {
+            "type": "kill_tagged_zombie",
+            "tag": "quest_10_boss_abomination",
+            "zombie_type": "abomination"
+          }
+        ]
+      },
+      "lose_conditions": [
+        {
+          "type": "all_survivors_eliminated"
+        },
+        {
+          "type": "necromancer_escape_limit_reached"
+        }
+      ]
+    }
+  ]
+}

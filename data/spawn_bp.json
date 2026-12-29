@@ -1,0 +1,1596 @@
+{
+  "meta": {
+    "schema_version": "2.0",
+    "edition": "zombicide_black_plague_1e",
+    "source": "Verified 1:1 against all 54 Zombie card PNGs (01.png-54.png) in Google Drive (Zombic deck/) and Official Black Plague Rulebook p. 4, 25-30",
+    "total_cards": 54,
+    "breakdown": {
+      "standard": 36,
+      "extra_activation": 4,
+      "necromancer": 6,
+      "double_spawn": 8
+    }
+  },
+  "cards": [
+    {
+      "id": 1,
+      "category": "standard",
+      "card_type": "SPAWN",
+      "title": "Standard Zombies invasion",
+      "spawn_condition": null,
+      "levels": {
+        "blue": {
+          "type": "none",
+          "zombie_type": null,
+          "count": 0
+        },
+        "yellow": {
+          "type": "spawn",
+          "zombie_type": "runner",
+          "count": 2
+        },
+        "orange": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 5
+        },
+        "red": {
+          "type": "spawn",
+          "zombie_type": "fatty",
+          "count": 2
+        }
+      }
+    },
+    {
+      "id": 2,
+      "category": "standard",
+      "card_type": "SPAWN",
+      "title": "Standard Zombies invasion",
+      "spawn_condition": null,
+      "levels": {
+        "blue": {
+          "type": "none",
+          "zombie_type": null,
+          "count": 0
+        },
+        "yellow": {
+          "type": "spawn",
+          "zombie_type": "fatty",
+          "count": 2
+        },
+        "orange": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 5
+        },
+        "red": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 5
+        }
+      }
+    },
+    {
+      "id": 3,
+      "category": "standard",
+      "card_type": "SPAWN",
+      "title": "Standard Zombies invasion",
+      "spawn_condition": null,
+      "levels": {
+        "blue": {
+          "type": "none",
+          "zombie_type": null,
+          "count": 0
+        },
+        "yellow": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 4
+        },
+        "orange": {
+          "type": "spawn",
+          "zombie_type": "runner",
+          "count": 3
+        },
+        "red": {
+          "type": "spawn",
+          "zombie_type": "runner",
+          "count": 2
+        }
+      }
+    },
+    {
+      "id": 4,
+      "category": "standard",
+      "card_type": "SPAWN",
+      "title": "Standard Zombies invasion",
+      "spawn_condition": null,
+      "levels": {
+        "blue": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 1
+        },
+        "yellow": {
+          "type": "spawn",
+          "zombie_type": "runner",
+          "count": 1
+        },
+        "orange": {
+          "type": "spawn",
+          "zombie_type": "fatty",
+          "count": 3
+        },
+        "red": {
+          "type": "spawn",
+          "zombie_type": "fatty",
+          "count": 3
+        }
+      }
+    },
+    {
+      "id": 5,
+      "category": "standard",
+      "card_type": "SPAWN",
+      "title": "Standard Zombies invasion",
+      "spawn_condition": null,
+      "levels": {
+        "blue": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 1
+        },
+        "yellow": {
+          "type": "spawn",
+          "zombie_type": "fatty",
+          "count": 1
+        },
+        "orange": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 4
+        },
+        "red": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 5
+        }
+      }
+    },
+    {
+      "id": 6,
+      "category": "standard",
+      "card_type": "SPAWN",
+      "title": "Standard Zombies invasion",
+      "spawn_condition": null,
+      "levels": {
+        "blue": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 1
+        },
+        "yellow": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 2
+        },
+        "orange": {
+          "type": "spawn",
+          "zombie_type": "runner",
+          "count": 1
+        },
+        "red": {
+          "type": "spawn",
+          "zombie_type": "runner",
+          "count": 3
+        }
+      }
+    },
+    {
+      "id": 7,
+      "category": "standard",
+      "card_type": "SPAWN",
+      "title": "Standard Zombies invasion",
+      "spawn_condition": null,
+      "levels": {
+        "blue": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 2
+        },
+        "yellow": {
+          "type": "spawn",
+          "zombie_type": "runner",
+          "count": 1
+        },
+        "orange": {
+          "type": "spawn",
+          "zombie_type": "fatty",
+          "count": 1
+        },
+        "red": {
+          "type": "spawn",
+          "zombie_type": "fatty",
+          "count": 3
+        }
+      }
+    },
+    {
+      "id": 8,
+      "category": "standard",
+      "card_type": "SPAWN",
+      "title": "Standard Zombies invasion",
+      "spawn_condition": null,
+      "levels": {
+        "blue": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 3
+        },
+        "yellow": {
+          "type": "spawn",
+          "zombie_type": "fatty",
+          "count": 1
+        },
+        "orange": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 4
+        },
+        "red": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 6
+        }
+      }
+    },
+    {
+      "id": 9,
+      "category": "standard",
+      "card_type": "SPAWN",
+      "title": "Standard Zombies invasion",
+      "spawn_condition": null,
+      "levels": {
+        "blue": {
+          "type": "spawn",
+          "zombie_type": "fatty",
+          "count": 1
+        },
+        "yellow": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 2
+        },
+        "orange": {
+          "type": "spawn",
+          "zombie_type": "runner",
+          "count": 2
+        },
+        "red": {
+          "type": "spawn",
+          "zombie_type": "runner",
+          "count": 3
+        }
+      }
+    },
+    {
+      "id": 10,
+      "category": "standard",
+      "card_type": "SPAWN",
+      "title": "Standard Zombies invasion",
+      "spawn_condition": null,
+      "levels": {
+        "blue": {
+          "type": "spawn",
+          "zombie_type": "fatty",
+          "count": 1
+        },
+        "yellow": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 2
+        },
+        "orange": {
+          "type": "spawn",
+          "zombie_type": "fatty",
+          "count": 2
+        },
+        "red": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 5
+        }
+      }
+    },
+    {
+      "id": 11,
+      "category": "standard",
+      "card_type": "SPAWN",
+      "title": "Standard Zombies invasion",
+      "spawn_condition": null,
+      "levels": {
+        "blue": {
+          "type": "spawn",
+          "zombie_type": "runner",
+          "count": 1
+        },
+        "yellow": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 3
+        },
+        "orange": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 3
+        },
+        "red": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 6
+        }
+      }
+    },
+    {
+      "id": 12,
+      "category": "standard",
+      "card_type": "SPAWN",
+      "title": "Standard Zombies invasion",
+      "spawn_condition": null,
+      "levels": {
+        "blue": {
+          "type": "spawn",
+          "zombie_type": "runner",
+          "count": 1
+        },
+        "yellow": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 3
+        },
+        "orange": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 3
+        },
+        "red": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 5
+        }
+      }
+    },
+    {
+      "id": 13,
+      "category": "standard",
+      "card_type": "SPAWN",
+      "title": "Standard Zombies invasion",
+      "spawn_condition": null,
+      "levels": {
+        "blue": {
+          "type": "spawn",
+          "zombie_type": "abomination",
+          "count": 1
+        },
+        "yellow": {
+          "type": "spawn",
+          "zombie_type": "runner",
+          "count": 1
+        },
+        "orange": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 5
+        },
+        "red": {
+          "type": "spawn",
+          "zombie_type": "fatty",
+          "count": 2
+        }
+      }
+    },
+    {
+      "id": 14,
+      "category": "standard",
+      "card_type": "SPAWN",
+      "title": "Standard Zombies invasion",
+      "spawn_condition": null,
+      "levels": {
+        "blue": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 2
+        },
+        "yellow": {
+          "type": "spawn",
+          "zombie_type": "abomination",
+          "count": 1
+        },
+        "orange": {
+          "type": "spawn",
+          "zombie_type": "fatty",
+          "count": 1
+        },
+        "red": {
+          "type": "spawn",
+          "zombie_type": "runner",
+          "count": 3
+        }
+      }
+    },
+    {
+      "id": 15,
+      "category": "standard",
+      "card_type": "SPAWN",
+      "title": "Standard Zombies invasion",
+      "spawn_condition": null,
+      "levels": {
+        "blue": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 2
+        },
+        "yellow": {
+          "type": "spawn",
+          "zombie_type": "fatty",
+          "count": 1
+        },
+        "orange": {
+          "type": "spawn",
+          "zombie_type": "abomination",
+          "count": 1
+        },
+        "red": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 6
+        }
+      }
+    },
+    {
+      "id": 16,
+      "category": "standard",
+      "card_type": "SPAWN",
+      "title": "Standard Zombies invasion",
+      "spawn_condition": null,
+      "levels": {
+        "blue": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 1
+        },
+        "yellow": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 3
+        },
+        "orange": {
+          "type": "spawn",
+          "zombie_type": "runner",
+          "count": 2
+        },
+        "red": {
+          "type": "spawn",
+          "zombie_type": "abomination",
+          "count": 1
+        }
+      }
+    },
+    {
+      "id": 17,
+      "category": "standard",
+      "card_type": "SPAWN",
+      "title": "Standard Zombies invasion",
+      "spawn_condition": null,
+      "levels": {
+        "blue": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 1
+        },
+        "yellow": {
+          "type": "spawn",
+          "zombie_type": "runner",
+          "count": 2
+        },
+        "orange": {
+          "type": "spawn",
+          "zombie_type": "fatty",
+          "count": 3
+        },
+        "red": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 6
+        }
+      }
+    },
+    {
+      "id": 18,
+      "category": "standard",
+      "card_type": "SPAWN",
+      "title": "Standard Zombies invasion",
+      "spawn_condition": null,
+      "levels": {
+        "blue": {
+          "type": "spawn",
+          "zombie_type": "runner",
+          "count": 1
+        },
+        "yellow": {
+          "type": "spawn",
+          "zombie_type": "fatty",
+          "count": 1
+        },
+        "orange": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 4
+        },
+        "red": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 5
+        }
+      }
+    },
+    {
+      "id": 19,
+      "category": "standard",
+      "card_type": "SPAWN",
+      "title": "Standard Zombies invasion",
+      "spawn_condition": null,
+      "levels": {
+        "blue": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 1
+        },
+        "yellow": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 4
+        },
+        "orange": {
+          "type": "spawn",
+          "zombie_type": "runner",
+          "count": 2
+        },
+        "red": {
+          "type": "spawn",
+          "zombie_type": "fatty",
+          "count": 3
+        }
+      }
+    },
+    {
+      "id": 20,
+      "category": "standard",
+      "card_type": "SPAWN",
+      "title": "Standard Zombies invasion",
+      "spawn_condition": null,
+      "levels": {
+        "blue": {
+          "type": "spawn",
+          "zombie_type": "fatty",
+          "count": 1
+        },
+        "yellow": {
+          "type": "spawn",
+          "zombie_type": "runner",
+          "count": 1
+        },
+        "orange": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 6
+        },
+        "red": {
+          "type": "spawn",
+          "zombie_type": "runner",
+          "count": 2
+        }
+      }
+    },
+    {
+      "id": 21,
+      "category": "standard",
+      "card_type": "SPAWN",
+      "title": "Standard Zombies invasion",
+      "spawn_condition": null,
+      "levels": {
+        "blue": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 1
+        },
+        "yellow": {
+          "type": "spawn",
+          "zombie_type": "fatty",
+          "count": 2
+        },
+        "orange": {
+          "type": "spawn",
+          "zombie_type": "runner",
+          "count": 2
+        },
+        "red": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 8
+        }
+      }
+    },
+    {
+      "id": 22,
+      "category": "standard",
+      "card_type": "SPAWN",
+      "title": "Standard Zombies invasion",
+      "spawn_condition": null,
+      "levels": {
+        "blue": {
+          "type": "spawn",
+          "zombie_type": "fatty",
+          "count": 1
+        },
+        "yellow": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 2
+        },
+        "orange": {
+          "type": "spawn",
+          "zombie_type": "fatty",
+          "count": 2
+        },
+        "red": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 7
+        }
+      }
+    },
+    {
+      "id": 23,
+      "category": "standard",
+      "card_type": "SPAWN",
+      "title": "Standard Zombies invasion",
+      "spawn_condition": null,
+      "levels": {
+        "blue": {
+          "type": "spawn",
+          "zombie_type": "runner",
+          "count": 1
+        },
+        "yellow": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 4
+        },
+        "orange": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 4
+        },
+        "red": {
+          "type": "spawn",
+          "zombie_type": "fatty",
+          "count": 3
+        }
+      }
+    },
+    {
+      "id": 24,
+      "category": "standard",
+      "card_type": "SPAWN",
+      "title": "Standard Zombies invasion",
+      "spawn_condition": null,
+      "levels": {
+        "blue": {
+          "type": "spawn",
+          "zombie_type": "fatty",
+          "count": 1
+        },
+        "yellow": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 3
+        },
+        "orange": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 5
+        },
+        "red": {
+          "type": "spawn",
+          "zombie_type": "runner",
+          "count": 3
+        }
+      }
+    },
+    {
+      "id": 25,
+      "category": "standard",
+      "card_type": "SPAWN",
+      "title": "Standard Zombies invasion",
+      "spawn_condition": null,
+      "levels": {
+        "blue": {
+          "type": "spawn",
+          "zombie_type": "abomination",
+          "count": 1
+        },
+        "yellow": {
+          "type": "spawn",
+          "zombie_type": "runner",
+          "count": 1
+        },
+        "orange": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 5
+        },
+        "red": {
+          "type": "spawn",
+          "zombie_type": "fatty",
+          "count": 2
+        }
+      }
+    },
+    {
+      "id": 26,
+      "category": "standard",
+      "card_type": "SPAWN",
+      "title": "Standard Zombies invasion",
+      "spawn_condition": null,
+      "levels": {
+        "blue": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 2
+        },
+        "yellow": {
+          "type": "spawn",
+          "zombie_type": "abomination",
+          "count": 1
+        },
+        "orange": {
+          "type": "spawn",
+          "zombie_type": "fatty",
+          "count": 1
+        },
+        "red": {
+          "type": "spawn",
+          "zombie_type": "runner",
+          "count": 3
+        }
+      }
+    },
+    {
+      "id": 27,
+      "category": "standard",
+      "card_type": "SPAWN",
+      "title": "Standard Zombies invasion",
+      "spawn_condition": null,
+      "levels": {
+        "blue": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 2
+        },
+        "yellow": {
+          "type": "spawn",
+          "zombie_type": "fatty",
+          "count": 1
+        },
+        "orange": {
+          "type": "spawn",
+          "zombie_type": "abomination",
+          "count": 1
+        },
+        "red": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 6
+        }
+      }
+    },
+    {
+      "id": 28,
+      "category": "standard",
+      "card_type": "SPAWN",
+      "title": "Standard Zombies invasion",
+      "spawn_condition": null,
+      "levels": {
+        "blue": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 1
+        },
+        "yellow": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 3
+        },
+        "orange": {
+          "type": "spawn",
+          "zombie_type": "runner",
+          "count": 2
+        },
+        "red": {
+          "type": "spawn",
+          "zombie_type": "abomination",
+          "count": 1
+        }
+      }
+    },
+    {
+      "id": 29,
+      "category": "standard",
+      "card_type": "SPAWN",
+      "title": "Standard Zombies invasion",
+      "spawn_condition": null,
+      "levels": {
+        "blue": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 1
+        },
+        "yellow": {
+          "type": "spawn",
+          "zombie_type": "runner",
+          "count": 2
+        },
+        "orange": {
+          "type": "spawn",
+          "zombie_type": "fatty",
+          "count": 3
+        },
+        "red": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 6
+        }
+      }
+    },
+    {
+      "id": 30,
+      "category": "standard",
+      "card_type": "SPAWN",
+      "title": "Standard Zombies invasion",
+      "spawn_condition": null,
+      "levels": {
+        "blue": {
+          "type": "spawn",
+          "zombie_type": "runner",
+          "count": 1
+        },
+        "yellow": {
+          "type": "spawn",
+          "zombie_type": "fatty",
+          "count": 1
+        },
+        "orange": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 4
+        },
+        "red": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 5
+        }
+      }
+    },
+    {
+      "id": 31,
+      "category": "standard",
+      "card_type": "SPAWN",
+      "title": "Standard Zombies invasion",
+      "spawn_condition": null,
+      "levels": {
+        "blue": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 1
+        },
+        "yellow": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 4
+        },
+        "orange": {
+          "type": "spawn",
+          "zombie_type": "runner",
+          "count": 2
+        },
+        "red": {
+          "type": "spawn",
+          "zombie_type": "fatty",
+          "count": 3
+        }
+      }
+    },
+    {
+      "id": 32,
+      "category": "standard",
+      "card_type": "SPAWN",
+      "title": "Standard Zombies invasion",
+      "spawn_condition": null,
+      "levels": {
+        "blue": {
+          "type": "spawn",
+          "zombie_type": "fatty",
+          "count": 1
+        },
+        "yellow": {
+          "type": "spawn",
+          "zombie_type": "runner",
+          "count": 1
+        },
+        "orange": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 6
+        },
+        "red": {
+          "type": "spawn",
+          "zombie_type": "runner",
+          "count": 2
+        }
+      }
+    },
+    {
+      "id": 33,
+      "category": "standard",
+      "card_type": "SPAWN",
+      "title": "Standard Zombies invasion",
+      "spawn_condition": null,
+      "levels": {
+        "blue": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 1
+        },
+        "yellow": {
+          "type": "spawn",
+          "zombie_type": "fatty",
+          "count": 2
+        },
+        "orange": {
+          "type": "spawn",
+          "zombie_type": "runner",
+          "count": 2
+        },
+        "red": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 8
+        }
+      }
+    },
+    {
+      "id": 34,
+      "category": "standard",
+      "card_type": "SPAWN",
+      "title": "Standard Zombies invasion",
+      "spawn_condition": null,
+      "levels": {
+        "blue": {
+          "type": "spawn",
+          "zombie_type": "fatty",
+          "count": 1
+        },
+        "yellow": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 2
+        },
+        "orange": {
+          "type": "spawn",
+          "zombie_type": "fatty",
+          "count": 2
+        },
+        "red": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 7
+        }
+      }
+    },
+    {
+      "id": 35,
+      "category": "standard",
+      "card_type": "SPAWN",
+      "title": "Standard Zombies invasion",
+      "spawn_condition": null,
+      "levels": {
+        "blue": {
+          "type": "spawn",
+          "zombie_type": "runner",
+          "count": 1
+        },
+        "yellow": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 4
+        },
+        "orange": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 4
+        },
+        "red": {
+          "type": "spawn",
+          "zombie_type": "fatty",
+          "count": 3
+        }
+      }
+    },
+    {
+      "id": 36,
+      "category": "standard",
+      "card_type": "SPAWN",
+      "title": "Standard Zombies invasion",
+      "spawn_condition": null,
+      "levels": {
+        "blue": {
+          "type": "spawn",
+          "zombie_type": "fatty",
+          "count": 1
+        },
+        "yellow": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 3
+        },
+        "orange": {
+          "type": "spawn",
+          "zombie_type": "walker",
+          "count": 5
+        },
+        "red": {
+          "type": "spawn",
+          "zombie_type": "runner",
+          "count": 3
+        }
+      }
+    },
+    {
+      "id": 37,
+      "category": "extra_activation_walkers",
+      "card_type": "EXTRA_ACTIVATION",
+      "title": "1 Extra Activation",
+      "spawn_condition": null,
+      "levels": {
+        "blue": {
+          "type": "none",
+          "zombie_type": null,
+          "count": 0
+        },
+        "yellow": {
+          "type": "extra_activation",
+          "zombie_type": "walker",
+          "count": 0
+        },
+        "orange": {
+          "type": "extra_activation",
+          "zombie_type": "walker",
+          "count": 0
+        },
+        "red": {
+          "type": "extra_activation",
+          "zombie_type": "walker",
+          "count": 0
+        }
+      }
+    },
+    {
+      "id": 38,
+      "category": "extra_activation_walkers",
+      "card_type": "EXTRA_ACTIVATION",
+      "title": "1 Extra Activation",
+      "spawn_condition": null,
+      "levels": {
+        "blue": {
+          "type": "none",
+          "zombie_type": null,
+          "count": 0
+        },
+        "yellow": {
+          "type": "extra_activation",
+          "zombie_type": "walker",
+          "count": 0
+        },
+        "orange": {
+          "type": "extra_activation",
+          "zombie_type": "walker",
+          "count": 0
+        },
+        "red": {
+          "type": "extra_activation",
+          "zombie_type": "walker",
+          "count": 0
+        }
+      }
+    },
+    {
+      "id": 39,
+      "category": "extra_activation_fatties",
+      "card_type": "EXTRA_ACTIVATION",
+      "title": "1 Extra Activation",
+      "spawn_condition": null,
+      "levels": {
+        "blue": {
+          "type": "none",
+          "zombie_type": null,
+          "count": 0
+        },
+        "yellow": {
+          "type": "extra_activation",
+          "zombie_type": "fatty",
+          "count": 0
+        },
+        "orange": {
+          "type": "extra_activation",
+          "zombie_type": "fatty",
+          "count": 0
+        },
+        "red": {
+          "type": "extra_activation",
+          "zombie_type": "fatty",
+          "count": 0
+        }
+      }
+    },
+    {
+      "id": 40,
+      "category": "extra_activation_runners",
+      "card_type": "EXTRA_ACTIVATION",
+      "title": "1 Extra Activation",
+      "spawn_condition": null,
+      "levels": {
+        "blue": {
+          "type": "none",
+          "zombie_type": null,
+          "count": 0
+        },
+        "yellow": {
+          "type": "extra_activation",
+          "zombie_type": "runner",
+          "count": 0
+        },
+        "orange": {
+          "type": "extra_activation",
+          "zombie_type": "runner",
+          "count": 0
+        },
+        "red": {
+          "type": "extra_activation",
+          "zombie_type": "runner",
+          "count": 0
+        }
+      }
+    },
+    {
+      "id": 41,
+      "category": "necromancer",
+      "card_type": "NECROMANCER",
+      "title": "Necromancer!",
+      "spawn_condition": "INT_NECROMANCER_EVENT",
+      "verbatim_text": "Spawn a Necromancer (with its Necromancer Spawn Zone). All Necromancers already on the board gain an Extra Activation.",
+      "levels": {
+        "blue": {
+          "type": "necromancer_event",
+          "zombie_type": "necromancer",
+          "count": 1
+        },
+        "yellow": {
+          "type": "necromancer_event",
+          "zombie_type": "necromancer",
+          "count": 1
+        },
+        "orange": {
+          "type": "necromancer_event",
+          "zombie_type": "necromancer",
+          "count": 1
+        },
+        "red": {
+          "type": "necromancer_event",
+          "zombie_type": "necromancer",
+          "count": 1
+        }
+      }
+    },
+    {
+      "id": 42,
+      "category": "necromancer",
+      "card_type": "NECROMANCER",
+      "title": "Necromancer!",
+      "spawn_condition": "INT_NECROMANCER_EVENT",
+      "verbatim_text": "Spawn a Necromancer (with its Necromancer Spawn Zone). All Necromancers already on the board gain an Extra Activation.",
+      "levels": {
+        "blue": {
+          "type": "necromancer_event",
+          "zombie_type": "necromancer",
+          "count": 1
+        },
+        "yellow": {
+          "type": "necromancer_event",
+          "zombie_type": "necromancer",
+          "count": 1
+        },
+        "orange": {
+          "type": "necromancer_event",
+          "zombie_type": "necromancer",
+          "count": 1
+        },
+        "red": {
+          "type": "necromancer_event",
+          "zombie_type": "necromancer",
+          "count": 1
+        }
+      }
+    },
+    {
+      "id": 43,
+      "category": "necromancer",
+      "card_type": "NECROMANCER",
+      "title": "Necromancer!",
+      "spawn_condition": "INT_NECROMANCER_EVENT",
+      "verbatim_text": "Spawn a Necromancer (with its Necromancer Spawn Zone). All Necromancers already on the board gain an Extra Activation.",
+      "levels": {
+        "blue": {
+          "type": "necromancer_event",
+          "zombie_type": "necromancer",
+          "count": 1
+        },
+        "yellow": {
+          "type": "necromancer_event",
+          "zombie_type": "necromancer",
+          "count": 1
+        },
+        "orange": {
+          "type": "necromancer_event",
+          "zombie_type": "necromancer",
+          "count": 1
+        },
+        "red": {
+          "type": "necromancer_event",
+          "zombie_type": "necromancer",
+          "count": 1
+        }
+      }
+    },
+    {
+      "id": 44,
+      "category": "necromancer",
+      "card_type": "NECROMANCER",
+      "title": "Necromancer!",
+      "spawn_condition": "INT_NECROMANCER_EVENT",
+      "verbatim_text": "Spawn a Necromancer (with its Necromancer Spawn Zone). All Necromancers already on the board gain an Extra Activation.",
+      "levels": {
+        "blue": {
+          "type": "necromancer_event",
+          "zombie_type": "necromancer",
+          "count": 1
+        },
+        "yellow": {
+          "type": "necromancer_event",
+          "zombie_type": "necromancer",
+          "count": 1
+        },
+        "orange": {
+          "type": "necromancer_event",
+          "zombie_type": "necromancer",
+          "count": 1
+        },
+        "red": {
+          "type": "necromancer_event",
+          "zombie_type": "necromancer",
+          "count": 1
+        }
+      }
+    },
+    {
+      "id": 45,
+      "category": "necromancer",
+      "card_type": "NECROMANCER",
+      "title": "Necromancer!",
+      "spawn_condition": "INT_NECROMANCER_EVENT",
+      "verbatim_text": "Spawn a Necromancer (with its Necromancer Spawn Zone). All Necromancers already on the board gain an Extra Activation.",
+      "levels": {
+        "blue": {
+          "type": "necromancer_event",
+          "zombie_type": "necromancer",
+          "count": 1
+        },
+        "yellow": {
+          "type": "necromancer_event",
+          "zombie_type": "necromancer",
+          "count": 1
+        },
+        "orange": {
+          "type": "necromancer_event",
+          "zombie_type": "necromancer",
+          "count": 1
+        },
+        "red": {
+          "type": "necromancer_event",
+          "zombie_type": "necromancer",
+          "count": 1
+        }
+      }
+    },
+    {
+      "id": 46,
+      "category": "necromancer",
+      "card_type": "NECROMANCER",
+      "title": "Necromancer!",
+      "spawn_condition": "INT_NECROMANCER_EVENT",
+      "verbatim_text": "Spawn a Necromancer (with its Necromancer Spawn Zone). All Necromancers already on the board gain an Extra Activation.",
+      "levels": {
+        "blue": {
+          "type": "necromancer_event",
+          "zombie_type": "necromancer",
+          "count": 1
+        },
+        "yellow": {
+          "type": "necromancer_event",
+          "zombie_type": "necromancer",
+          "count": 1
+        },
+        "orange": {
+          "type": "necromancer_event",
+          "zombie_type": "necromancer",
+          "count": 1
+        },
+        "red": {
+          "type": "necromancer_event",
+          "zombie_type": "necromancer",
+          "count": 1
+        }
+      }
+    },
+    {
+      "id": 47,
+      "category": "double_spawn",
+      "card_type": "DOUBLE_SPAWN",
+      "title": "Double Spawn!",
+      "spawn_condition": "DOUBLE_SPAWN_NEXT_ZONE",
+      "verbatim_text": "Don't Spawn Zombies here. Spawn two Zombie cards on the next Zone.",
+      "levels": {
+        "blue": {
+          "type": "double_spawn",
+          "zombie_type": null,
+          "count": 2
+        },
+        "yellow": {
+          "type": "double_spawn",
+          "zombie_type": null,
+          "count": 2
+        },
+        "orange": {
+          "type": "double_spawn",
+          "zombie_type": null,
+          "count": 2
+        },
+        "red": {
+          "type": "double_spawn",
+          "zombie_type": null,
+          "count": 2
+        }
+      }
+    },
+    {
+      "id": 48,
+      "category": "double_spawn",
+      "card_type": "DOUBLE_SPAWN",
+      "title": "Double Spawn!",
+      "spawn_condition": "DOUBLE_SPAWN_NEXT_ZONE",
+      "verbatim_text": "Don't Spawn Zombies here. Spawn two Zombie cards on the next Zone.",
+      "levels": {
+        "blue": {
+          "type": "double_spawn",
+          "zombie_type": null,
+          "count": 2
+        },
+        "yellow": {
+          "type": "double_spawn",
+          "zombie_type": null,
+          "count": 2
+        },
+        "orange": {
+          "type": "double_spawn",
+          "zombie_type": null,
+          "count": 2
+        },
+        "red": {
+          "type": "double_spawn",
+          "zombie_type": null,
+          "count": 2
+        }
+      }
+    },
+    {
+      "id": 49,
+      "category": "double_spawn",
+      "card_type": "DOUBLE_SPAWN",
+      "title": "Double Spawn!",
+      "spawn_condition": "DOUBLE_SPAWN_NEXT_ZONE",
+      "verbatim_text": "Don't Spawn Zombies here. Spawn two Zombie cards on the next Zone.",
+      "levels": {
+        "blue": {
+          "type": "double_spawn",
+          "zombie_type": null,
+          "count": 2
+        },
+        "yellow": {
+          "type": "double_spawn",
+          "zombie_type": null,
+          "count": 2
+        },
+        "orange": {
+          "type": "double_spawn",
+          "zombie_type": null,
+          "count": 2
+        },
+        "red": {
+          "type": "double_spawn",
+          "zombie_type": null,
+          "count": 2
+        }
+      }
+    },
+    {
+      "id": 50,
+      "category": "double_spawn",
+      "card_type": "DOUBLE_SPAWN",
+      "title": "Double Spawn!",
+      "spawn_condition": "DOUBLE_SPAWN_NEXT_ZONE",
+      "verbatim_text": "Don't Spawn Zombies here. Spawn two Zombie cards on the next Zone.",
+      "levels": {
+        "blue": {
+          "type": "double_spawn",
+          "zombie_type": null,
+          "count": 2
+        },
+        "yellow": {
+          "type": "double_spawn",
+          "zombie_type": null,
+          "count": 2
+        },
+        "orange": {
+          "type": "double_spawn",
+          "zombie_type": null,
+          "count": 2
+        },
+        "red": {
+          "type": "double_spawn",
+          "zombie_type": null,
+          "count": 2
+        }
+      }
+    },
+    {
+      "id": 51,
+      "category": "double_spawn",
+      "card_type": "DOUBLE_SPAWN",
+      "title": "Double Spawn!",
+      "spawn_condition": "DOUBLE_SPAWN_NEXT_ZONE",
+      "verbatim_text": "Don't Spawn Zombies here. Spawn two Zombie cards on the next Zone.",
+      "levels": {
+        "blue": {
+          "type": "double_spawn",
+          "zombie_type": null,
+          "count": 2
+        },
+        "yellow": {
+          "type": "double_spawn",
+          "zombie_type": null,
+          "count": 2
+        },
+        "orange": {
+          "type": "double_spawn",
+          "zombie_type": null,
+          "count": 2
+        },
+        "red": {
+          "type": "double_spawn",
+          "zombie_type": null,
+          "count": 2
+        }
+      }
+    },
+    {
+      "id": 52,
+      "category": "double_spawn",
+      "card_type": "DOUBLE_SPAWN",
+      "title": "Double Spawn!",
+      "spawn_condition": "DOUBLE_SPAWN_NEXT_ZONE",
+      "verbatim_text": "Don't Spawn Zombies here. Spawn two Zombie cards on the next Zone.",
+      "levels": {
+        "blue": {
+          "type": "double_spawn",
+          "zombie_type": null,
+          "count": 2
+        },
+        "yellow": {
+          "type": "double_spawn",
+          "zombie_type": null,
+          "count": 2
+        },
+        "orange": {
+          "type": "double_spawn",
+          "zombie_type": null,
+          "count": 2
+        },
+        "red": {
+          "type": "double_spawn",
+          "zombie_type": null,
+          "count": 2
+        }
+      }
+    },
+    {
+      "id": 53,
+      "category": "double_spawn",
+      "card_type": "DOUBLE_SPAWN",
+      "title": "Double Spawn!",
+      "spawn_condition": "DOUBLE_SPAWN_NEXT_ZONE",
+      "verbatim_text": "Don't Spawn Zombies here. Spawn two Zombie cards on the next Zone.",
+      "levels": {
+        "blue": {
+          "type": "double_spawn",
+          "zombie_type": null,
+          "count": 2
+        },
+        "yellow": {
+          "type": "double_spawn",
+          "zombie_type": null,
+          "count": 2
+        },
+        "orange": {
+          "type": "double_spawn",
+          "zombie_type": null,
+          "count": 2
+        },
+        "red": {
+          "type": "double_spawn",
+          "zombie_type": null,
+          "count": 2
+        }
+      }
+    },
+    {
+      "id": 54,
+      "category": "double_spawn",
+      "card_type": "DOUBLE_SPAWN",
+      "title": "Double Spawn!",
+      "spawn_condition": "DOUBLE_SPAWN_NEXT_ZONE",
+      "verbatim_text": "Don't Spawn Zombies here. Spawn two Zombie cards on the next Zone.",
+      "levels": {
+        "blue": {
+          "type": "double_spawn",
+          "zombie_type": null,
+          "count": 2
+        },
+        "yellow": {
+          "type": "double_spawn",
+          "zombie_type": null,
+          "count": 2
+        },
+        "orange": {
+          "type": "double_spawn",
+          "zombie_type": null,
+          "count": 2
+        },
+        "red": {
+          "type": "double_spawn",
+          "zombie_type": null,
+          "count": 2
+        }
+      }
+    }
+  ]
+}

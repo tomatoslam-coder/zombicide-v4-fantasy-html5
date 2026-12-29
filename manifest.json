@@ -1,0 +1,25 @@
+{
+  "name": "Zombicide: Black Plague",
+  "short_name": "Black Plague",
+  "description": "Zombicide: Black Plague Fantasy 2.5D Tactical Board Game Engine (Offline-Ready PWA)",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#141210",
+  "theme_color": "#141210",
+  "icons": [
+    {
+      "src": "./Sprite/Spwarm/red_spawn.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./Sprite/Spwarm/red_spawn.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

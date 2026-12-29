@@ -1,0 +1,7961 @@
+{
+  "schema_version": "2.0.0",
+  "game": "Zombicide: Black Plague (Fantasy)",
+  "source_rulebook": "rulebook-black-plague (1).pdf",
+  "spec_lock_ref": "SPEC_LOCK_V4_FANTASY.md (6/6 Batches + PATCH-F01~F10 + F-ADJ-01~F-ADJ-26)",
+  "generated_date": "2026-12-28",
+  "tile_count": 18,
+  "annotation_legend": {
+    "orange_box": "building room Zone (searchable when empty of Zombies; opening first door triggers per-room Zombie spawn)",
+    "blue_box": "street Zone (orthogonal LOS; spawn eligible; merges across tile edges without crosswalk)",
+    "green_line": "fixed opening (permanent doorway connecting two rooms or tile-edge building opening)"
+  },
+  "rulebook_rules_reference": {
+    "line_of_sight": "N/S/E/W orthogonal straight lines only; unlimited Street Zones; inside building sees 1 Zone through an open doorway; Vault doors ALWAYS have blocks_los=true (F-ADJ-05).",
+    "movement": "Orthogonal only (no diagonals). Vaults connect via matching colored Vault Door tokens (1 AP) and participate in Zombie BFS noise pathfinding (F-ADJ-05).",
+    "opening_buildings": "Opening the first closed door of a building triggers 1 Zombie card draw per connected room in player-chosen order (ROOM_ORDER_CHOICE); Vaults never spawn on door open (NODE_FH2_03).",
+    "vault_tiles": "Yellow and Violet Vaults are separate off-board single-zone tiles defined per Quest JSON; Vault Door tokens are placed inside specific building room Zones by each Quest."
+  },
+  "tiles": {
+    "1R": {
+      "tile_id": "1R",
+      "series": "Fantasy - Black Plague",
+      "image_file": "1R_BP.jpg",
+      "annotated_file": "_annotated/1R_BP.jpg",
+      "zones": [
+        {
+          "id": "street_1",
+          "type": "street",
+          "label": "Street 1",
+          "bbox_norm": [
+            0.677,
+            0.014,
+            0.985,
+            0.344
+          ],
+          "center_norm": [
+            0.831,
+            0.179
+          ],
+          "polygon_norm": [
+            [
+              0.677,
+              0.014
+            ],
+            [
+              0.984,
+              0.014
+            ],
+            [
+              0.984,
+              0.344
+            ],
+            [
+              0.677,
+              0.344
+            ]
+          ],
+          "tile_edges": [
+            "N",
+            "E"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "street_2",
+          "type": "street",
+          "label": "Street 2",
+          "bbox_norm": [
+            0.015,
+            0.376,
+            0.35,
+            0.652
+          ],
+          "center_norm": [
+            0.179,
+            0.511
+          ],
+          "polygon_norm": [
+            [
+              0.056,
+              0.376
+            ],
+            [
+              0.35,
+              0.376
+            ],
+            [
+              0.35,
+              0.61
+            ],
+            [
+              0.306,
+              0.61
+            ],
+            [
+              0.301,
+              0.651
+            ],
+            [
+              0.015,
+              0.651
+            ],
+            [
+              0.015,
+              0.377
+            ]
+          ],
+          "tile_edges": [
+            "W"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "street_3",
+          "type": "street",
+          "label": "Street 3",
+          "bbox_norm": [
+            0.359,
+            0.376,
+            0.652,
+            0.61
+          ],
+          "center_norm": [
+            0.506,
+            0.493
+          ],
+          "polygon_norm": [
+            [
+              0.36,
+              0.376
+            ],
+            [
+              0.651,
+              0.377
+            ],
+            [
+              0.652,
+              0.61
+            ],
+            [
+              0.36,
+              0.61
+            ]
+          ],
+          "tile_edges": [],
+          "searchable": false
+        },
+        {
+          "id": "street_4",
+          "type": "street",
+          "label": "Street 4",
+          "bbox_norm": [
+            0.661,
+            0.354,
+            0.985,
+            0.61
+          ],
+          "center_norm": [
+            0.823,
+            0.483
+          ],
+          "polygon_norm": [
+            [
+              0.769,
+              0.354
+            ],
+            [
+              0.984,
+              0.355
+            ],
+            [
+              0.984,
+              0.61
+            ],
+            [
+              0.662,
+              0.61
+            ],
+            [
+              0.662,
+              0.377
+            ],
+            [
+              0.677,
+              0.372
+            ],
+            [
+              0.677,
+              0.355
+            ]
+          ],
+          "tile_edges": [
+            "E"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "street_5",
+          "type": "street",
+          "label": "Street 5",
+          "bbox_norm": [
+            0.015,
+            0.66,
+            0.302,
+            0.977
+          ],
+          "center_norm": [
+            0.158,
+            0.819
+          ],
+          "polygon_norm": [
+            [
+              0.082,
+              0.66
+            ],
+            [
+              0.301,
+              0.66
+            ],
+            [
+              0.301,
+              0.977
+            ],
+            [
+              0.015,
+              0.977
+            ],
+            [
+              0.015,
+              0.661
+            ]
+          ],
+          "tile_edges": [
+            "S",
+            "W"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "room_1",
+          "type": "building",
+          "label": "Room 1",
+          "bbox_norm": [
+            0.016,
+            0.018,
+            0.636,
+            0.334
+          ],
+          "center_norm": [
+            0.326,
+            0.176
+          ],
+          "polygon_norm": [
+            [
+              0.018,
+              0.018
+            ],
+            [
+              0.636,
+              0.019
+            ],
+            [
+              0.636,
+              0.334
+            ],
+            [
+              0.018,
+              0.334
+            ]
+          ],
+          "tile_edges": [
+            "N",
+            "W"
+          ],
+          "building_group": "b1",
+          "searchable": true
+        },
+        {
+          "id": "room_2",
+          "type": "building",
+          "label": "Room 2",
+          "bbox_norm": [
+            0.371,
+            0.669,
+            0.637,
+            0.977
+          ],
+          "center_norm": [
+            0.504,
+            0.823
+          ],
+          "polygon_norm": [
+            [
+              0.409,
+              0.669
+            ],
+            [
+              0.637,
+              0.67
+            ],
+            [
+              0.637,
+              0.976
+            ],
+            [
+              0.371,
+              0.977
+            ],
+            [
+              0.371,
+              0.67
+            ]
+          ],
+          "tile_edges": [
+            "S"
+          ],
+          "building_group": "b2",
+          "searchable": true
+        },
+        {
+          "id": "room_3",
+          "type": "building",
+          "label": "Room 3",
+          "bbox_norm": [
+            0.67,
+            0.668,
+            0.981,
+            0.976
+          ],
+          "center_norm": [
+            0.825,
+            0.822
+          ],
+          "polygon_norm": [
+            [
+              0.681,
+              0.668
+            ],
+            [
+              0.981,
+              0.669
+            ],
+            [
+              0.98,
+              0.976
+            ],
+            [
+              0.67,
+              0.976
+            ],
+            [
+              0.67,
+              0.669
+            ]
+          ],
+          "tile_edges": [
+            "S",
+            "E"
+          ],
+          "building_group": "b2",
+          "searchable": true
+        }
+      ],
+      "internal_connections": [
+        {
+          "from": "street_1",
+          "to": "street_4",
+          "type": "street_adjacent"
+        },
+        {
+          "from": "street_2",
+          "to": "street_3",
+          "type": "street_adjacent"
+        },
+        {
+          "from": "street_2",
+          "to": "street_5",
+          "type": "street_adjacent"
+        },
+        {
+          "from": "street_3",
+          "to": "street_4",
+          "type": "street_adjacent"
+        },
+        {
+          "from": "room_2",
+          "to": "room_3",
+          "type": "fixed_opening",
+          "pos_norm": [
+            0.651,
+            0.792
+          ],
+          "orient": "V"
+        }
+      ],
+      "openable_walls": [
+        {
+          "from": "room_1",
+          "to": "street_1",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_1",
+          "to": "street_2",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_1",
+          "to": "street_3",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_2",
+          "to": "street_3",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_2",
+          "to": "street_5",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_3",
+          "to": "street_4",
+          "type": "wall",
+          "openable_by_door_token": true
+        }
+      ],
+      "tile_edge_openings": [
+        {
+          "zone_id": "room_1",
+          "edge": "N",
+          "pos_norm": [
+            0.152,
+            0.006
+          ],
+          "orient": "H",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_1",
+          "edge": "W",
+          "pos_norm": [
+            0.007,
+            0.149
+          ],
+          "orient": "V",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_3",
+          "edge": "E",
+          "pos_norm": [
+            0.991,
+            0.852
+          ],
+          "orient": "V",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_3",
+          "edge": "S",
+          "pos_norm": [
+            0.849,
+            0.993
+          ],
+          "orient": "H",
+          "requires_door_token_slot": true
+        }
+      ]
+    },
+    "1V": {
+      "tile_id": "1V",
+      "series": "Fantasy - Black Plague",
+      "image_file": "1V_BP.jpg",
+      "annotated_file": "_annotated/1V_BP.jpg",
+      "zones": [
+        {
+          "id": "street_1",
+          "type": "street",
+          "label": "Street 1",
+          "bbox_norm": [
+            0.011,
+            0.008,
+            0.342,
+            0.341
+          ],
+          "center_norm": [
+            0.176,
+            0.174
+          ],
+          "polygon_norm": [
+            [
+              0.011,
+              0.008
+            ],
+            [
+              0.341,
+              0.008
+            ],
+            [
+              0.341,
+              0.341
+            ],
+            [
+              0.011,
+              0.341
+            ]
+          ],
+          "tile_edges": [
+            "N",
+            "W"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "street_2",
+          "type": "street",
+          "label": "Street 2",
+          "bbox_norm": [
+            0.353,
+            0.008,
+            0.647,
+            0.342
+          ],
+          "center_norm": [
+            0.5,
+            0.175
+          ],
+          "polygon_norm": [
+            [
+              0.642,
+              0.008
+            ],
+            [
+              0.647,
+              0.342
+            ],
+            [
+              0.353,
+              0.342
+            ],
+            [
+              0.353,
+              0.009
+            ]
+          ],
+          "tile_edges": [
+            "N"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "street_3",
+          "type": "street",
+          "label": "Street 3",
+          "bbox_norm": [
+            0.659,
+            0.008,
+            0.989,
+            0.342
+          ],
+          "center_norm": [
+            0.824,
+            0.175
+          ],
+          "polygon_norm": [
+            [
+              0.659,
+              0.008
+            ],
+            [
+              0.989,
+              0.008
+            ],
+            [
+              0.989,
+              0.341
+            ],
+            [
+              0.659,
+              0.341
+            ]
+          ],
+          "tile_edges": [
+            "N",
+            "E"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "room_1",
+          "type": "building",
+          "label": "Room 1",
+          "bbox_norm": [
+            0.018,
+            0.361,
+            0.983,
+            0.987
+          ],
+          "center_norm": [
+            0.501,
+            0.674
+          ],
+          "polygon_norm": [
+            [
+              0.02,
+              0.361
+            ],
+            [
+              0.983,
+              0.362
+            ],
+            [
+              0.983,
+              0.987
+            ],
+            [
+              0.019,
+              0.986
+            ]
+          ],
+          "tile_edges": [
+            "S",
+            "W",
+            "E"
+          ],
+          "building_group": "b1",
+          "searchable": true
+        }
+      ],
+      "internal_connections": [
+        {
+          "from": "street_1",
+          "to": "street_2",
+          "type": "street_adjacent"
+        },
+        {
+          "from": "street_2",
+          "to": "street_3",
+          "type": "street_adjacent"
+        }
+      ],
+      "openable_walls": [
+        {
+          "from": "room_1",
+          "to": "street_1",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_1",
+          "to": "street_2",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_1",
+          "to": "street_3",
+          "type": "wall",
+          "openable_by_door_token": true
+        }
+      ],
+      "tile_edge_openings": [
+        {
+          "zone_id": "room_1",
+          "edge": "E",
+          "pos_norm": [
+            0.992,
+            0.848
+          ],
+          "orient": "V",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_1",
+          "edge": "W",
+          "pos_norm": [
+            0.01,
+            0.857
+          ],
+          "orient": "V",
+          "requires_door_token_slot": true
+        }
+      ]
+    },
+    "2R": {
+      "tile_id": "2R",
+      "series": "Fantasy - Black Plague",
+      "image_file": "2R_BP.jpg",
+      "annotated_file": "_annotated/2R_BP.jpg",
+      "zones": [
+        {
+          "id": "street_1",
+          "type": "street",
+          "label": "Street 1",
+          "bbox_norm": [
+            0.021,
+            0.016,
+            0.338,
+            0.303
+          ],
+          "center_norm": [
+            0.179,
+            0.16
+          ],
+          "polygon_norm": [
+            [
+              0.026,
+              0.016
+            ],
+            [
+              0.338,
+              0.017
+            ],
+            [
+              0.338,
+              0.302
+            ],
+            [
+              0.021,
+              0.303
+            ]
+          ],
+          "tile_edges": [
+            "N",
+            "W"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "street_2",
+          "type": "street",
+          "label": "Street 2",
+          "bbox_norm": [
+            0.347,
+            0.017,
+            0.622,
+            0.352
+          ],
+          "center_norm": [
+            0.487,
+            0.181
+          ],
+          "polygon_norm": [
+            [
+              0.347,
+              0.017
+            ],
+            [
+              0.622,
+              0.017
+            ],
+            [
+              0.622,
+              0.351
+            ],
+            [
+              0.388,
+              0.351
+            ],
+            [
+              0.388,
+              0.308
+            ],
+            [
+              0.347,
+              0.302
+            ]
+          ],
+          "tile_edges": [
+            "N"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "street_3",
+          "type": "street",
+          "label": "Street 3",
+          "bbox_norm": [
+            0.387,
+            0.361,
+            0.622,
+            0.653
+          ],
+          "center_norm": [
+            0.505,
+            0.507
+          ],
+          "polygon_norm": [
+            [
+              0.388,
+              0.361
+            ],
+            [
+              0.622,
+              0.361
+            ],
+            [
+              0.622,
+              0.653
+            ],
+            [
+              0.388,
+              0.653
+            ]
+          ],
+          "tile_edges": [],
+          "searchable": false
+        },
+        {
+          "id": "street_4",
+          "type": "street",
+          "label": "Street 4",
+          "bbox_norm": [
+            0.387,
+            0.663,
+            0.644,
+            0.986
+          ],
+          "center_norm": [
+            0.515,
+            0.825
+          ],
+          "polygon_norm": [
+            [
+              0.388,
+              0.663
+            ],
+            [
+              0.622,
+              0.663
+            ],
+            [
+              0.626,
+              0.678
+            ],
+            [
+              0.643,
+              0.678
+            ],
+            [
+              0.643,
+              0.986
+            ],
+            [
+              0.388,
+              0.986
+            ]
+          ],
+          "tile_edges": [
+            "S"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "street_5",
+          "type": "street",
+          "label": "Street 5",
+          "bbox_norm": [
+            0.653,
+            0.678,
+            0.984,
+            0.986
+          ],
+          "center_norm": [
+            0.819,
+            0.832
+          ],
+          "polygon_norm": [
+            [
+              0.654,
+              0.678
+            ],
+            [
+              0.984,
+              0.678
+            ],
+            [
+              0.984,
+              0.986
+            ],
+            [
+              0.654,
+              0.986
+            ]
+          ],
+          "tile_edges": [
+            "S",
+            "E"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "room_1",
+          "type": "building",
+          "label": "Room 1",
+          "bbox_norm": [
+            0.664,
+            0.018,
+            0.98,
+            0.339
+          ],
+          "center_norm": [
+            0.822,
+            0.179
+          ],
+          "polygon_norm": [
+            [
+              0.665,
+              0.018
+            ],
+            [
+              0.98,
+              0.018
+            ],
+            [
+              0.98,
+              0.339
+            ],
+            [
+              0.665,
+              0.339
+            ]
+          ],
+          "tile_edges": [
+            "N",
+            "E"
+          ],
+          "building_group": "b1",
+          "searchable": true
+        },
+        {
+          "id": "room_2",
+          "type": "building",
+          "label": "Room 2",
+          "bbox_norm": [
+            0.021,
+            0.373,
+            0.328,
+            0.638
+          ],
+          "center_norm": [
+            0.175,
+            0.505
+          ],
+          "polygon_norm": [
+            [
+              0.021,
+              0.373
+            ],
+            [
+              0.328,
+              0.373
+            ],
+            [
+              0.328,
+              0.638
+            ],
+            [
+              0.021,
+              0.638
+            ]
+          ],
+          "tile_edges": [
+            "W"
+          ],
+          "building_group": "b2",
+          "searchable": true
+        },
+        {
+          "id": "room_3",
+          "type": "building",
+          "label": "Room 3",
+          "bbox_norm": [
+            0.664,
+            0.365,
+            0.98,
+            0.637
+          ],
+          "center_norm": [
+            0.822,
+            0.501
+          ],
+          "polygon_norm": [
+            [
+              0.665,
+              0.365
+            ],
+            [
+              0.98,
+              0.365
+            ],
+            [
+              0.98,
+              0.637
+            ],
+            [
+              0.665,
+              0.637
+            ]
+          ],
+          "tile_edges": [
+            "E"
+          ],
+          "building_group": "b1",
+          "searchable": true
+        },
+        {
+          "id": "room_4",
+          "type": "building",
+          "label": "Room 4",
+          "bbox_norm": [
+            0.022,
+            0.671,
+            0.33,
+            0.982
+          ],
+          "center_norm": [
+            0.176,
+            0.827
+          ],
+          "polygon_norm": [
+            [
+              0.023,
+              0.671
+            ],
+            [
+              0.33,
+              0.671
+            ],
+            [
+              0.33,
+              0.982
+            ],
+            [
+              0.022,
+              0.981
+            ]
+          ],
+          "tile_edges": [
+            "S",
+            "W"
+          ],
+          "building_group": "b2",
+          "searchable": true
+        }
+      ],
+      "internal_connections": [
+        {
+          "from": "street_1",
+          "to": "street_2",
+          "type": "street_adjacent"
+        },
+        {
+          "from": "street_2",
+          "to": "street_3",
+          "type": "street_adjacent"
+        },
+        {
+          "from": "street_3",
+          "to": "street_4",
+          "type": "street_adjacent"
+        },
+        {
+          "from": "street_4",
+          "to": "street_5",
+          "type": "street_adjacent"
+        },
+        {
+          "from": "room_1",
+          "to": "room_3",
+          "type": "fixed_opening",
+          "pos_norm": [
+            0.832,
+            0.352
+          ],
+          "orient": "H"
+        },
+        {
+          "from": "room_2",
+          "to": "room_4",
+          "type": "fixed_opening",
+          "pos_norm": [
+            0.207,
+            0.652
+          ],
+          "orient": "H"
+        }
+      ],
+      "openable_walls": [
+        {
+          "from": "room_1",
+          "to": "street_2",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_2",
+          "to": "street_1",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_2",
+          "to": "street_3",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_3",
+          "to": "street_3",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_3",
+          "to": "street_5",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_4",
+          "to": "street_4",
+          "type": "wall",
+          "openable_by_door_token": true
+        }
+      ],
+      "tile_edge_openings": [
+        {
+          "zone_id": "room_1",
+          "edge": "E",
+          "pos_norm": [
+            0.992,
+            0.154
+          ],
+          "orient": "V",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_1",
+          "edge": "N",
+          "pos_norm": [
+            0.848,
+            0.009
+          ],
+          "orient": "H",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_4",
+          "edge": "S",
+          "pos_norm": [
+            0.147,
+            0.992
+          ],
+          "orient": "H",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_4",
+          "edge": "W",
+          "pos_norm": [
+            0.005,
+            0.849
+          ],
+          "orient": "V",
+          "requires_door_token_slot": true
+        }
+      ]
+    },
+    "2V": {
+      "tile_id": "2V",
+      "series": "Fantasy - Black Plague",
+      "image_file": "2V_BP.jpg",
+      "annotated_file": "_annotated/2V_BP.jpg",
+      "zones": [
+        {
+          "id": "street_1",
+          "type": "street",
+          "label": "Street 1",
+          "bbox_norm": [
+            0.38,
+            0.368,
+            0.63,
+            0.63
+          ],
+          "center_norm": [
+            0.505,
+            0.499
+          ],
+          "polygon_norm": [
+            [
+              0.381,
+              0.368
+            ],
+            [
+              0.63,
+              0.368
+            ],
+            [
+              0.63,
+              0.63
+            ],
+            [
+              0.381,
+              0.63
+            ]
+          ],
+          "tile_edges": [],
+          "searchable": false
+        },
+        {
+          "id": "street_2",
+          "type": "street",
+          "label": "Street 2",
+          "bbox_norm": [
+            0.384,
+            0.669,
+            0.634,
+            0.988
+          ],
+          "center_norm": [
+            0.509,
+            0.828
+          ],
+          "polygon_norm": [
+            [
+              0.385,
+              0.669
+            ],
+            [
+              0.634,
+              0.669
+            ],
+            [
+              0.634,
+              0.988
+            ],
+            [
+              0.385,
+              0.988
+            ]
+          ],
+          "tile_edges": [
+            "S"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "room_1",
+          "type": "building",
+          "label": "Room 1",
+          "bbox_norm": [
+            0.379,
+            0.035,
+            0.972,
+            0.332
+          ],
+          "center_norm": [
+            0.676,
+            0.184
+          ],
+          "polygon_norm": [
+            [
+              0.38,
+              0.035
+            ],
+            [
+              0.972,
+              0.035
+            ],
+            [
+              0.972,
+              0.332
+            ],
+            [
+              0.379,
+              0.332
+            ]
+          ],
+          "tile_edges": [
+            "N",
+            "E"
+          ],
+          "building_group": "b1",
+          "searchable": true
+        },
+        {
+          "id": "room_2",
+          "type": "building",
+          "label": "Room 2",
+          "bbox_norm": [
+            0.03,
+            0.028,
+            0.34,
+            0.977
+          ],
+          "center_norm": [
+            0.185,
+            0.503
+          ],
+          "polygon_norm": [
+            [
+              0.03,
+              0.028
+            ],
+            [
+              0.339,
+              0.028
+            ],
+            [
+              0.339,
+              0.977
+            ],
+            [
+              0.03,
+              0.977
+            ]
+          ],
+          "tile_edges": [
+            "N",
+            "S",
+            "W"
+          ],
+          "building_group": "b1",
+          "searchable": true
+        },
+        {
+          "id": "room_3",
+          "type": "building",
+          "label": "Room 3",
+          "bbox_norm": [
+            0.665,
+            0.362,
+            0.975,
+            0.644
+          ],
+          "center_norm": [
+            0.82,
+            0.503
+          ],
+          "polygon_norm": [
+            [
+              0.665,
+              0.362
+            ],
+            [
+              0.975,
+              0.362
+            ],
+            [
+              0.975,
+              0.644
+            ],
+            [
+              0.665,
+              0.644
+            ]
+          ],
+          "tile_edges": [
+            "E"
+          ],
+          "building_group": "b1",
+          "searchable": true
+        },
+        {
+          "id": "room_4",
+          "type": "building",
+          "label": "Room 4",
+          "bbox_norm": [
+            0.666,
+            0.685,
+            0.976,
+            0.982
+          ],
+          "center_norm": [
+            0.821,
+            0.834
+          ],
+          "polygon_norm": [
+            [
+              0.667,
+              0.685
+            ],
+            [
+              0.976,
+              0.685
+            ],
+            [
+              0.976,
+              0.982
+            ],
+            [
+              0.667,
+              0.982
+            ]
+          ],
+          "tile_edges": [
+            "S",
+            "E"
+          ],
+          "building_group": "b1",
+          "searchable": true
+        }
+      ],
+      "internal_connections": [
+        {
+          "from": "street_1",
+          "to": "street_2",
+          "type": "street_adjacent"
+        },
+        {
+          "from": "room_1",
+          "to": "room_2",
+          "type": "fixed_opening",
+          "pos_norm": [
+            0.366,
+            0.181
+          ],
+          "orient": "V"
+        },
+        {
+          "from": "room_1",
+          "to": "room_3",
+          "type": "fixed_opening",
+          "pos_norm": [
+            0.83,
+            0.346
+          ],
+          "orient": "H"
+        },
+        {
+          "from": "room_3",
+          "to": "room_4",
+          "type": "fixed_opening",
+          "pos_norm": [
+            0.842,
+            0.662
+          ],
+          "orient": "H"
+        }
+      ],
+      "openable_walls": [
+        {
+          "from": "room_1",
+          "to": "street_1",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_2",
+          "to": "street_1",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_2",
+          "to": "street_2",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_3",
+          "to": "street_1",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_4",
+          "to": "street_2",
+          "type": "wall",
+          "openable_by_door_token": true
+        }
+      ],
+      "tile_edge_openings": [
+        {
+          "zone_id": "room_1",
+          "edge": "E",
+          "pos_norm": [
+            0.989,
+            0.218
+          ],
+          "orient": "V",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_1",
+          "edge": "N",
+          "pos_norm": [
+            0.848,
+            0.01
+          ],
+          "orient": "H",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_2",
+          "edge": "N",
+          "pos_norm": [
+            0.148,
+            0.011
+          ],
+          "orient": "H",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_2",
+          "edge": "W",
+          "pos_norm": [
+            0.013,
+            0.151
+          ],
+          "orient": "V",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_4",
+          "edge": "E",
+          "pos_norm": [
+            0.99,
+            0.849
+          ],
+          "orient": "V",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_4",
+          "edge": "S",
+          "pos_norm": [
+            0.848,
+            0.993
+          ],
+          "orient": "H",
+          "requires_door_token_slot": true
+        }
+      ]
+    },
+    "3R": {
+      "tile_id": "3R",
+      "series": "Fantasy - Black Plague",
+      "image_file": "3R_BP.jpg",
+      "annotated_file": "_annotated/3R_BP.jpg",
+      "zones": [
+        {
+          "id": "street_1",
+          "type": "street",
+          "label": "Street 1",
+          "bbox_norm": [
+            0.013,
+            0.37,
+            0.312,
+            0.632
+          ],
+          "center_norm": [
+            0.163,
+            0.501
+          ],
+          "polygon_norm": [
+            [
+              0.134,
+              0.37
+            ],
+            [
+              0.312,
+              0.371
+            ],
+            [
+              0.312,
+              0.632
+            ],
+            [
+              0.014,
+              0.632
+            ],
+            [
+              0.013,
+              0.371
+            ]
+          ],
+          "tile_edges": [
+            "W"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "street_2",
+          "type": "street",
+          "label": "Street 2",
+          "bbox_norm": [
+            0.357,
+            0.368,
+            0.648,
+            0.63
+          ],
+          "center_norm": [
+            0.502,
+            0.499
+          ],
+          "polygon_norm": [
+            [
+              0.358,
+              0.368
+            ],
+            [
+              0.647,
+              0.368
+            ],
+            [
+              0.647,
+              0.63
+            ],
+            [
+              0.357,
+              0.63
+            ]
+          ],
+          "tile_edges": [],
+          "searchable": false
+        },
+        {
+          "id": "street_3",
+          "type": "street",
+          "label": "Street 3",
+          "bbox_norm": [
+            0.683,
+            0.37,
+            0.986,
+            0.632
+          ],
+          "center_norm": [
+            0.834,
+            0.501
+          ],
+          "polygon_norm": [
+            [
+              0.683,
+              0.37
+            ],
+            [
+              0.986,
+              0.37
+            ],
+            [
+              0.986,
+              0.632
+            ],
+            [
+              0.683,
+              0.632
+            ]
+          ],
+          "tile_edges": [
+            "E"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "room_1",
+          "type": "building",
+          "label": "Room 1",
+          "bbox_norm": [
+            0.02,
+            0.027,
+            0.614,
+            0.328
+          ],
+          "center_norm": [
+            0.317,
+            0.177
+          ],
+          "polygon_norm": [
+            [
+              0.021,
+              0.027
+            ],
+            [
+              0.614,
+              0.027
+            ],
+            [
+              0.614,
+              0.327
+            ],
+            [
+              0.02,
+              0.327
+            ]
+          ],
+          "tile_edges": [
+            "N",
+            "W"
+          ],
+          "building_group": "b1",
+          "searchable": true
+        },
+        {
+          "id": "room_2",
+          "type": "building",
+          "label": "Room 2",
+          "bbox_norm": [
+            0.673,
+            0.029,
+            0.969,
+            0.33
+          ],
+          "center_norm": [
+            0.821,
+            0.179
+          ],
+          "polygon_norm": [
+            [
+              0.674,
+              0.029
+            ],
+            [
+              0.969,
+              0.03
+            ],
+            [
+              0.969,
+              0.329
+            ],
+            [
+              0.673,
+              0.33
+            ]
+          ],
+          "tile_edges": [
+            "N",
+            "E"
+          ],
+          "building_group": "b1",
+          "searchable": true
+        },
+        {
+          "id": "room_3",
+          "type": "building",
+          "label": "Room 3",
+          "bbox_norm": [
+            0.028,
+            0.676,
+            0.324,
+            0.977
+          ],
+          "center_norm": [
+            0.176,
+            0.826
+          ],
+          "polygon_norm": [
+            [
+              0.028,
+              0.676
+            ],
+            [
+              0.323,
+              0.676
+            ],
+            [
+              0.323,
+              0.976
+            ],
+            [
+              0.028,
+              0.976
+            ]
+          ],
+          "tile_edges": [
+            "S",
+            "W"
+          ],
+          "building_group": "b2",
+          "searchable": true
+        },
+        {
+          "id": "room_4",
+          "type": "building",
+          "label": "Room 4",
+          "bbox_norm": [
+            0.371,
+            0.675,
+            0.965,
+            0.976
+          ],
+          "center_norm": [
+            0.668,
+            0.825
+          ],
+          "polygon_norm": [
+            [
+              0.372,
+              0.675
+            ],
+            [
+              0.965,
+              0.675
+            ],
+            [
+              0.965,
+              0.975
+            ],
+            [
+              0.372,
+              0.975
+            ]
+          ],
+          "tile_edges": [
+            "S",
+            "E"
+          ],
+          "building_group": "b2",
+          "searchable": true
+        }
+      ],
+      "internal_connections": [
+        {
+          "from": "street_1",
+          "to": "street_2",
+          "type": "street_adjacent"
+        },
+        {
+          "from": "street_2",
+          "to": "street_3",
+          "type": "street_adjacent"
+        },
+        {
+          "from": "room_1",
+          "to": "room_2",
+          "type": "fixed_opening",
+          "pos_norm": [
+            0.64,
+            0.178
+          ],
+          "orient": "V"
+        },
+        {
+          "from": "room_3",
+          "to": "room_4",
+          "type": "fixed_opening",
+          "pos_norm": [
+            0.348,
+            0.728
+          ],
+          "orient": "V"
+        }
+      ],
+      "openable_walls": [
+        {
+          "from": "room_1",
+          "to": "street_1",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_1",
+          "to": "street_2",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_2",
+          "to": "street_3",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_3",
+          "to": "street_1",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_4",
+          "to": "street_2",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_4",
+          "to": "street_3",
+          "type": "wall",
+          "openable_by_door_token": true
+        }
+      ],
+      "tile_edge_openings": [
+        {
+          "zone_id": "room_1",
+          "edge": "N",
+          "pos_norm": [
+            0.141,
+            0.005
+          ],
+          "orient": "H",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_2",
+          "edge": "E",
+          "pos_norm": [
+            0.99,
+            0.148
+          ],
+          "orient": "V",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_2",
+          "edge": "N",
+          "pos_norm": [
+            0.843,
+            0.013
+          ],
+          "orient": "H",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_3",
+          "edge": "S",
+          "pos_norm": [
+            0.147,
+            0.992
+          ],
+          "orient": "H",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_4",
+          "edge": "E",
+          "pos_norm": [
+            0.991,
+            0.848
+          ],
+          "orient": "V",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_4",
+          "edge": "S",
+          "pos_norm": [
+            0.843,
+            0.992
+          ],
+          "orient": "H",
+          "requires_door_token_slot": true
+        }
+      ]
+    },
+    "3V": {
+      "tile_id": "3V",
+      "series": "Fantasy - Black Plague",
+      "image_file": "3V_BP.jpg",
+      "annotated_file": "_annotated/3V_BP.jpg",
+      "zones": [
+        {
+          "id": "street_1",
+          "type": "street",
+          "label": "Street 1",
+          "bbox_norm": [
+            0.388,
+            0.013,
+            0.646,
+            0.337
+          ],
+          "center_norm": [
+            0.516,
+            0.174
+          ],
+          "polygon_norm": [
+            [
+              0.389,
+              0.013
+            ],
+            [
+              0.645,
+              0.014
+            ],
+            [
+              0.644,
+              0.322
+            ],
+            [
+              0.627,
+              0.322
+            ],
+            [
+              0.622,
+              0.337
+            ],
+            [
+              0.388,
+              0.335
+            ]
+          ],
+          "tile_edges": [
+            "N"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "street_2",
+          "type": "street",
+          "label": "Street 2",
+          "bbox_norm": [
+            0.654,
+            0.014,
+            0.986,
+            0.323
+          ],
+          "center_norm": [
+            0.82,
+            0.169
+          ],
+          "polygon_norm": [
+            [
+              0.655,
+              0.014
+            ],
+            [
+              0.986,
+              0.015
+            ],
+            [
+              0.985,
+              0.323
+            ],
+            [
+              0.654,
+              0.322
+            ]
+          ],
+          "tile_edges": [
+            "N",
+            "E"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "street_3",
+          "type": "street",
+          "label": "Street 3",
+          "bbox_norm": [
+            0.387,
+            0.346,
+            0.622,
+            0.638
+          ],
+          "center_norm": [
+            0.505,
+            0.492
+          ],
+          "polygon_norm": [
+            [
+              0.39,
+              0.346
+            ],
+            [
+              0.622,
+              0.347
+            ],
+            [
+              0.621,
+              0.638
+            ],
+            [
+              0.387,
+              0.638
+            ]
+          ],
+          "tile_edges": [],
+          "searchable": false
+        },
+        {
+          "id": "street_4",
+          "type": "street",
+          "label": "Street 4",
+          "bbox_norm": [
+            0.019,
+            0.695,
+            0.338,
+            0.982
+          ],
+          "center_norm": [
+            0.178,
+            0.839
+          ],
+          "polygon_norm": [
+            [
+              0.02,
+              0.695
+            ],
+            [
+              0.337,
+              0.696
+            ],
+            [
+              0.336,
+              0.982
+            ],
+            [
+              0.019,
+              0.981
+            ]
+          ],
+          "tile_edges": [
+            "S",
+            "W"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "street_5",
+          "type": "street",
+          "label": "Street 5",
+          "bbox_norm": [
+            0.344,
+            0.648,
+            0.621,
+            0.984
+          ],
+          "center_norm": [
+            0.485,
+            0.819
+          ],
+          "polygon_norm": [
+            [
+              0.387,
+              0.648
+            ],
+            [
+              0.621,
+              0.649
+            ],
+            [
+              0.62,
+              0.983
+            ],
+            [
+              0.345,
+              0.982
+            ],
+            [
+              0.345,
+              0.696
+            ],
+            [
+              0.387,
+              0.692
+            ]
+          ],
+          "tile_edges": [
+            "S"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "room_1",
+          "type": "building",
+          "label": "Room 1",
+          "bbox_norm": [
+            0.023,
+            0.016,
+            0.331,
+            0.327
+          ],
+          "center_norm": [
+            0.177,
+            0.171
+          ],
+          "polygon_norm": [
+            [
+              0.024,
+              0.016
+            ],
+            [
+              0.331,
+              0.017
+            ],
+            [
+              0.33,
+              0.327
+            ],
+            [
+              0.023,
+              0.326
+            ]
+          ],
+          "tile_edges": [
+            "N",
+            "W"
+          ],
+          "building_group": "b1",
+          "searchable": true
+        },
+        {
+          "id": "room_2",
+          "type": "building",
+          "label": "Room 2",
+          "bbox_norm": [
+            0.021,
+            0.359,
+            0.329,
+            0.626
+          ],
+          "center_norm": [
+            0.175,
+            0.493
+          ],
+          "polygon_norm": [
+            [
+              0.022,
+              0.359
+            ],
+            [
+              0.328,
+              0.361
+            ],
+            [
+              0.328,
+              0.625
+            ],
+            [
+              0.021,
+              0.625
+            ]
+          ],
+          "tile_edges": [
+            "W"
+          ],
+          "building_group": "b1",
+          "searchable": true
+        },
+        {
+          "id": "room_3",
+          "type": "building",
+          "label": "Room 3",
+          "bbox_norm": [
+            0.664,
+            0.346,
+            0.979,
+            0.657
+          ],
+          "center_norm": [
+            0.822,
+            0.501
+          ],
+          "polygon_norm": [
+            [
+              0.664,
+              0.346
+            ],
+            [
+              0.979,
+              0.346
+            ],
+            [
+              0.979,
+              0.657
+            ],
+            [
+              0.664,
+              0.657
+            ]
+          ],
+          "tile_edges": [
+            "E"
+          ],
+          "building_group": "b2",
+          "searchable": true
+        },
+        {
+          "id": "room_4",
+          "type": "building",
+          "label": "Room 4",
+          "bbox_norm": [
+            0.663,
+            0.678,
+            0.979,
+            0.978
+          ],
+          "center_norm": [
+            0.821,
+            0.828
+          ],
+          "polygon_norm": [
+            [
+              0.664,
+              0.678
+            ],
+            [
+              0.978,
+              0.679
+            ],
+            [
+              0.978,
+              0.978
+            ],
+            [
+              0.663,
+              0.976
+            ]
+          ],
+          "tile_edges": [
+            "S",
+            "E"
+          ],
+          "building_group": "b2",
+          "searchable": true
+        }
+      ],
+      "internal_connections": [
+        {
+          "from": "street_1",
+          "to": "street_2",
+          "type": "street_adjacent"
+        },
+        {
+          "from": "street_1",
+          "to": "street_3",
+          "type": "street_adjacent"
+        },
+        {
+          "from": "street_3",
+          "to": "street_5",
+          "type": "street_adjacent"
+        },
+        {
+          "from": "street_4",
+          "to": "street_5",
+          "type": "street_adjacent"
+        },
+        {
+          "from": "room_1",
+          "to": "room_2",
+          "type": "fixed_opening",
+          "pos_norm": [
+            0.185,
+            0.35
+          ],
+          "orient": "H"
+        },
+        {
+          "from": "room_3",
+          "to": "room_4",
+          "type": "fixed_opening",
+          "pos_norm": [
+            0.824,
+            0.657
+          ],
+          "orient": "H"
+        }
+      ],
+      "openable_walls": [
+        {
+          "from": "room_1",
+          "to": "street_1",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_2",
+          "to": "street_3",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_2",
+          "to": "street_4",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_3",
+          "to": "street_2",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_3",
+          "to": "street_3",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_3",
+          "to": "street_5",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_4",
+          "to": "street_5",
+          "type": "wall",
+          "openable_by_door_token": true
+        }
+      ],
+      "tile_edge_openings": [
+        {
+          "zone_id": "room_1",
+          "edge": "N",
+          "pos_norm": [
+            0.149,
+            0.006
+          ],
+          "orient": "H",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_1",
+          "edge": "W",
+          "pos_norm": [
+            0.006,
+            0.148
+          ],
+          "orient": "V",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_4",
+          "edge": "E",
+          "pos_norm": [
+            0.99,
+            0.847
+          ],
+          "orient": "V",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_4",
+          "edge": "S",
+          "pos_norm": [
+            0.846,
+            0.992
+          ],
+          "orient": "H",
+          "requires_door_token_slot": true
+        }
+      ]
+    },
+    "4R": {
+      "tile_id": "4R",
+      "series": "Fantasy - Black Plague",
+      "image_file": "4R_BP.jpg",
+      "annotated_file": "_annotated/4R_BP.jpg",
+      "zones": [
+        {
+          "id": "street_1",
+          "type": "street",
+          "label": "Street 1",
+          "bbox_norm": [
+            0.371,
+            0.012,
+            0.633,
+            0.315
+          ],
+          "center_norm": [
+            0.502,
+            0.163
+          ],
+          "polygon_norm": [
+            [
+              0.371,
+              0.012
+            ],
+            [
+              0.633,
+              0.012
+            ],
+            [
+              0.633,
+              0.314
+            ],
+            [
+              0.371,
+              0.315
+            ]
+          ],
+          "tile_edges": [
+            "N"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "street_2",
+          "type": "street",
+          "label": "Street 2",
+          "bbox_norm": [
+            0.369,
+            0.35,
+            0.632,
+            0.642
+          ],
+          "center_norm": [
+            0.5,
+            0.496
+          ],
+          "polygon_norm": [
+            [
+              0.492,
+              0.35
+            ],
+            [
+              0.631,
+              0.351
+            ],
+            [
+              0.631,
+              0.641
+            ],
+            [
+              0.37,
+              0.641
+            ],
+            [
+              0.37,
+              0.351
+            ]
+          ],
+          "tile_edges": [],
+          "searchable": false
+        },
+        {
+          "id": "street_3",
+          "type": "street",
+          "label": "Street 3",
+          "bbox_norm": [
+            0.371,
+            0.686,
+            0.634,
+            0.985
+          ],
+          "center_norm": [
+            0.503,
+            0.835
+          ],
+          "polygon_norm": [
+            [
+              0.372,
+              0.686
+            ],
+            [
+              0.634,
+              0.687
+            ],
+            [
+              0.632,
+              0.985
+            ],
+            [
+              0.372,
+              0.985
+            ]
+          ],
+          "tile_edges": [
+            "S"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "room_1",
+          "type": "building",
+          "label": "Room 1",
+          "bbox_norm": [
+            0.03,
+            0.029,
+            0.331,
+            0.325
+          ],
+          "center_norm": [
+            0.18,
+            0.177
+          ],
+          "polygon_norm": [
+            [
+              0.031,
+              0.029
+            ],
+            [
+              0.33,
+              0.03
+            ],
+            [
+              0.33,
+              0.324
+            ],
+            [
+              0.031,
+              0.324
+            ]
+          ],
+          "tile_edges": [
+            "N",
+            "W"
+          ],
+          "building_group": "b1",
+          "searchable": true
+        },
+        {
+          "id": "room_2",
+          "type": "building",
+          "label": "Room 2",
+          "bbox_norm": [
+            0.676,
+            0.033,
+            0.977,
+            0.626
+          ],
+          "center_norm": [
+            0.826,
+            0.33
+          ],
+          "polygon_norm": [
+            [
+              0.677,
+              0.033
+            ],
+            [
+              0.976,
+              0.033
+            ],
+            [
+              0.976,
+              0.626
+            ],
+            [
+              0.677,
+              0.626
+            ]
+          ],
+          "tile_edges": [
+            "N",
+            "E"
+          ],
+          "building_group": "b2",
+          "searchable": true
+        },
+        {
+          "id": "room_3",
+          "type": "building",
+          "label": "Room 3",
+          "bbox_norm": [
+            0.028,
+            0.384,
+            0.329,
+            0.978
+          ],
+          "center_norm": [
+            0.178,
+            0.681
+          ],
+          "polygon_norm": [
+            [
+              0.117,
+              0.384
+            ],
+            [
+              0.328,
+              0.384
+            ],
+            [
+              0.327,
+              0.978
+            ],
+            [
+              0.029,
+              0.978
+            ],
+            [
+              0.028,
+              0.385
+            ]
+          ],
+          "tile_edges": [
+            "S",
+            "W"
+          ],
+          "building_group": "b1",
+          "searchable": true
+        },
+        {
+          "id": "room_4",
+          "type": "building",
+          "label": "Room 4",
+          "bbox_norm": [
+            0.677,
+            0.675,
+            0.978,
+            0.97
+          ],
+          "center_norm": [
+            0.827,
+            0.823
+          ],
+          "polygon_norm": [
+            [
+              0.678,
+              0.675
+            ],
+            [
+              0.978,
+              0.675
+            ],
+            [
+              0.978,
+              0.97
+            ],
+            [
+              0.677,
+              0.97
+            ]
+          ],
+          "tile_edges": [
+            "S",
+            "E"
+          ],
+          "building_group": "b2",
+          "searchable": true
+        }
+      ],
+      "internal_connections": [
+        {
+          "from": "street_1",
+          "to": "street_2",
+          "type": "street_adjacent"
+        },
+        {
+          "from": "street_2",
+          "to": "street_3",
+          "type": "street_adjacent"
+        },
+        {
+          "from": "room_1",
+          "to": "room_3",
+          "type": "fixed_opening",
+          "pos_norm": [
+            0.18,
+            0.36
+          ],
+          "orient": "H"
+        },
+        {
+          "from": "room_2",
+          "to": "room_4",
+          "type": "fixed_opening",
+          "pos_norm": [
+            0.832,
+            0.649
+          ],
+          "orient": "H"
+        }
+      ],
+      "openable_walls": [
+        {
+          "from": "room_1",
+          "to": "street_1",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_2",
+          "to": "street_1",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_2",
+          "to": "street_2",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_3",
+          "to": "street_2",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_3",
+          "to": "street_3",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_4",
+          "to": "street_3",
+          "type": "wall",
+          "openable_by_door_token": true
+        }
+      ],
+      "tile_edge_openings": [
+        {
+          "zone_id": "room_1",
+          "edge": "N",
+          "pos_norm": [
+            0.146,
+            0.008
+          ],
+          "orient": "H",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_1",
+          "edge": "W",
+          "pos_norm": [
+            0.014,
+            0.154
+          ],
+          "orient": "V",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_2",
+          "edge": "E",
+          "pos_norm": [
+            0.994,
+            0.142
+          ],
+          "orient": "V",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_2",
+          "edge": "N",
+          "pos_norm": [
+            0.859,
+            0.006
+          ],
+          "orient": "H",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_3",
+          "edge": "S",
+          "pos_norm": [
+            0.151,
+            0.995
+          ],
+          "orient": "H",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_3",
+          "edge": "W",
+          "pos_norm": [
+            0.006,
+            0.853
+          ],
+          "orient": "V",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_4",
+          "edge": "E",
+          "pos_norm": [
+            0.993,
+            0.848
+          ],
+          "orient": "V",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_4",
+          "edge": "S",
+          "pos_norm": [
+            0.855,
+            0.989
+          ],
+          "orient": "H",
+          "requires_door_token_slot": true
+        }
+      ]
+    },
+    "4V": {
+      "tile_id": "4V",
+      "series": "Fantasy - Black Plague",
+      "image_file": "4V_BP.jpg",
+      "annotated_file": "_annotated/4V_BP.jpg",
+      "zones": [
+        {
+          "id": "street_1",
+          "type": "street",
+          "label": "Street 1",
+          "bbox_norm": [
+            0.377,
+            0.013,
+            0.627,
+            0.326
+          ],
+          "center_norm": [
+            0.502,
+            0.169
+          ],
+          "polygon_norm": [
+            [
+              0.379,
+              0.013
+            ],
+            [
+              0.626,
+              0.013
+            ],
+            [
+              0.626,
+              0.325
+            ],
+            [
+              0.378,
+              0.325
+            ]
+          ],
+          "tile_edges": [
+            "N"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "street_2",
+          "type": "street",
+          "label": "Street 2",
+          "bbox_norm": [
+            0.028,
+            0.373,
+            0.33,
+            0.632
+          ],
+          "center_norm": [
+            0.179,
+            0.502
+          ],
+          "polygon_norm": [
+            [
+              0.028,
+              0.373
+            ],
+            [
+              0.329,
+              0.373
+            ],
+            [
+              0.329,
+              0.632
+            ],
+            [
+              0.028,
+              0.632
+            ]
+          ],
+          "tile_edges": [
+            "W"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "street_3",
+          "type": "street",
+          "label": "Street 3",
+          "bbox_norm": [
+            0.361,
+            0.35,
+            0.656,
+            0.642
+          ],
+          "center_norm": [
+            0.509,
+            0.496
+          ],
+          "polygon_norm": [
+            [
+              0.391,
+              0.35
+            ],
+            [
+              0.656,
+              0.351
+            ],
+            [
+              0.656,
+              0.641
+            ],
+            [
+              0.362,
+              0.641
+            ],
+            [
+              0.362,
+              0.351
+            ]
+          ],
+          "tile_edges": [],
+          "searchable": false
+        },
+        {
+          "id": "street_4",
+          "type": "street",
+          "label": "Street 4",
+          "bbox_norm": [
+            0.681,
+            0.381,
+            0.983,
+            0.64
+          ],
+          "center_norm": [
+            0.832,
+            0.51
+          ],
+          "polygon_norm": [
+            [
+              0.682,
+              0.381
+            ],
+            [
+              0.983,
+              0.381
+            ],
+            [
+              0.983,
+              0.64
+            ],
+            [
+              0.682,
+              0.64
+            ]
+          ],
+          "tile_edges": [
+            "E"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "street_5",
+          "type": "street",
+          "label": "Street 5",
+          "bbox_norm": [
+            0.376,
+            0.676,
+            0.638,
+            0.988
+          ],
+          "center_norm": [
+            0.507,
+            0.832
+          ],
+          "polygon_norm": [
+            [
+              0.376,
+              0.676
+            ],
+            [
+              0.638,
+              0.677
+            ],
+            [
+              0.637,
+              0.988
+            ],
+            [
+              0.376,
+              0.988
+            ]
+          ],
+          "tile_edges": [
+            "S"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "room_1",
+          "type": "building",
+          "label": "Room 1",
+          "bbox_norm": [
+            0.02,
+            0.02,
+            0.34,
+            0.35
+          ],
+          "center_norm": [
+            0.18,
+            0.185
+          ],
+          "polygon_norm": [
+            [
+              0.02,
+              0.02
+            ],
+            [
+              0.34,
+              0.02
+            ],
+            [
+              0.34,
+              0.35
+            ],
+            [
+              0.02,
+              0.35
+            ]
+          ],
+          "tile_edges": [
+            "N",
+            "W"
+          ],
+          "building_group": "b1",
+          "searchable": true
+        },
+        {
+          "id": "room_2",
+          "type": "building",
+          "label": "Room 2",
+          "bbox_norm": [
+            0.671,
+            0.029,
+            0.979,
+            0.321
+          ],
+          "center_norm": [
+            0.825,
+            0.175
+          ],
+          "polygon_norm": [
+            [
+              0.672,
+              0.029
+            ],
+            [
+              0.979,
+              0.031
+            ],
+            [
+              0.978,
+              0.321
+            ],
+            [
+              0.671,
+              0.32
+            ]
+          ],
+          "tile_edges": [
+            "N",
+            "E"
+          ],
+          "building_group": "b2",
+          "searchable": true
+        },
+        {
+          "id": "room_3",
+          "type": "building",
+          "label": "Room 3",
+          "bbox_norm": [
+            0.023,
+            0.686,
+            0.331,
+            0.978
+          ],
+          "center_norm": [
+            0.177,
+            0.832
+          ],
+          "polygon_norm": [
+            [
+              0.024,
+              0.686
+            ],
+            [
+              0.331,
+              0.687
+            ],
+            [
+              0.33,
+              0.977
+            ],
+            [
+              0.023,
+              0.977
+            ]
+          ],
+          "tile_edges": [
+            "S",
+            "W"
+          ],
+          "building_group": "b3",
+          "searchable": true
+        },
+        {
+          "id": "room_4",
+          "type": "building",
+          "label": "Room 4",
+          "bbox_norm": [
+            0.679,
+            0.682,
+            0.983,
+            0.974
+          ],
+          "center_norm": [
+            0.831,
+            0.828
+          ],
+          "polygon_norm": [
+            [
+              0.681,
+              0.682
+            ],
+            [
+              0.983,
+              0.683
+            ],
+            [
+              0.982,
+              0.974
+            ],
+            [
+              0.679,
+              0.972
+            ]
+          ],
+          "tile_edges": [
+            "S",
+            "E"
+          ],
+          "building_group": "b4",
+          "searchable": true
+        }
+      ],
+      "internal_connections": [
+        {
+          "from": "street_1",
+          "to": "street_3",
+          "type": "street_adjacent"
+        },
+        {
+          "from": "street_2",
+          "to": "street_3",
+          "type": "street_adjacent"
+        },
+        {
+          "from": "street_3",
+          "to": "street_4",
+          "type": "street_adjacent"
+        },
+        {
+          "from": "street_3",
+          "to": "street_5",
+          "type": "street_adjacent"
+        }
+      ],
+      "openable_walls": [
+        {
+          "from": "room_1",
+          "to": "street_1",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_1",
+          "to": "street_2",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_2",
+          "to": "street_1",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_2",
+          "to": "street_4",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_3",
+          "to": "street_2",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_3",
+          "to": "street_5",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_4",
+          "to": "street_4",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_4",
+          "to": "street_5",
+          "type": "wall",
+          "openable_by_door_token": true
+        }
+      ],
+      "tile_edge_openings": [
+        {
+          "zone_id": "room_1",
+          "edge": "N",
+          "pos_norm": [
+            0.149,
+            0.011
+          ],
+          "orient": "H",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_1",
+          "edge": "W",
+          "pos_norm": [
+            0.012,
+            0.155
+          ],
+          "orient": "V",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_2",
+          "edge": "E",
+          "pos_norm": [
+            0.994,
+            0.157
+          ],
+          "orient": "V",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_2",
+          "edge": "N",
+          "pos_norm": [
+            0.857,
+            0.01
+          ],
+          "orient": "H",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_3",
+          "edge": "S",
+          "pos_norm": [
+            0.149,
+            0.994
+          ],
+          "orient": "H",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_3",
+          "edge": "W",
+          "pos_norm": [
+            0.009,
+            0.857
+          ],
+          "orient": "V",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_4",
+          "edge": "E",
+          "pos_norm": [
+            0.994,
+            0.856
+          ],
+          "orient": "V",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_4",
+          "edge": "S",
+          "pos_norm": [
+            0.857,
+            0.993
+          ],
+          "orient": "H",
+          "requires_door_token_slot": true
+        }
+      ]
+    },
+    "5R": {
+      "tile_id": "5R",
+      "series": "Fantasy - Black Plague",
+      "image_file": "5R_BP.jpg",
+      "annotated_file": "_annotated/5R_BP.jpg",
+      "zones": [
+        {
+          "id": "street_1",
+          "type": "street",
+          "label": "Street 1",
+          "bbox_norm": [
+            0.013,
+            0.37,
+            0.329,
+            0.633
+          ],
+          "center_norm": [
+            0.171,
+            0.501
+          ],
+          "polygon_norm": [
+            [
+              0.047,
+              0.37
+            ],
+            [
+              0.329,
+              0.371
+            ],
+            [
+              0.329,
+              0.632
+            ],
+            [
+              0.013,
+              0.632
+            ],
+            [
+              0.013,
+              0.371
+            ]
+          ],
+          "tile_edges": [
+            "W"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "street_2",
+          "type": "street",
+          "label": "Street 2",
+          "bbox_norm": [
+            0.357,
+            0.368,
+            0.648,
+            0.63
+          ],
+          "center_norm": [
+            0.502,
+            0.499
+          ],
+          "polygon_norm": [
+            [
+              0.357,
+              0.368
+            ],
+            [
+              0.647,
+              0.368
+            ],
+            [
+              0.647,
+              0.63
+            ],
+            [
+              0.357,
+              0.63
+            ]
+          ],
+          "tile_edges": [],
+          "searchable": false
+        },
+        {
+          "id": "street_3",
+          "type": "street",
+          "label": "Street 3",
+          "bbox_norm": [
+            0.683,
+            0.369,
+            0.986,
+            0.632
+          ],
+          "center_norm": [
+            0.835,
+            0.501
+          ],
+          "polygon_norm": [
+            [
+              0.685,
+              0.369
+            ],
+            [
+              0.986,
+              0.37
+            ],
+            [
+              0.986,
+              0.632
+            ],
+            [
+              0.683,
+              0.631
+            ]
+          ],
+          "tile_edges": [
+            "E"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "street_4",
+          "type": "street",
+          "label": "Street 4",
+          "bbox_norm": [
+            0.358,
+            0.657,
+            0.648,
+            0.982
+          ],
+          "center_norm": [
+            0.503,
+            0.82
+          ],
+          "polygon_norm": [
+            [
+              0.364,
+              0.657
+            ],
+            [
+              0.648,
+              0.658
+            ],
+            [
+              0.648,
+              0.982
+            ],
+            [
+              0.358,
+              0.982
+            ]
+          ],
+          "tile_edges": [
+            "S"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "room_1",
+          "type": "building",
+          "label": "Room 1",
+          "bbox_norm": [
+            0.02,
+            0.027,
+            0.638,
+            0.328
+          ],
+          "center_norm": [
+            0.329,
+            0.177
+          ],
+          "polygon_norm": [
+            [
+              0.021,
+              0.027
+            ],
+            [
+              0.638,
+              0.027
+            ],
+            [
+              0.638,
+              0.327
+            ],
+            [
+              0.021,
+              0.327
+            ]
+          ],
+          "tile_edges": [
+            "N",
+            "W"
+          ],
+          "building_group": "b1",
+          "searchable": true
+        },
+        {
+          "id": "room_2",
+          "type": "building",
+          "label": "Room 2",
+          "bbox_norm": [
+            0.695,
+            0.029,
+            0.969,
+            0.33
+          ],
+          "center_norm": [
+            0.832,
+            0.179
+          ],
+          "polygon_norm": [
+            [
+              0.696,
+              0.029
+            ],
+            [
+              0.969,
+              0.03
+            ],
+            [
+              0.968,
+              0.329
+            ],
+            [
+              0.696,
+              0.329
+            ]
+          ],
+          "tile_edges": [
+            "N",
+            "E"
+          ],
+          "building_group": "b1",
+          "searchable": true
+        },
+        {
+          "id": "room_3",
+          "type": "building",
+          "label": "Room 3",
+          "bbox_norm": [
+            0.028,
+            0.676,
+            0.323,
+            0.976
+          ],
+          "center_norm": [
+            0.176,
+            0.826
+          ],
+          "polygon_norm": [
+            [
+              0.028,
+              0.676
+            ],
+            [
+              0.323,
+              0.676
+            ],
+            [
+              0.323,
+              0.976
+            ],
+            [
+              0.028,
+              0.975
+            ]
+          ],
+          "tile_edges": [
+            "S",
+            "W"
+          ],
+          "building_group": "b2",
+          "searchable": true
+        },
+        {
+          "id": "room_4",
+          "type": "building",
+          "label": "Room 4",
+          "bbox_norm": [
+            0.681,
+            0.675,
+            0.965,
+            0.975
+          ],
+          "center_norm": [
+            0.823,
+            0.825
+          ],
+          "polygon_norm": [
+            [
+              0.681,
+              0.675
+            ],
+            [
+              0.965,
+              0.675
+            ],
+            [
+              0.965,
+              0.975
+            ],
+            [
+              0.681,
+              0.975
+            ]
+          ],
+          "tile_edges": [
+            "S",
+            "E"
+          ],
+          "building_group": "b3",
+          "searchable": true
+        }
+      ],
+      "internal_connections": [
+        {
+          "from": "street_1",
+          "to": "street_2",
+          "type": "street_adjacent"
+        },
+        {
+          "from": "street_2",
+          "to": "street_3",
+          "type": "street_adjacent"
+        },
+        {
+          "from": "street_2",
+          "to": "street_4",
+          "type": "street_adjacent"
+        },
+        {
+          "from": "room_1",
+          "to": "room_2",
+          "type": "fixed_opening",
+          "pos_norm": [
+            0.66,
+            0.182
+          ],
+          "orient": "V"
+        }
+      ],
+      "openable_walls": [
+        {
+          "from": "room_1",
+          "to": "street_1",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_1",
+          "to": "street_2",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_2",
+          "to": "street_3",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_3",
+          "to": "street_1",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_3",
+          "to": "street_4",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_4",
+          "to": "street_3",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_4",
+          "to": "street_4",
+          "type": "wall",
+          "openable_by_door_token": true
+        }
+      ],
+      "tile_edge_openings": [
+        {
+          "zone_id": "room_1",
+          "edge": "N",
+          "pos_norm": [
+            0.141,
+            0.005
+          ],
+          "orient": "H",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_1",
+          "edge": "W",
+          "pos_norm": [
+            0.009,
+            0.149
+          ],
+          "orient": "V",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_2",
+          "edge": "E",
+          "pos_norm": [
+            0.99,
+            0.149
+          ],
+          "orient": "V",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_2",
+          "edge": "N",
+          "pos_norm": [
+            0.857,
+            0.008
+          ],
+          "orient": "H",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_3",
+          "edge": "S",
+          "pos_norm": [
+            0.149,
+            0.992
+          ],
+          "orient": "H",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_3",
+          "edge": "W",
+          "pos_norm": [
+            0.007,
+            0.847
+          ],
+          "orient": "V",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_4",
+          "edge": "E",
+          "pos_norm": [
+            0.991,
+            0.848
+          ],
+          "orient": "V",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_4",
+          "edge": "S",
+          "pos_norm": [
+            0.855,
+            0.991
+          ],
+          "orient": "H",
+          "requires_door_token_slot": true
+        }
+      ]
+    },
+    "5V": {
+      "tile_id": "5V",
+      "series": "Fantasy - Black Plague",
+      "image_file": "5V_BP.jpg",
+      "annotated_file": "_annotated/5V_BP.jpg",
+      "zones": [
+        {
+          "id": "street_1",
+          "type": "street",
+          "label": "Street 1",
+          "bbox_norm": [
+            0.353,
+            0.008,
+            0.616,
+            0.322
+          ],
+          "center_norm": [
+            0.484,
+            0.165
+          ],
+          "polygon_norm": [
+            [
+              0.354,
+              0.008
+            ],
+            [
+              0.615,
+              0.009
+            ],
+            [
+              0.615,
+              0.322
+            ],
+            [
+              0.353,
+              0.322
+            ]
+          ],
+          "tile_edges": [
+            "N"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "street_2",
+          "type": "street",
+          "label": "Street 2",
+          "bbox_norm": [
+            0.366,
+            0.674,
+            0.629,
+            0.988
+          ],
+          "center_norm": [
+            0.498,
+            0.831
+          ],
+          "polygon_norm": [
+            [
+              0.624,
+              0.674
+            ],
+            [
+              0.629,
+              0.988
+            ],
+            [
+              0.367,
+              0.988
+            ],
+            [
+              0.367,
+              0.675
+            ]
+          ],
+          "tile_edges": [
+            "S"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "room_1",
+          "type": "building",
+          "label": "Room 1",
+          "bbox_norm": [
+            0.018,
+            0.028,
+            0.316,
+            0.333
+          ],
+          "center_norm": [
+            0.168,
+            0.181
+          ],
+          "polygon_norm": [
+            [
+              0.049,
+              0.028
+            ],
+            [
+              0.316,
+              0.029
+            ],
+            [
+              0.316,
+              0.332
+            ],
+            [
+              0.019,
+              0.332
+            ],
+            [
+              0.018,
+              0.03
+            ]
+          ],
+          "tile_edges": [
+            "N",
+            "W"
+          ],
+          "building_group": "b1",
+          "searchable": true
+        },
+        {
+          "id": "room_2",
+          "type": "building",
+          "label": "Room 2",
+          "bbox_norm": [
+            0.669,
+            0.021,
+            0.967,
+            0.325
+          ],
+          "center_norm": [
+            0.818,
+            0.173
+          ],
+          "polygon_norm": [
+            [
+              0.67,
+              0.021
+            ],
+            [
+              0.967,
+              0.021
+            ],
+            [
+              0.967,
+              0.325
+            ],
+            [
+              0.669,
+              0.325
+            ]
+          ],
+          "tile_edges": [
+            "N",
+            "E"
+          ],
+          "building_group": "b1",
+          "searchable": true
+        },
+        {
+          "id": "room_3",
+          "type": "building",
+          "label": "Room 3",
+          "bbox_norm": [
+            0.016,
+            0.376,
+            0.966,
+            0.639
+          ],
+          "center_norm": [
+            0.491,
+            0.508
+          ],
+          "polygon_norm": [
+            [
+              0.023,
+              0.376
+            ],
+            [
+              0.966,
+              0.376
+            ],
+            [
+              0.966,
+              0.638
+            ],
+            [
+              0.016,
+              0.638
+            ],
+            [
+              0.016,
+              0.377
+            ]
+          ],
+          "tile_edges": [
+            "W",
+            "E"
+          ],
+          "building_group": "b1",
+          "searchable": true
+        },
+        {
+          "id": "room_4",
+          "type": "building",
+          "label": "Room 4",
+          "bbox_norm": [
+            0.023,
+            0.681,
+            0.321,
+            0.971
+          ],
+          "center_norm": [
+            0.172,
+            0.826
+          ],
+          "polygon_norm": [
+            [
+              0.046,
+              0.681
+            ],
+            [
+              0.32,
+              0.682
+            ],
+            [
+              0.32,
+              0.97
+            ],
+            [
+              0.023,
+              0.97
+            ],
+            [
+              0.023,
+              0.682
+            ]
+          ],
+          "tile_edges": [
+            "S",
+            "W"
+          ],
+          "building_group": "b1",
+          "searchable": true
+        },
+        {
+          "id": "room_5",
+          "type": "building",
+          "label": "Room 5",
+          "bbox_norm": [
+            0.673,
+            0.693,
+            0.971,
+            0.982
+          ],
+          "center_norm": [
+            0.822,
+            0.837
+          ],
+          "polygon_norm": [
+            [
+              0.673,
+              0.693
+            ],
+            [
+              0.97,
+              0.693
+            ],
+            [
+              0.97,
+              0.982
+            ],
+            [
+              0.673,
+              0.982
+            ]
+          ],
+          "tile_edges": [
+            "S",
+            "E"
+          ],
+          "building_group": "b1",
+          "searchable": true
+        }
+      ],
+      "internal_connections": [
+        {
+          "from": "room_1",
+          "to": "room_3",
+          "type": "fixed_opening",
+          "pos_norm": [
+            0.168,
+            0.353
+          ],
+          "orient": "H"
+        },
+        {
+          "from": "room_2",
+          "to": "room_3",
+          "type": "fixed_opening",
+          "pos_norm": [
+            0.863,
+            0.346
+          ],
+          "orient": "H"
+        },
+        {
+          "from": "room_3",
+          "to": "room_4",
+          "type": "fixed_opening",
+          "pos_norm": [
+            0.14,
+            0.657
+          ],
+          "orient": "V"
+        },
+        {
+          "from": "room_3",
+          "to": "room_5",
+          "type": "fixed_opening",
+          "pos_norm": [
+            0.828,
+            0.66
+          ],
+          "orient": "V"
+        }
+      ],
+      "openable_walls": [
+        {
+          "from": "room_1",
+          "to": "street_1",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_2",
+          "to": "street_1",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_3",
+          "to": "street_1",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_3",
+          "to": "street_2",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_4",
+          "to": "street_2",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_5",
+          "to": "street_2",
+          "type": "wall",
+          "openable_by_door_token": true
+        }
+      ],
+      "tile_edge_openings": [
+        {
+          "zone_id": "room_1",
+          "edge": "N",
+          "pos_norm": [
+            0.146,
+            0.004
+          ],
+          "orient": "H",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_1",
+          "edge": "W",
+          "pos_norm": [
+            0.007,
+            0.144
+          ],
+          "orient": "V",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_2",
+          "edge": "E",
+          "pos_norm": [
+            0.994,
+            0.145
+          ],
+          "orient": "V",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_2",
+          "edge": "N",
+          "pos_norm": [
+            0.845,
+            0.007
+          ],
+          "orient": "H",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_4",
+          "edge": "S",
+          "pos_norm": [
+            0.141,
+            0.99
+          ],
+          "orient": "H",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_4",
+          "edge": "W",
+          "pos_norm": [
+            0.008,
+            0.853
+          ],
+          "orient": "V",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_5",
+          "edge": "E",
+          "pos_norm": [
+            0.988,
+            0.853
+          ],
+          "orient": "V",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_5",
+          "edge": "S",
+          "pos_norm": [
+            0.842,
+            0.994
+          ],
+          "orient": "H",
+          "requires_door_token_slot": true
+        }
+      ]
+    },
+    "6R": {
+      "tile_id": "6R",
+      "series": "Fantasy - Black Plague",
+      "image_file": "6R_BP.jpg",
+      "annotated_file": "_annotated/6R_BP.jpg",
+      "zones": [
+        {
+          "id": "street_1",
+          "type": "street",
+          "label": "Street 1",
+          "bbox_norm": [
+            0.015,
+            0.015,
+            0.332,
+            0.3
+          ],
+          "center_norm": [
+            0.173,
+            0.158
+          ],
+          "polygon_norm": [
+            [
+              0.015,
+              0.015
+            ],
+            [
+              0.331,
+              0.015
+            ],
+            [
+              0.332,
+              0.299
+            ],
+            [
+              0.015,
+              0.3
+            ]
+          ],
+          "tile_edges": [
+            "N",
+            "W"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "street_2",
+          "type": "street",
+          "label": "Street 2",
+          "bbox_norm": [
+            0.363,
+            0.008,
+            0.642,
+            0.294
+          ],
+          "center_norm": [
+            0.502,
+            0.151
+          ],
+          "polygon_norm": [
+            [
+              0.366,
+              0.008
+            ],
+            [
+              0.642,
+              0.008
+            ],
+            [
+              0.641,
+              0.294
+            ],
+            [
+              0.363,
+              0.293
+            ]
+          ],
+          "tile_edges": [
+            "N"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "street_3",
+          "type": "street",
+          "label": "Street 3",
+          "bbox_norm": [
+            0.666,
+            0.011,
+            0.983,
+            0.296
+          ],
+          "center_norm": [
+            0.825,
+            0.154
+          ],
+          "polygon_norm": [
+            [
+              0.667,
+              0.011
+            ],
+            [
+              0.982,
+              0.011
+            ],
+            [
+              0.982,
+              0.296
+            ],
+            [
+              0.667,
+              0.296
+            ]
+          ],
+          "tile_edges": [
+            "N",
+            "E"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "street_4",
+          "type": "street",
+          "label": "Street 4",
+          "bbox_norm": [
+            0.011,
+            0.325,
+            0.29,
+            0.67
+          ],
+          "center_norm": [
+            0.15,
+            0.498
+          ],
+          "polygon_norm": [
+            [
+              0.1,
+              0.325
+            ],
+            [
+              0.289,
+              0.326
+            ],
+            [
+              0.289,
+              0.67
+            ],
+            [
+              0.011,
+              0.67
+            ],
+            [
+              0.011,
+              0.326
+            ]
+          ],
+          "tile_edges": [
+            "W"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "street_5",
+          "type": "street",
+          "label": "Street 5",
+          "bbox_norm": [
+            0.703,
+            0.321,
+            0.982,
+            0.667
+          ],
+          "center_norm": [
+            0.843,
+            0.494
+          ],
+          "polygon_norm": [
+            [
+              0.703,
+              0.321
+            ],
+            [
+              0.982,
+              0.321
+            ],
+            [
+              0.982,
+              0.666
+            ],
+            [
+              0.704,
+              0.666
+            ]
+          ],
+          "tile_edges": [
+            "E"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "street_6",
+          "type": "street",
+          "label": "Street 6",
+          "bbox_norm": [
+            0.013,
+            0.701,
+            0.33,
+            0.986
+          ],
+          "center_norm": [
+            0.171,
+            0.844
+          ],
+          "polygon_norm": [
+            [
+              0.016,
+              0.701
+            ],
+            [
+              0.329,
+              0.701
+            ],
+            [
+              0.329,
+              0.986
+            ],
+            [
+              0.013,
+              0.986
+            ]
+          ],
+          "tile_edges": [
+            "S",
+            "W"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "street_7",
+          "type": "street",
+          "label": "Street 7",
+          "bbox_norm": [
+            0.361,
+            0.695,
+            0.64,
+            0.98
+          ],
+          "center_norm": [
+            0.5,
+            0.838
+          ],
+          "polygon_norm": [
+            [
+              0.361,
+              0.695
+            ],
+            [
+              0.64,
+              0.695
+            ],
+            [
+              0.64,
+              0.98
+            ],
+            [
+              0.361,
+              0.98
+            ]
+          ],
+          "tile_edges": [
+            "S"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "street_8",
+          "type": "street",
+          "label": "Street 8",
+          "bbox_norm": [
+            0.664,
+            0.697,
+            0.981,
+            0.982
+          ],
+          "center_norm": [
+            0.823,
+            0.84
+          ],
+          "polygon_norm": [
+            [
+              0.665,
+              0.697
+            ],
+            [
+              0.981,
+              0.697
+            ],
+            [
+              0.98,
+              0.982
+            ],
+            [
+              0.665,
+              0.982
+            ]
+          ],
+          "tile_edges": [
+            "S",
+            "E"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "room_1",
+          "type": "building",
+          "label": "Room 1",
+          "bbox_norm": [
+            0.355,
+            0.346,
+            0.653,
+            0.651
+          ],
+          "center_norm": [
+            0.504,
+            0.498
+          ],
+          "polygon_norm": [
+            [
+              0.368,
+              0.346
+            ],
+            [
+              0.653,
+              0.347
+            ],
+            [
+              0.653,
+              0.65
+            ],
+            [
+              0.355,
+              0.65
+            ],
+            [
+              0.355,
+              0.347
+            ]
+          ],
+          "tile_edges": [],
+          "building_group": "b1",
+          "searchable": true
+        }
+      ],
+      "internal_connections": [
+        {
+          "from": "street_1",
+          "to": "street_2",
+          "type": "street_adjacent"
+        },
+        {
+          "from": "street_1",
+          "to": "street_4",
+          "type": "street_adjacent"
+        },
+        {
+          "from": "street_2",
+          "to": "street_3",
+          "type": "street_adjacent"
+        },
+        {
+          "from": "street_3",
+          "to": "street_5",
+          "type": "street_adjacent"
+        },
+        {
+          "from": "street_4",
+          "to": "street_6",
+          "type": "street_adjacent"
+        },
+        {
+          "from": "street_5",
+          "to": "street_8",
+          "type": "street_adjacent"
+        },
+        {
+          "from": "street_6",
+          "to": "street_7",
+          "type": "street_adjacent"
+        },
+        {
+          "from": "street_7",
+          "to": "street_8",
+          "type": "street_adjacent"
+        }
+      ],
+      "openable_walls": [
+        {
+          "from": "room_1",
+          "to": "street_2",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_1",
+          "to": "street_4",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_1",
+          "to": "street_5",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_1",
+          "to": "street_7",
+          "type": "wall",
+          "openable_by_door_token": true
+        }
+      ],
+      "tile_edge_openings": []
+    },
+    "6V": {
+      "tile_id": "6V",
+      "series": "Fantasy - Black Plague",
+      "image_file": "6V_BP.jpg",
+      "annotated_file": "_annotated/6V_BP.jpg",
+      "zones": [
+        {
+          "id": "street_1",
+          "type": "street",
+          "label": "Street 1",
+          "bbox_norm": [
+            0.012,
+            0.014,
+            0.32,
+            0.345
+          ],
+          "center_norm": [
+            0.166,
+            0.179
+          ],
+          "polygon_norm": [
+            [
+              0.012,
+              0.014
+            ],
+            [
+              0.32,
+              0.014
+            ],
+            [
+              0.32,
+              0.345
+            ],
+            [
+              0.012,
+              0.344
+            ]
+          ],
+          "tile_edges": [
+            "N",
+            "W"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "street_2",
+          "type": "street",
+          "label": "Street 2",
+          "bbox_norm": [
+            0.012,
+            0.354,
+            0.336,
+            0.61
+          ],
+          "center_norm": [
+            0.173,
+            0.483
+          ],
+          "polygon_norm": [
+            [
+              0.204,
+              0.354
+            ],
+            [
+              0.32,
+              0.355
+            ],
+            [
+              0.32,
+              0.372
+            ],
+            [
+              0.335,
+              0.377
+            ],
+            [
+              0.335,
+              0.61
+            ],
+            [
+              0.012,
+              0.61
+            ],
+            [
+              0.012,
+              0.355
+            ]
+          ],
+          "tile_edges": [
+            "W"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "street_3",
+          "type": "street",
+          "label": "Street 3",
+          "bbox_norm": [
+            0.345,
+            0.376,
+            0.637,
+            0.611
+          ],
+          "center_norm": [
+            0.491,
+            0.493
+          ],
+          "polygon_norm": [
+            [
+              0.349,
+              0.376
+            ],
+            [
+              0.637,
+              0.376
+            ],
+            [
+              0.636,
+              0.61
+            ],
+            [
+              0.345,
+              0.61
+            ]
+          ],
+          "tile_edges": [],
+          "searchable": false
+        },
+        {
+          "id": "street_4",
+          "type": "street",
+          "label": "Street 4",
+          "bbox_norm": [
+            0.647,
+            0.376,
+            0.982,
+            0.653
+          ],
+          "center_norm": [
+            0.818,
+            0.511
+          ],
+          "polygon_norm": [
+            [
+              0.647,
+              0.376
+            ],
+            [
+              0.982,
+              0.376
+            ],
+            [
+              0.982,
+              0.651
+            ],
+            [
+              0.695,
+              0.651
+            ],
+            [
+              0.691,
+              0.61
+            ],
+            [
+              0.647,
+              0.61
+            ]
+          ],
+          "tile_edges": [
+            "E"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "street_5",
+          "type": "street",
+          "label": "Street 5",
+          "bbox_norm": [
+            0.695,
+            0.659,
+            0.982,
+            0.977
+          ],
+          "center_norm": [
+            0.839,
+            0.819
+          ],
+          "polygon_norm": [
+            [
+              0.721,
+              0.659
+            ],
+            [
+              0.982,
+              0.661
+            ],
+            [
+              0.982,
+              0.977
+            ],
+            [
+              0.695,
+              0.976
+            ],
+            [
+              0.695,
+              0.66
+            ]
+          ],
+          "tile_edges": [
+            "S",
+            "E"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "room_1",
+          "type": "building",
+          "label": "Room 1",
+          "bbox_norm": [
+            0.361,
+            0.018,
+            0.621,
+            0.334
+          ],
+          "center_norm": [
+            0.491,
+            0.176
+          ],
+          "polygon_norm": [
+            [
+              0.361,
+              0.018
+            ],
+            [
+              0.621,
+              0.018
+            ],
+            [
+              0.62,
+              0.334
+            ],
+            [
+              0.361,
+              0.334
+            ]
+          ],
+          "tile_edges": [
+            "N"
+          ],
+          "building_group": "b1",
+          "searchable": true
+        },
+        {
+          "id": "room_2",
+          "type": "building",
+          "label": "Room 2",
+          "bbox_norm": [
+            0.659,
+            0.019,
+            0.976,
+            0.335
+          ],
+          "center_norm": [
+            0.818,
+            0.176
+          ],
+          "polygon_norm": [
+            [
+              0.659,
+              0.019
+            ],
+            [
+              0.976,
+              0.019
+            ],
+            [
+              0.976,
+              0.334
+            ],
+            [
+              0.66,
+              0.334
+            ]
+          ],
+          "tile_edges": [
+            "N",
+            "E"
+          ],
+          "building_group": "b1",
+          "searchable": true
+        },
+        {
+          "id": "room_3",
+          "type": "building",
+          "label": "Room 3",
+          "bbox_norm": [
+            0.016,
+            0.668,
+            0.314,
+            0.976
+          ],
+          "center_norm": [
+            0.165,
+            0.822
+          ],
+          "polygon_norm": [
+            [
+              0.04,
+              0.668
+            ],
+            [
+              0.314,
+              0.668
+            ],
+            [
+              0.314,
+              0.975
+            ],
+            [
+              0.016,
+              0.976
+            ],
+            [
+              0.016,
+              0.669
+            ]
+          ],
+          "tile_edges": [
+            "S",
+            "W"
+          ],
+          "building_group": "b2",
+          "searchable": true
+        },
+        {
+          "id": "room_4",
+          "type": "building",
+          "label": "Room 4",
+          "bbox_norm": [
+            0.359,
+            0.67,
+            0.625,
+            0.977
+          ],
+          "center_norm": [
+            0.492,
+            0.823
+          ],
+          "polygon_norm": [
+            [
+              0.36,
+              0.67
+            ],
+            [
+              0.625,
+              0.67
+            ],
+            [
+              0.625,
+              0.976
+            ],
+            [
+              0.36,
+              0.977
+            ]
+          ],
+          "tile_edges": [
+            "S"
+          ],
+          "building_group": "b2",
+          "searchable": true
+        }
+      ],
+      "internal_connections": [
+        {
+          "from": "street_1",
+          "to": "street_2",
+          "type": "street_adjacent"
+        },
+        {
+          "from": "street_2",
+          "to": "street_3",
+          "type": "street_adjacent"
+        },
+        {
+          "from": "street_3",
+          "to": "street_4",
+          "type": "street_adjacent"
+        },
+        {
+          "from": "street_4",
+          "to": "street_5",
+          "type": "street_adjacent"
+        },
+        {
+          "from": "room_1",
+          "to": "room_2",
+          "type": "fixed_opening",
+          "pos_norm": [
+            0.642,
+            0.209
+          ],
+          "orient": "V"
+        },
+        {
+          "from": "room_3",
+          "to": "room_4",
+          "type": "fixed_opening",
+          "pos_norm": [
+            0.342,
+            0.824
+          ],
+          "orient": "V"
+        }
+      ],
+      "openable_walls": [
+        {
+          "from": "room_1",
+          "to": "street_1",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_1",
+          "to": "street_3",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_2",
+          "to": "street_4",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_3",
+          "to": "street_2",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_4",
+          "to": "street_3",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_4",
+          "to": "street_5",
+          "type": "wall",
+          "openable_by_door_token": true
+        }
+      ],
+      "tile_edge_openings": [
+        {
+          "zone_id": "room_2",
+          "edge": "E",
+          "pos_norm": [
+            0.989,
+            0.15
+          ],
+          "orient": "V",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_2",
+          "edge": "N",
+          "pos_norm": [
+            0.844,
+            0.006
+          ],
+          "orient": "H",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_3",
+          "edge": "S",
+          "pos_norm": [
+            0.148,
+            0.993
+          ],
+          "orient": "H",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_3",
+          "edge": "W",
+          "pos_norm": [
+            0.006,
+            0.851
+          ],
+          "orient": "V",
+          "requires_door_token_slot": true
+        }
+      ]
+    },
+    "7R": {
+      "tile_id": "7R",
+      "series": "Fantasy - Black Plague",
+      "image_file": "7R_BP.jpg",
+      "annotated_file": "_annotated/7R_BP.jpg",
+      "zones": [
+        {
+          "id": "street_1",
+          "type": "street",
+          "label": "Street 1",
+          "bbox_norm": [
+            0.013,
+            0.365,
+            0.334,
+            0.628
+          ],
+          "center_norm": [
+            0.173,
+            0.497
+          ],
+          "polygon_norm": [
+            [
+              0.143,
+              0.365
+            ],
+            [
+              0.334,
+              0.367
+            ],
+            [
+              0.334,
+              0.628
+            ],
+            [
+              0.013,
+              0.628
+            ],
+            [
+              0.013,
+              0.367
+            ]
+          ],
+          "tile_edges": [
+            "W"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "street_2",
+          "type": "street",
+          "label": "Street 2",
+          "bbox_norm": [
+            0.37,
+            0.373,
+            0.631,
+            0.656
+          ],
+          "center_norm": [
+            0.488,
+            0.527
+          ],
+          "polygon_norm": [
+            [
+              0.37,
+              0.373
+            ],
+            [
+              0.505,
+              0.375
+            ],
+            [
+              0.578,
+              0.445
+            ],
+            [
+              0.614,
+              0.5
+            ],
+            [
+              0.631,
+              0.56
+            ],
+            [
+              0.629,
+              0.654
+            ],
+            [
+              0.371,
+              0.656
+            ]
+          ],
+          "tile_edges": [],
+          "searchable": false
+        },
+        {
+          "id": "street_3",
+          "type": "street",
+          "label": "Street 3",
+          "bbox_norm": [
+            0.371,
+            0.693,
+            0.641,
+            0.984
+          ],
+          "center_norm": [
+            0.506,
+            0.839
+          ],
+          "polygon_norm": [
+            [
+              0.371,
+              0.693
+            ],
+            [
+              0.64,
+              0.693
+            ],
+            [
+              0.64,
+              0.984
+            ],
+            [
+              0.371,
+              0.984
+            ]
+          ],
+          "tile_edges": [
+            "S"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "room_1",
+          "type": "building",
+          "label": "Room 1",
+          "bbox_norm": [
+            0.032,
+            0.018,
+            0.318,
+            0.319
+          ],
+          "center_norm": [
+            0.175,
+            0.169
+          ],
+          "polygon_norm": [
+            [
+              0.035,
+              0.018
+            ],
+            [
+              0.318,
+              0.018
+            ],
+            [
+              0.318,
+              0.318
+            ],
+            [
+              0.032,
+              0.318
+            ]
+          ],
+          "tile_edges": [
+            "N",
+            "W"
+          ],
+          "building_group": "b1",
+          "searchable": true
+        },
+        {
+          "id": "room_2",
+          "type": "building",
+          "label": "Room 2",
+          "bbox_norm": [
+            0.363,
+            0.021,
+            0.972,
+            0.642
+          ],
+          "center_norm": [
+            0.722,
+            0.276
+          ],
+          "polygon_norm": [
+            [
+              0.654,
+              0.021
+            ],
+            [
+              0.971,
+              0.022
+            ],
+            [
+              0.971,
+              0.641
+            ],
+            [
+              0.698,
+              0.641
+            ],
+            [
+              0.698,
+              0.476
+            ],
+            [
+              0.682,
+              0.459
+            ],
+            [
+              0.533,
+              0.312
+            ],
+            [
+              0.377,
+              0.313
+            ],
+            [
+              0.363,
+              0.022
+            ]
+          ],
+          "tile_edges": [
+            "N",
+            "E"
+          ],
+          "building_group": "b1",
+          "searchable": true
+        },
+        {
+          "id": "room_3",
+          "type": "building",
+          "label": "Room 3",
+          "bbox_norm": [
+            0.029,
+            0.681,
+            0.315,
+            0.982
+          ],
+          "center_norm": [
+            0.172,
+            0.831
+          ],
+          "polygon_norm": [
+            [
+              0.029,
+              0.681
+            ],
+            [
+              0.315,
+              0.681
+            ],
+            [
+              0.315,
+              0.982
+            ],
+            [
+              0.029,
+              0.982
+            ]
+          ],
+          "tile_edges": [
+            "S",
+            "W"
+          ],
+          "building_group": "b2",
+          "searchable": true
+        },
+        {
+          "id": "room_4",
+          "type": "building",
+          "label": "Room 4",
+          "bbox_norm": [
+            0.685,
+            0.675,
+            0.971,
+            0.976
+          ],
+          "center_norm": [
+            0.828,
+            0.825
+          ],
+          "polygon_norm": [
+            [
+              0.685,
+              0.675
+            ],
+            [
+              0.971,
+              0.675
+            ],
+            [
+              0.971,
+              0.975
+            ],
+            [
+              0.685,
+              0.976
+            ]
+          ],
+          "tile_edges": [
+            "S",
+            "E"
+          ],
+          "building_group": "b1",
+          "searchable": true
+        }
+      ],
+      "internal_connections": [
+        {
+          "from": "street_1",
+          "to": "street_2",
+          "type": "street_adjacent"
+        },
+        {
+          "from": "street_2",
+          "to": "street_3",
+          "type": "street_adjacent"
+        },
+        {
+          "from": "room_1",
+          "to": "room_2",
+          "type": "fixed_opening",
+          "pos_norm": [
+            0.34,
+            0.144
+          ],
+          "orient": "V"
+        },
+        {
+          "from": "room_2",
+          "to": "room_4",
+          "type": "fixed_opening",
+          "pos_norm": [
+            0.851,
+            0.66
+          ],
+          "orient": "H"
+        }
+      ],
+      "openable_walls": [
+        {
+          "from": "room_1",
+          "to": "street_1",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_2",
+          "to": "street_1",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_2",
+          "to": "street_2",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_2",
+          "to": "street_3",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_3",
+          "to": "street_1",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_3",
+          "to": "street_3",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_4",
+          "to": "street_3",
+          "type": "wall",
+          "openable_by_door_token": true
+        }
+      ],
+      "tile_edge_openings": [
+        {
+          "zone_id": "room_1",
+          "edge": "W",
+          "pos_norm": [
+            0.012,
+            0.147
+          ],
+          "orient": "V",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_2",
+          "edge": "E",
+          "pos_norm": [
+            0.992,
+            0.15
+          ],
+          "orient": "V",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_2",
+          "edge": "N",
+          "pos_norm": [
+            0.849,
+            0.008
+          ],
+          "orient": "H",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_3",
+          "edge": "S",
+          "pos_norm": [
+            0.152,
+            0.994
+          ],
+          "orient": "H",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_3",
+          "edge": "W",
+          "pos_norm": [
+            0.01,
+            0.855
+          ],
+          "orient": "V",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_4",
+          "edge": "S",
+          "pos_norm": [
+            0.859,
+            0.991
+          ],
+          "orient": "H",
+          "requires_door_token_slot": true
+        }
+      ]
+    },
+    "7V": {
+      "tile_id": "7V",
+      "series": "Fantasy - Black Plague",
+      "image_file": "7V_BP.jpg",
+      "annotated_file": "_annotated/7V_BP.jpg",
+      "zones": [
+        {
+          "id": "street_1",
+          "type": "street",
+          "label": "Street 1",
+          "bbox_norm": [
+            0.377,
+            0.013,
+            0.627,
+            0.326
+          ],
+          "center_norm": [
+            0.502,
+            0.169
+          ],
+          "polygon_norm": [
+            [
+              0.381,
+              0.013
+            ],
+            [
+              0.626,
+              0.013
+            ],
+            [
+              0.626,
+              0.325
+            ],
+            [
+              0.378,
+              0.325
+            ]
+          ],
+          "tile_edges": [
+            "N"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "street_2",
+          "type": "street",
+          "label": "Street 2",
+          "bbox_norm": [
+            0.013,
+            0.373,
+            0.33,
+            0.632
+          ],
+          "center_norm": [
+            0.171,
+            0.502
+          ],
+          "polygon_norm": [
+            [
+              0.013,
+              0.373
+            ],
+            [
+              0.329,
+              0.373
+            ],
+            [
+              0.329,
+              0.632
+            ],
+            [
+              0.013,
+              0.632
+            ]
+          ],
+          "tile_edges": [
+            "W"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "street_3",
+          "type": "street",
+          "label": "Street 3",
+          "bbox_norm": [
+            0.361,
+            0.35,
+            0.656,
+            0.642
+          ],
+          "center_norm": [
+            0.509,
+            0.496
+          ],
+          "polygon_norm": [
+            [
+              0.56,
+              0.35
+            ],
+            [
+              0.656,
+              0.351
+            ],
+            [
+              0.656,
+              0.641
+            ],
+            [
+              0.362,
+              0.641
+            ],
+            [
+              0.361,
+              0.351
+            ]
+          ],
+          "tile_edges": [],
+          "searchable": false
+        },
+        {
+          "id": "street_4",
+          "type": "street",
+          "label": "Street 4",
+          "bbox_norm": [
+            0.681,
+            0.381,
+            0.983,
+            0.64
+          ],
+          "center_norm": [
+            0.832,
+            0.51
+          ],
+          "polygon_norm": [
+            [
+              0.682,
+              0.381
+            ],
+            [
+              0.983,
+              0.381
+            ],
+            [
+              0.983,
+              0.64
+            ],
+            [
+              0.681,
+              0.64
+            ]
+          ],
+          "tile_edges": [
+            "E"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "street_5",
+          "type": "street",
+          "label": "Street 5",
+          "bbox_norm": [
+            0.376,
+            0.676,
+            0.638,
+            0.988
+          ],
+          "center_norm": [
+            0.507,
+            0.832
+          ],
+          "polygon_norm": [
+            [
+              0.376,
+              0.676
+            ],
+            [
+              0.637,
+              0.676
+            ],
+            [
+              0.637,
+              0.988
+            ],
+            [
+              0.376,
+              0.988
+            ]
+          ],
+          "tile_edges": [
+            "S"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "room_1",
+          "type": "building",
+          "label": "Room 1",
+          "bbox_norm": [
+            0.02,
+            0.02,
+            0.34,
+            0.34
+          ],
+          "center_norm": [
+            0.18,
+            0.18
+          ],
+          "polygon_norm": [
+            [
+              0.02,
+              0.02
+            ],
+            [
+              0.34,
+              0.02
+            ],
+            [
+              0.34,
+              0.34
+            ],
+            [
+              0.02,
+              0.34
+            ]
+          ],
+          "tile_edges": [
+            "N",
+            "W"
+          ],
+          "building_group": "b1",
+          "searchable": true
+        },
+        {
+          "id": "room_2",
+          "type": "building",
+          "label": "Room 2",
+          "bbox_norm": [
+            0.671,
+            0.029,
+            0.979,
+            0.321
+          ],
+          "center_norm": [
+            0.825,
+            0.175
+          ],
+          "polygon_norm": [
+            [
+              0.672,
+              0.029
+            ],
+            [
+              0.978,
+              0.03
+            ],
+            [
+              0.978,
+              0.321
+            ],
+            [
+              0.672,
+              0.32
+            ]
+          ],
+          "tile_edges": [
+            "N",
+            "E"
+          ],
+          "building_group": "b2",
+          "searchable": true
+        },
+        {
+          "id": "room_3",
+          "type": "building",
+          "label": "Room 3",
+          "bbox_norm": [
+            0.023,
+            0.686,
+            0.331,
+            0.978
+          ],
+          "center_norm": [
+            0.177,
+            0.832
+          ],
+          "polygon_norm": [
+            [
+              0.024,
+              0.686
+            ],
+            [
+              0.331,
+              0.687
+            ],
+            [
+              0.33,
+              0.977
+            ],
+            [
+              0.024,
+              0.977
+            ]
+          ],
+          "tile_edges": [
+            "S",
+            "W"
+          ],
+          "building_group": "b3",
+          "searchable": true
+        },
+        {
+          "id": "room_4",
+          "type": "building",
+          "label": "Room 4",
+          "bbox_norm": [
+            0.679,
+            0.682,
+            0.983,
+            0.974
+          ],
+          "center_norm": [
+            0.831,
+            0.828
+          ],
+          "polygon_norm": [
+            [
+              0.68,
+              0.682
+            ],
+            [
+              0.983,
+              0.683
+            ],
+            [
+              0.982,
+              0.973
+            ],
+            [
+              0.679,
+              0.973
+            ]
+          ],
+          "tile_edges": [
+            "S",
+            "E"
+          ],
+          "building_group": "b4",
+          "searchable": true
+        }
+      ],
+      "internal_connections": [
+        {
+          "from": "street_1",
+          "to": "street_3",
+          "type": "street_adjacent"
+        },
+        {
+          "from": "street_2",
+          "to": "street_3",
+          "type": "street_adjacent"
+        },
+        {
+          "from": "street_3",
+          "to": "street_4",
+          "type": "street_adjacent"
+        },
+        {
+          "from": "street_3",
+          "to": "street_5",
+          "type": "street_adjacent"
+        }
+      ],
+      "openable_walls": [
+        {
+          "from": "room_1",
+          "to": "street_1",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_1",
+          "to": "street_2",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_2",
+          "to": "street_1",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_2",
+          "to": "street_4",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_3",
+          "to": "street_2",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_3",
+          "to": "street_5",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_4",
+          "to": "street_4",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_4",
+          "to": "street_5",
+          "type": "wall",
+          "openable_by_door_token": true
+        }
+      ],
+      "tile_edge_openings": [
+        {
+          "zone_id": "room_1",
+          "edge": "N",
+          "pos_norm": [
+            0.149,
+            0.011
+          ],
+          "orient": "H",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_1",
+          "edge": "W",
+          "pos_norm": [
+            0.013,
+            0.145
+          ],
+          "orient": "V",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_2",
+          "edge": "E",
+          "pos_norm": [
+            0.994,
+            0.154
+          ],
+          "orient": "V",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_2",
+          "edge": "N",
+          "pos_norm": [
+            0.845,
+            0.013
+          ],
+          "orient": "H",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_3",
+          "edge": "S",
+          "pos_norm": [
+            0.149,
+            0.994
+          ],
+          "orient": "H",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_3",
+          "edge": "W",
+          "pos_norm": [
+            0.009,
+            0.853
+          ],
+          "orient": "V",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_4",
+          "edge": "E",
+          "pos_norm": [
+            0.994,
+            0.857
+          ],
+          "orient": "V",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_4",
+          "edge": "S",
+          "pos_norm": [
+            0.856,
+            0.993
+          ],
+          "orient": "H",
+          "requires_door_token_slot": true
+        }
+      ]
+    },
+    "8R": {
+      "tile_id": "8R",
+      "series": "Fantasy - Black Plague",
+      "image_file": "8R_BP.jpg",
+      "annotated_file": "_annotated/8R_BP.jpg",
+      "zones": [
+        {
+          "id": "street_1",
+          "type": "street",
+          "label": "Street 1",
+          "bbox_norm": [
+            0.013,
+            0.37,
+            0.329,
+            0.633
+          ],
+          "center_norm": [
+            0.171,
+            0.502
+          ],
+          "polygon_norm": [
+            [
+              0.059,
+              0.37
+            ],
+            [
+              0.328,
+              0.371
+            ],
+            [
+              0.329,
+              0.632
+            ],
+            [
+              0.013,
+              0.632
+            ],
+            [
+              0.013,
+              0.371
+            ]
+          ],
+          "tile_edges": [
+            "W"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "street_2",
+          "type": "street",
+          "label": "Street 2",
+          "bbox_norm": [
+            0.357,
+            0.368,
+            0.648,
+            0.63
+          ],
+          "center_norm": [
+            0.502,
+            0.499
+          ],
+          "polygon_norm": [
+            [
+              0.357,
+              0.368
+            ],
+            [
+              0.647,
+              0.368
+            ],
+            [
+              0.647,
+              0.63
+            ],
+            [
+              0.357,
+              0.63
+            ]
+          ],
+          "tile_edges": [],
+          "searchable": false
+        },
+        {
+          "id": "street_3",
+          "type": "street",
+          "label": "Street 3",
+          "bbox_norm": [
+            0.683,
+            0.369,
+            0.986,
+            0.632
+          ],
+          "center_norm": [
+            0.835,
+            0.501
+          ],
+          "polygon_norm": [
+            [
+              0.758,
+              0.369
+            ],
+            [
+              0.986,
+              0.37
+            ],
+            [
+              0.986,
+              0.632
+            ],
+            [
+              0.683,
+              0.632
+            ],
+            [
+              0.683,
+              0.37
+            ]
+          ],
+          "tile_edges": [
+            "E"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "street_4",
+          "type": "street",
+          "label": "Street 4",
+          "bbox_norm": [
+            0.357,
+            0.657,
+            0.649,
+            0.982
+          ],
+          "center_norm": [
+            0.503,
+            0.82
+          ],
+          "polygon_norm": [
+            [
+              0.358,
+              0.657
+            ],
+            [
+              0.648,
+              0.657
+            ],
+            [
+              0.648,
+              0.982
+            ],
+            [
+              0.358,
+              0.982
+            ]
+          ],
+          "tile_edges": [
+            "S"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "room_1",
+          "type": "building",
+          "label": "Room 1",
+          "bbox_norm": [
+            0.02,
+            0.027,
+            0.516,
+            0.328
+          ],
+          "center_norm": [
+            0.268,
+            0.177
+          ],
+          "polygon_norm": [
+            [
+              0.021,
+              0.027
+            ],
+            [
+              0.516,
+              0.027
+            ],
+            [
+              0.516,
+              0.327
+            ],
+            [
+              0.021,
+              0.327
+            ]
+          ],
+          "tile_edges": [
+            "N",
+            "W"
+          ],
+          "building_group": "b1",
+          "searchable": true
+        },
+        {
+          "id": "room_2",
+          "type": "building",
+          "label": "Room 2",
+          "bbox_norm": [
+            0.567,
+            0.029,
+            0.969,
+            0.33
+          ],
+          "center_norm": [
+            0.768,
+            0.179
+          ],
+          "polygon_norm": [
+            [
+              0.567,
+              0.029
+            ],
+            [
+              0.969,
+              0.029
+            ],
+            [
+              0.968,
+              0.329
+            ],
+            [
+              0.567,
+              0.329
+            ]
+          ],
+          "tile_edges": [
+            "N",
+            "E"
+          ],
+          "building_group": "b1",
+          "searchable": true
+        },
+        {
+          "id": "room_3",
+          "type": "building",
+          "label": "Room 3",
+          "bbox_norm": [
+            0.028,
+            0.676,
+            0.324,
+            0.976
+          ],
+          "center_norm": [
+            0.176,
+            0.826
+          ],
+          "polygon_norm": [
+            [
+              0.028,
+              0.676
+            ],
+            [
+              0.323,
+              0.676
+            ],
+            [
+              0.323,
+              0.976
+            ],
+            [
+              0.028,
+              0.976
+            ]
+          ],
+          "tile_edges": [
+            "S",
+            "W"
+          ],
+          "building_group": "b2",
+          "searchable": true
+        },
+        {
+          "id": "room_4",
+          "type": "building",
+          "label": "Room 4",
+          "bbox_norm": [
+            0.681,
+            0.675,
+            0.965,
+            0.976
+          ],
+          "center_norm": [
+            0.823,
+            0.825
+          ],
+          "polygon_norm": [
+            [
+              0.681,
+              0.675
+            ],
+            [
+              0.965,
+              0.675
+            ],
+            [
+              0.965,
+              0.975
+            ],
+            [
+              0.681,
+              0.975
+            ]
+          ],
+          "tile_edges": [
+            "S",
+            "E"
+          ],
+          "building_group": "b3",
+          "searchable": true
+        }
+      ],
+      "internal_connections": [
+        {
+          "from": "street_1",
+          "to": "street_2",
+          "type": "street_adjacent"
+        },
+        {
+          "from": "street_2",
+          "to": "street_3",
+          "type": "street_adjacent"
+        },
+        {
+          "from": "street_2",
+          "to": "street_4",
+          "type": "street_adjacent"
+        },
+        {
+          "from": "room_1",
+          "to": "room_2",
+          "type": "fixed_opening",
+          "pos_norm": [
+            0.543,
+            0.17
+          ],
+          "orient": "V"
+        }
+      ],
+      "openable_walls": [
+        {
+          "from": "room_1",
+          "to": "street_1",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_1",
+          "to": "street_2",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_2",
+          "to": "street_2",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_2",
+          "to": "street_3",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_3",
+          "to": "street_1",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_3",
+          "to": "street_4",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_4",
+          "to": "street_3",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_4",
+          "to": "street_4",
+          "type": "wall",
+          "openable_by_door_token": true
+        }
+      ],
+      "tile_edge_openings": [
+        {
+          "zone_id": "room_1",
+          "edge": "N",
+          "pos_norm": [
+            0.145,
+            0.005
+          ],
+          "orient": "H",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_1",
+          "edge": "W",
+          "pos_norm": [
+            0.009,
+            0.146
+          ],
+          "orient": "V",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_2",
+          "edge": "E",
+          "pos_norm": [
+            0.99,
+            0.149
+          ],
+          "orient": "V",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_2",
+          "edge": "N",
+          "pos_norm": [
+            0.857,
+            0.008
+          ],
+          "orient": "H",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_3",
+          "edge": "S",
+          "pos_norm": [
+            0.155,
+            0.992
+          ],
+          "orient": "H",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_3",
+          "edge": "W",
+          "pos_norm": [
+            0.007,
+            0.847
+          ],
+          "orient": "V",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_4",
+          "edge": "E",
+          "pos_norm": [
+            0.991,
+            0.847
+          ],
+          "orient": "V",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_4",
+          "edge": "S",
+          "pos_norm": [
+            0.856,
+            0.991
+          ],
+          "orient": "H",
+          "requires_door_token_slot": true
+        }
+      ]
+    },
+    "8V": {
+      "tile_id": "8V",
+      "series": "Fantasy - Black Plague",
+      "image_file": "8V_BP.jpg",
+      "annotated_file": "_annotated/8V_BP.jpg",
+      "zones": [
+        {
+          "id": "street_1",
+          "type": "street",
+          "label": "Street 1",
+          "bbox_norm": [
+            0.688,
+            0.359,
+            0.979,
+            0.622
+          ],
+          "center_norm": [
+            0.833,
+            0.49
+          ],
+          "polygon_norm": [
+            [
+              0.688,
+              0.359
+            ],
+            [
+              0.978,
+              0.359
+            ],
+            [
+              0.978,
+              0.621
+            ],
+            [
+              0.688,
+              0.621
+            ]
+          ],
+          "tile_edges": [
+            "E"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "room_1",
+          "type": "building",
+          "label": "Room 1",
+          "bbox_norm": [
+            0.035,
+            0.027,
+            0.317,
+            0.613
+          ],
+          "center_norm": [
+            0.157,
+            0.253
+          ],
+          "polygon_norm": [
+            [
+              0.042,
+              0.027
+            ],
+            [
+              0.317,
+              0.03
+            ],
+            [
+              0.315,
+              0.269
+            ],
+            [
+              0.053,
+              0.613
+            ],
+            [
+              0.035,
+              0.613
+            ]
+          ],
+          "tile_edges": [
+            "N",
+            "W"
+          ],
+          "building_group": "b1",
+          "searchable": true
+        },
+        {
+          "id": "room_2",
+          "type": "building",
+          "label": "Room 2",
+          "bbox_norm": [
+            0.365,
+            0.025,
+            0.616,
+            0.328
+          ],
+          "center_norm": [
+            0.5,
+            0.166
+          ],
+          "polygon_norm": [
+            [
+              0.39,
+              0.025
+            ],
+            [
+              0.615,
+              0.031
+            ],
+            [
+              0.616,
+              0.328
+            ],
+            [
+              0.365,
+              0.268
+            ]
+          ],
+          "tile_edges": [
+            "N"
+          ],
+          "building_group": "b1",
+          "searchable": true
+        },
+        {
+          "id": "room_3",
+          "type": "building",
+          "label": "Room 3",
+          "bbox_norm": [
+            0.685,
+            0.029,
+            0.974,
+            0.329
+          ],
+          "center_norm": [
+            0.83,
+            0.179
+          ],
+          "polygon_norm": [
+            [
+              0.686,
+              0.029
+            ],
+            [
+              0.974,
+              0.03
+            ],
+            [
+              0.974,
+              0.329
+            ],
+            [
+              0.685,
+              0.329
+            ]
+          ],
+          "tile_edges": [
+            "N",
+            "E"
+          ],
+          "building_group": "b1",
+          "searchable": true
+        },
+        {
+          "id": "room_4",
+          "type": "building",
+          "label": "Room 4",
+          "bbox_norm": [
+            0.097,
+            0.316,
+            0.632,
+            0.634
+          ],
+          "center_norm": [
+            0.408,
+            0.499
+          ],
+          "polygon_norm": [
+            [
+              0.335,
+              0.316
+            ],
+            [
+              0.632,
+              0.38
+            ],
+            [
+              0.629,
+              0.624
+            ],
+            [
+              0.097,
+              0.634
+            ]
+          ],
+          "tile_edges": [],
+          "building_group": "b1",
+          "searchable": true
+        },
+        {
+          "id": "room_5",
+          "type": "building",
+          "label": "Room 5",
+          "bbox_norm": [
+            0.03,
+            0.686,
+            0.322,
+            0.967
+          ],
+          "center_norm": [
+            0.17,
+            0.829
+          ],
+          "polygon_norm": [
+            [
+              0.273,
+              0.686
+            ],
+            [
+              0.296,
+              0.686
+            ],
+            [
+              0.322,
+              0.967
+            ],
+            [
+              0.032,
+              0.964
+            ],
+            [
+              0.03,
+              0.691
+            ]
+          ],
+          "tile_edges": [
+            "S",
+            "W"
+          ],
+          "building_group": "b1",
+          "searchable": true
+        },
+        {
+          "id": "room_6",
+          "type": "building",
+          "label": "Room 6",
+          "bbox_norm": [
+            0.344,
+            0.674,
+            0.641,
+            0.968
+          ],
+          "center_norm": [
+            0.503,
+            0.82
+          ],
+          "polygon_norm": [
+            [
+              0.622,
+              0.674
+            ],
+            [
+              0.64,
+              0.674
+            ],
+            [
+              0.641,
+              0.968
+            ],
+            [
+              0.385,
+              0.968
+            ],
+            [
+              0.344,
+              0.684
+            ]
+          ],
+          "tile_edges": [
+            "S"
+          ],
+          "building_group": "b1",
+          "searchable": true
+        },
+        {
+          "id": "room_7",
+          "type": "building",
+          "label": "Room 7",
+          "bbox_norm": [
+            0.682,
+            0.665,
+            0.972,
+            0.965
+          ],
+          "center_norm": [
+            0.827,
+            0.815
+          ],
+          "polygon_norm": [
+            [
+              0.683,
+              0.665
+            ],
+            [
+              0.972,
+              0.666
+            ],
+            [
+              0.972,
+              0.965
+            ],
+            [
+              0.683,
+              0.965
+            ]
+          ],
+          "tile_edges": [
+            "S",
+            "E"
+          ],
+          "building_group": "b1",
+          "searchable": true
+        }
+      ],
+      "internal_connections": [
+        {
+          "from": "room_1",
+          "to": "room_4",
+          "type": "fixed_opening",
+          "pos_norm": [
+            0.153,
+            0.511
+          ],
+          "orient": "V"
+        },
+        {
+          "from": "room_2",
+          "to": "room_3",
+          "type": "fixed_opening",
+          "pos_norm": [
+            0.649,
+            0.176
+          ],
+          "orient": "V"
+        },
+        {
+          "from": "room_2",
+          "to": "room_4",
+          "type": "fixed_opening",
+          "pos_norm": [
+            0.486,
+            0.327
+          ],
+          "orient": "H"
+        },
+        {
+          "from": "room_4",
+          "to": "room_5",
+          "type": "fixed_opening",
+          "pos_norm": [
+            0.155,
+            0.667
+          ],
+          "orient": "H"
+        },
+        {
+          "from": "room_4",
+          "to": "room_6",
+          "type": "fixed_opening",
+          "pos_norm": [
+            0.539,
+            0.65
+          ],
+          "orient": "H"
+        },
+        {
+          "from": "room_5",
+          "to": "room_6",
+          "type": "fixed_opening",
+          "pos_norm": [
+            0.322,
+            0.72
+          ],
+          "orient": "V"
+        },
+        {
+          "from": "room_6",
+          "to": "room_7",
+          "type": "fixed_opening",
+          "pos_norm": [
+            0.661,
+            0.848
+          ],
+          "orient": "V"
+        }
+      ],
+      "openable_walls": [
+        {
+          "from": "room_1",
+          "to": "room_2",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_1",
+          "to": "room_5",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_3",
+          "to": "street_1",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_4",
+          "to": "street_1",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_7",
+          "to": "street_1",
+          "type": "wall",
+          "openable_by_door_token": true
+        }
+      ],
+      "tile_edge_openings": [
+        {
+          "zone_id": "room_1",
+          "edge": "N",
+          "pos_norm": [
+            0.143,
+            0.004
+          ],
+          "orient": "H",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_1",
+          "edge": "W",
+          "pos_norm": [
+            0.009,
+            0.146
+          ],
+          "orient": "V",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_3",
+          "edge": "E",
+          "pos_norm": [
+            0.993,
+            0.15
+          ],
+          "orient": "V",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_3",
+          "edge": "N",
+          "pos_norm": [
+            0.851,
+            0.01
+          ],
+          "orient": "H",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_5",
+          "edge": "S",
+          "pos_norm": [
+            0.147,
+            0.99
+          ],
+          "orient": "H",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_5",
+          "edge": "W",
+          "pos_norm": [
+            0.008,
+            0.854
+          ],
+          "orient": "V",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_7",
+          "edge": "E",
+          "pos_norm": [
+            0.997,
+            0.846
+          ],
+          "orient": "V",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_7",
+          "edge": "S",
+          "pos_norm": [
+            0.851,
+            0.991
+          ],
+          "orient": "H",
+          "requires_door_token_slot": true
+        }
+      ]
+    },
+    "9R": {
+      "tile_id": "9R",
+      "series": "Fantasy - Black Plague",
+      "image_file": "9R_BP.jpg",
+      "annotated_file": "_annotated/9R_BP.jpg",
+      "zones": [
+        {
+          "id": "street_1",
+          "type": "street",
+          "label": "Street 1",
+          "bbox_norm": [
+            0.013,
+            0.366,
+            0.334,
+            0.629
+          ],
+          "center_norm": [
+            0.173,
+            0.497
+          ],
+          "polygon_norm": [
+            [
+              0.017,
+              0.366
+            ],
+            [
+              0.334,
+              0.367
+            ],
+            [
+              0.334,
+              0.628
+            ],
+            [
+              0.013,
+              0.628
+            ]
+          ],
+          "tile_edges": [
+            "W"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "street_2",
+          "type": "street",
+          "label": "Street 2",
+          "bbox_norm": [
+            0.365,
+            0.367,
+            0.636,
+            0.63
+          ],
+          "center_norm": [
+            0.501,
+            0.498
+          ],
+          "polygon_norm": [
+            [
+              0.366,
+              0.367
+            ],
+            [
+              0.636,
+              0.367
+            ],
+            [
+              0.636,
+              0.629
+            ],
+            [
+              0.366,
+              0.628
+            ]
+          ],
+          "tile_edges": [],
+          "searchable": false
+        },
+        {
+          "id": "street_3",
+          "type": "street",
+          "label": "Street 3",
+          "bbox_norm": [
+            0.371,
+            0.665,
+            0.641,
+            0.985
+          ],
+          "center_norm": [
+            0.506,
+            0.825
+          ],
+          "polygon_norm": [
+            [
+              0.371,
+              0.665
+            ],
+            [
+              0.64,
+              0.665
+            ],
+            [
+              0.64,
+              0.984
+            ],
+            [
+              0.371,
+              0.984
+            ]
+          ],
+          "tile_edges": [
+            "S"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "room_1",
+          "type": "building",
+          "label": "Room 1",
+          "bbox_norm": [
+            0.031,
+            0.018,
+            0.606,
+            0.319
+          ],
+          "center_norm": [
+            0.319,
+            0.169
+          ],
+          "polygon_norm": [
+            [
+              0.032,
+              0.018
+            ],
+            [
+              0.605,
+              0.018
+            ],
+            [
+              0.606,
+              0.318
+            ],
+            [
+              0.032,
+              0.318
+            ]
+          ],
+          "tile_edges": [
+            "N",
+            "W"
+          ],
+          "building_group": "b1",
+          "searchable": true
+        },
+        {
+          "id": "room_2",
+          "type": "building",
+          "label": "Room 2",
+          "bbox_norm": [
+            0.681,
+            0.022,
+            0.974,
+            0.632
+          ],
+          "center_norm": [
+            0.827,
+            0.327
+          ],
+          "polygon_norm": [
+            [
+              0.683,
+              0.022
+            ],
+            [
+              0.974,
+              0.022
+            ],
+            [
+              0.974,
+              0.632
+            ],
+            [
+              0.681,
+              0.632
+            ]
+          ],
+          "tile_edges": [
+            "N",
+            "E"
+          ],
+          "building_group": "b1",
+          "searchable": true
+        },
+        {
+          "id": "room_3",
+          "type": "building",
+          "label": "Room 3",
+          "bbox_norm": [
+            0.029,
+            0.681,
+            0.315,
+            0.981
+          ],
+          "center_norm": [
+            0.172,
+            0.831
+          ],
+          "polygon_norm": [
+            [
+              0.029,
+              0.681
+            ],
+            [
+              0.315,
+              0.681
+            ],
+            [
+              0.315,
+              0.981
+            ],
+            [
+              0.029,
+              0.981
+            ]
+          ],
+          "tile_edges": [
+            "S",
+            "W"
+          ],
+          "building_group": "b2",
+          "searchable": true
+        },
+        {
+          "id": "room_4",
+          "type": "building",
+          "label": "Room 4",
+          "bbox_norm": [
+            0.685,
+            0.675,
+            0.971,
+            0.976
+          ],
+          "center_norm": [
+            0.828,
+            0.825
+          ],
+          "polygon_norm": [
+            [
+              0.685,
+              0.675
+            ],
+            [
+              0.971,
+              0.675
+            ],
+            [
+              0.971,
+              0.976
+            ],
+            [
+              0.685,
+              0.975
+            ]
+          ],
+          "tile_edges": [
+            "S",
+            "E"
+          ],
+          "building_group": "b1",
+          "searchable": true
+        }
+      ],
+      "internal_connections": [
+        {
+          "from": "street_1",
+          "to": "street_2",
+          "type": "street_adjacent"
+        },
+        {
+          "from": "street_2",
+          "to": "street_3",
+          "type": "street_adjacent"
+        },
+        {
+          "from": "room_1",
+          "to": "room_2",
+          "type": "fixed_opening",
+          "pos_norm": [
+            0.644,
+            0.128
+          ],
+          "orient": "V"
+        },
+        {
+          "from": "room_2",
+          "to": "room_4",
+          "type": "fixed_opening",
+          "pos_norm": [
+            0.841,
+            0.66
+          ],
+          "orient": "H"
+        }
+      ],
+      "openable_walls": [
+        {
+          "from": "room_1",
+          "to": "street_1",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_1",
+          "to": "street_2",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_2",
+          "to": "street_2",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_3",
+          "to": "street_1",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_3",
+          "to": "street_3",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_4",
+          "to": "street_3",
+          "type": "wall",
+          "openable_by_door_token": true
+        }
+      ],
+      "tile_edge_openings": [
+        {
+          "zone_id": "room_1",
+          "edge": "N",
+          "pos_norm": [
+            0.146,
+            0.007
+          ],
+          "orient": "H",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_1",
+          "edge": "W",
+          "pos_norm": [
+            0.012,
+            0.147
+          ],
+          "orient": "V",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_2",
+          "edge": "E",
+          "pos_norm": [
+            0.992,
+            0.152
+          ],
+          "orient": "V",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_2",
+          "edge": "N",
+          "pos_norm": [
+            0.849,
+            0.008
+          ],
+          "orient": "H",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_3",
+          "edge": "S",
+          "pos_norm": [
+            0.151,
+            0.994
+          ],
+          "orient": "H",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_3",
+          "edge": "W",
+          "pos_norm": [
+            0.01,
+            0.855
+          ],
+          "orient": "V",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_4",
+          "edge": "E",
+          "pos_norm": [
+            0.988,
+            0.851
+          ],
+          "orient": "V",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_4",
+          "edge": "S",
+          "pos_norm": [
+            0.852,
+            0.991
+          ],
+          "orient": "H",
+          "requires_door_token_slot": true
+        }
+      ]
+    },
+    "9V": {
+      "tile_id": "9V",
+      "series": "Fantasy - Black Plague",
+      "image_file": "9V_BP.jpg",
+      "annotated_file": "_annotated/9V_BP.jpg",
+      "zones": [
+        {
+          "id": "street_1",
+          "type": "street",
+          "label": "Street 1",
+          "bbox_norm": [
+            0.367,
+            0.011,
+            0.619,
+            0.356
+          ],
+          "center_norm": [
+            0.493,
+            0.183
+          ],
+          "polygon_norm": [
+            [
+              0.368,
+              0.011
+            ],
+            [
+              0.618,
+              0.011
+            ],
+            [
+              0.618,
+              0.356
+            ],
+            [
+              0.368,
+              0.356
+            ]
+          ],
+          "tile_edges": [
+            "N"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "street_2",
+          "type": "street",
+          "label": "Street 2",
+          "bbox_norm": [
+            0.367,
+            0.377,
+            0.619,
+            0.632
+          ],
+          "center_norm": [
+            0.493,
+            0.505
+          ],
+          "polygon_norm": [
+            [
+              0.371,
+              0.377
+            ],
+            [
+              0.619,
+              0.378
+            ],
+            [
+              0.619,
+              0.632
+            ],
+            [
+              0.368,
+              0.632
+            ]
+          ],
+          "tile_edges": [],
+          "searchable": false
+        },
+        {
+          "id": "street_3",
+          "type": "street",
+          "label": "Street 3",
+          "bbox_norm": [
+            0.014,
+            0.668,
+            0.338,
+            0.98
+          ],
+          "center_norm": [
+            0.176,
+            0.824
+          ],
+          "polygon_norm": [
+            [
+              0.015,
+              0.668
+            ],
+            [
+              0.337,
+              0.668
+            ],
+            [
+              0.337,
+              0.979
+            ],
+            [
+              0.014,
+              0.979
+            ]
+          ],
+          "tile_edges": [
+            "S",
+            "W"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "street_4",
+          "type": "street",
+          "label": "Street 4",
+          "bbox_norm": [
+            0.356,
+            0.667,
+            0.639,
+            0.979
+          ],
+          "center_norm": [
+            0.497,
+            0.823
+          ],
+          "polygon_norm": [
+            [
+              0.383,
+              0.667
+            ],
+            [
+              0.638,
+              0.668
+            ],
+            [
+              0.638,
+              0.978
+            ],
+            [
+              0.356,
+              0.979
+            ],
+            [
+              0.356,
+              0.668
+            ]
+          ],
+          "tile_edges": [
+            "S"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "street_5",
+          "type": "street",
+          "label": "Street 5",
+          "bbox_norm": [
+            0.659,
+            0.664,
+            0.983,
+            0.975
+          ],
+          "center_norm": [
+            0.821,
+            0.82
+          ],
+          "polygon_norm": [
+            [
+              0.659,
+              0.664
+            ],
+            [
+              0.982,
+              0.664
+            ],
+            [
+              0.983,
+              0.975
+            ],
+            [
+              0.66,
+              0.975
+            ]
+          ],
+          "tile_edges": [
+            "S",
+            "E"
+          ],
+          "searchable": false
+        },
+        {
+          "id": "room_1",
+          "type": "building",
+          "label": "Room 1",
+          "bbox_norm": [
+            0.022,
+            0.02,
+            0.32,
+            0.625
+          ],
+          "center_norm": [
+            0.171,
+            0.322
+          ],
+          "polygon_norm": [
+            [
+              0.023,
+              0.02
+            ],
+            [
+              0.32,
+              0.02
+            ],
+            [
+              0.32,
+              0.625
+            ],
+            [
+              0.023,
+              0.625
+            ]
+          ],
+          "tile_edges": [
+            "N",
+            "W"
+          ],
+          "building_group": "b1",
+          "searchable": true
+        },
+        {
+          "id": "room_2",
+          "type": "building",
+          "label": "Room 2",
+          "bbox_norm": [
+            0.672,
+            0.02,
+            0.97,
+            0.626
+          ],
+          "center_norm": [
+            0.821,
+            0.323
+          ],
+          "polygon_norm": [
+            [
+              0.678,
+              0.02
+            ],
+            [
+              0.97,
+              0.021
+            ],
+            [
+              0.97,
+              0.626
+            ],
+            [
+              0.672,
+              0.626
+            ]
+          ],
+          "tile_edges": [
+            "N",
+            "E"
+          ],
+          "building_group": "b2",
+          "searchable": true
+        }
+      ],
+      "internal_connections": [
+        {
+          "from": "street_1",
+          "to": "street_2",
+          "type": "street_adjacent"
+        },
+        {
+          "from": "street_2",
+          "to": "street_4",
+          "type": "street_adjacent"
+        },
+        {
+          "from": "street_3",
+          "to": "street_4",
+          "type": "street_adjacent"
+        },
+        {
+          "from": "street_4",
+          "to": "street_5",
+          "type": "street_adjacent"
+        }
+      ],
+      "openable_walls": [
+        {
+          "from": "room_1",
+          "to": "street_1",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_1",
+          "to": "street_2",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_1",
+          "to": "street_3",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_2",
+          "to": "street_1",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_2",
+          "to": "street_2",
+          "type": "wall",
+          "openable_by_door_token": true
+        },
+        {
+          "from": "room_2",
+          "to": "street_5",
+          "type": "wall",
+          "openable_by_door_token": true
+        }
+      ],
+      "tile_edge_openings": [
+        {
+          "zone_id": "room_1",
+          "edge": "N",
+          "pos_norm": [
+            0.141,
+            0.007
+          ],
+          "orient": "H",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_1",
+          "edge": "W",
+          "pos_norm": [
+            0.006,
+            0.148
+          ],
+          "orient": "V",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_2",
+          "edge": "E",
+          "pos_norm": [
+            0.992,
+            0.151
+          ],
+          "orient": "V",
+          "requires_door_token_slot": true
+        },
+        {
+          "zone_id": "room_2",
+          "edge": "N",
+          "pos_norm": [
+            0.85,
+            0.006
+          ],
+          "orient": "H",
+          "requires_door_token_slot": true
+        }
+      ]
+    }
+  }
+}

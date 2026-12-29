@@ -1,0 +1,383 @@
+/**
+ * Zombicide: Black Plague (V4 Fantasy) — Central Asset Registry & Inline SVG Fallback Generator (M2-1)
+ *
+ * Aligns strictly to Zombicide V4/Fantasy/ asset directories:
+ *   - Tiles: ./fan_bp_framed/ (18 tiles: 1R..9R, 1V..9V)
+ *   - Survivor Standees: ./standtee/ (CLOVIS.png, BALDRIC.png, NELLY.png, SILAS.png, SAMSON.png, ANN.png)
+ *   - Cards: ./Card/equipment/, ./Card/Zombic deck/, ./Card/aaahh.png, ./Card/wounded.png
+ *   - Sprites & Tokens: ./Sprite/Dashboard/, ./Sprite/head/, ./Sprite/zombie/, ./Sprite/token/, ./Sprite/Spwarm/
+ *   - Cover: ./UI/start page.jpeg
+ *
+ * Anti-Crash Guarantee:
+ *   - Explicitly exports unified getZombieAsset, getSurvivorAsset, getCardAsset, getTileAsset, getTokenAsset.
+ *   - Any missing artwork, unknown ID, or load failure returns a crisp Inline SVG fallback and logs
+ *     console.warn only — NEVER throws uncaught exceptions.
+ * Pure ES6 module — safe to import in both Browser and Node.js test environments.
+ */
+
+const OFFICIAL_BP_TILES = new Set([
+  '1R', '2R', '3R', '4R', '5R', '6R', '7R', '8R', '9R',
+  '1V', '2V', '3V', '4V', '5V', '6V', '7V', '8V', '9V',
+]);
+
+const SURVIVOR_STANDEE_FILES = Object.freeze({
+  ann: 'ANN.png',
+  baldric: 'BALDRIC.png',
+  clovis: 'CLOVIS.png',
+  nelly: 'NELLY.png',
+  samson: 'SAMSON.png',
+  silas: 'SILAS.png',
+});
+
+const SURVIVOR_ACCENT_COLORS = Object.freeze({
+  ann: '#e11d48',
+  baldric: '#38bdf8',
+  clovis: '#f59e0b',
+  nelly: '#22c55e',
+  samson: '#a855f7',
+  silas: '#10b981',
+});
+
+const ZOMBIE_SPRITE_FILES = Object.freeze({
+  walker: 'walker.png',
+  runner: 'runner.png',
+  fatty: 'fatty.png',
+  abomination: 'abomination.png',
+  necromancer: 'necromancer.png',
+});
+
+const KNOWN_EQUIPMENT_IDS = new Set([
+  'aaahh', 'apples', 'axe', 'broad_sword', 'chainmail_armor', 'crossbow',
+  'dagger', 'death_strike', 'disintegrate', 'dragon_bile', 'fireball', 'great_sword', 'hammer',
+  'hand_crossbow', 'healing', 'inferno', 'invisibility', 'leather_armor',
+  'lightning_bolt', 'longbow', 'mana_blast', 'mana_rain', 'orcish_crossbow', 'plate_armor',
+  'plenty_of_arrows', 'plenty_of_bolts', 'repeating_crossbow', 'repulse',
+  'salted_meat', 'shield', 'short_bow', 'short_sword', 'speed', 'sword',
+  'torch', 'vampire_crossbow', 'water', 'wounded',
+]);
+
+function svgToDataUri(svg) {
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg.trim())}`;
+}
+
+function escapeXml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function warnMissing(kind, id) {
+  if (typeof console !== 'undefined' && typeof console.warn === 'function') {
+    console.warn(`[AssetRegistry] Missing or unknown ${kind} asset "${String(id)}" — using SVG fallback.`);
+  }
+}
+
+export function makeSurvivorFallbackSvg(label = 'HERO', accent = '#d97706') {
+  const initials = escapeXml(String(label || 'H').slice(0, 2).toUpperCase());
+  const safeName = escapeXml(String(label || 'Hero').slice(0, 12));
+  return svgToDataUri(`
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 180">
+      <defs>
+        <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#292524"/>
+          <stop offset="100%" stop-color="#141210"/>
+        </linearGradient>
+      </defs>
+      <rect x="6" y="6" width="108" height="168" rx="14" fill="url(#bg)" stroke="${accent}" stroke-width="4"/>
+      <circle cx="60" cy="58" r="24" fill="${accent}" opacity="0.25" stroke="${accent}" stroke-width="3"/>
+      <path d="M26 146 C28 106, 92 106, 94 146 Z" fill="${accent}" opacity="0.3" stroke="${accent}" stroke-width="3"/>
+      <text x="60" y="66" text-anchor="middle" fill="#fef3c7" font-size="22" font-weight="800" font-family="system-ui, sans-serif">${initials}</text>
+      <text x="60" y="164" text-anchor="middle" fill="#f5f5f4" font-size="12" font-weight="700" font-family="system-ui, sans-serif">${safeName}</text>
+    </svg>
+  `);
+}
+
+export function makeZombieFallbackSvg(zombieType = 'walker') {
+  const colors = {
+    walker: '#84cc16',
+    runner: '#f97316',
+    fatty: '#a855f7',
+    abomination: '#dc2626',
+    necromancer: '#c026d3',
+  };
+  const c = colors[zombieType] || '#84cc16';
+  const code = escapeXml(String(zombieType || 'ZOM').slice(0, 4).toUpperCase());
+  return svgToDataUri(`
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 150">
+      <rect x="6" y="6" width="88" height="138" rx="12" fill="#18181b" stroke="${c}" stroke-width="4"/>
+      <circle cx="50" cy="48" r="18" fill="${c}" opacity="0.28" stroke="${c}" stroke-width="3"/>
+      <path d="M22 126 L36 74 L64 74 L78 126 Z" fill="${c}" opacity="0.24" stroke="${c}" stroke-width="3"/>
+      <text x="50" y="140" text-anchor="middle" fill="#fafafa" font-size="13" font-weight="800" font-family="monospace">${code}</text>
+    </svg>
+  `);
+}
+
+export function makeCardFallbackSvg(cardId = 'card', label = null) {
+  const key = String(cardId || 'card').toLowerCase();
+  const isWound = key === 'wounded';
+  const isAaahh = key === 'aaahh';
+  const isVault = key === 'inferno' || key === 'vampire_crossbow';
+  const accent = isWound ? '#ef4444' : isAaahh ? '#dc2626' : isVault ? '#3b82f6' : '#d97706';
+  const title = escapeXml((label || key.replace(/_/g, ' ').toUpperCase()).slice(0, 16));
+  const subtitle = isWound ? 'WOUND' : isAaahh ? 'TRAP · WALKER' : isVault ? 'VAULT ARTIFACT' : 'BLACK PLAGUE';
+  return svgToDataUri(`
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 200">
+      <defs>
+        <linearGradient id="cbg" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#292524"/>
+          <stop offset="100%" stop-color="#141210"/>
+        </linearGradient>
+      </defs>
+      <rect x="4" y="4" width="132" height="192" rx="10" fill="url(#cbg)" stroke="${accent}" stroke-width="3"/>
+      <rect x="12" y="14" width="116" height="24" rx="4" fill="#09090b" opacity="0.85"/>
+      <text x="70" y="30" text-anchor="middle" fill="#fef3c7" font-size="10.5" font-weight="800" font-family="system-ui, sans-serif">${title}</text>
+      <polygon points="70,52 94,96 70,140 46,96" fill="${accent}" opacity="0.22" stroke="${accent}" stroke-width="3"/>
+      <text x="70" y="176" text-anchor="middle" fill="${accent}" font-size="9.5" font-weight="700" font-family="monospace">${subtitle}</text>
+    </svg>
+  `);
+}
+
+export function makeTileFallbackSvg(tileId = 'TILE') {
+  const safe = escapeXml(String(tileId || 'TILE').slice(0, 8).toUpperCase());
+  return svgToDataUri(`
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+      <rect x="0" y="0" width="256" height="256" fill="#1c1917"/>
+      <rect x="8" y="8" width="240" height="240" fill="#292524" stroke="#78716c" stroke-width="3"/>
+      <line x1="85" y1="8" x2="85" y2="248" stroke="#44403c" stroke-width="2" stroke-dasharray="6 4"/>
+      <line x1="170" y1="8" x2="170" y2="248" stroke="#44403c" stroke-width="2" stroke-dasharray="6 4"/>
+      <line x1="8" y1="85" x2="248" y2="85" stroke="#44403c" stroke-width="2" stroke-dasharray="6 4"/>
+      <line x1="8" y1="170" x2="248" y2="170" stroke="#44403c" stroke-width="2" stroke-dasharray="6 4"/>
+      <text x="128" y="138" text-anchor="middle" fill="#d6d3d1" font-size="34" font-weight="800" font-family="monospace">${safe}</text>
+    </svg>
+  `);
+}
+
+export function makeTokenFallbackSvg(label = 'TOKEN', accent = '#f97316') {
+  const safe = escapeXml(String(label || 'TKN').slice(0, 8).toUpperCase());
+  return svgToDataUri(`
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80">
+      <circle cx="40" cy="40" r="34" fill="#18181b" stroke="${accent}" stroke-width="4"/>
+      <text x="40" y="45" text-anchor="middle" fill="#fafafa" font-size="11.5" font-weight="800" font-family="monospace">${safe}</text>
+    </svg>
+  `);
+}
+
+export function getSurvivorAccentColor(survivorId) {
+  const key = String(survivorId || '').toLowerCase();
+  return SURVIVOR_ACCENT_COLORS[key] || '#d97706';
+}
+
+// =========================================================================
+// UNIFIED M2-1 REQUIRED EXPORTS (Guaranteed Fallback, Zero Uncaught Throws)
+// =========================================================================
+
+export function getTileAsset(tileIdOrFile) {
+  const raw = String(tileIdOrFile || '').trim();
+  const baseId = raw.replace(/\.(png|jpg|jpeg|webp)$/i, '').toUpperCase();
+  const fallback = makeTileFallbackSvg(baseId || 'TILE');
+  if (OFFICIAL_BP_TILES.has(baseId)) {
+    const file = /\.(png|jpg|jpeg|webp)$/i.test(raw) ? raw : `${baseId}.png`;
+    return { src: `./fan_bp_framed/${file}`, fallback, isRealAsset: true, tileId: baseId };
+  }
+  warnMissing('tile', tileIdOrFile);
+  return { src: fallback, fallback, isRealAsset: false, tileId: baseId || 'UNKNOWN' };
+}
+
+export function getTileImageUrl(tileIdOrFile) {
+  return getTileAsset(tileIdOrFile).src;
+}
+
+export function getSurvivorAsset(survivor) {
+  const id = typeof survivor === 'string' ? survivor : survivor?.id;
+  const name = typeof survivor === 'string' ? survivor : survivor?.name || id;
+  const key = String(id || '').toLowerCase();
+  const fallback = makeSurvivorFallbackSvg(name || 'Hero', getSurvivorAccentColor(key));
+
+  const customSprite = typeof survivor === 'object' ? survivor?.sprite_asset || survivor?.portrait_asset : null;
+  if (customSprite && typeof customSprite === 'string' && customSprite.trim().length > 0) {
+    return { src: customSprite, fallback, isRealAsset: true };
+  }
+  const file = SURVIVOR_STANDEE_FILES[key];
+  if (file) {
+    return { src: `./standtee/${file}`, fallback, isRealAsset: true };
+  }
+  warnMissing('survivor', id);
+  return { src: fallback, fallback, isRealAsset: false };
+}
+
+export function getSurvivorStandeeAsset(survivor) {
+  return getSurvivorAsset(survivor);
+}
+
+export function getSurvivorPortraitAsset(survivor) {
+  const id = typeof survivor === 'string' ? survivor : survivor?.id;
+  const key = String(id || '').toLowerCase();
+  const base = getSurvivorAsset(survivor);
+  if (SURVIVOR_STANDEE_FILES[key]) {
+    return { src: `./Sprite/head/${key}.png`, fallback: base.fallback, isRealAsset: true };
+  }
+  return base;
+}
+
+export function getZombieAsset(zombieType) {
+  const key = String(zombieType || '').toLowerCase().trim();
+  const fallback = makeZombieFallbackSvg(key || 'walker');
+  const file = ZOMBIE_SPRITE_FILES[key];
+  if (file) {
+    return { src: `./Sprite/zombie/${file}`, fallback, isRealAsset: true };
+  }
+  warnMissing('zombie', zombieType);
+  return { src: fallback, fallback, isRealAsset: false };
+}
+
+export function getZombieStandeeAsset(zombieType) {
+  return getZombieAsset(zombieType);
+}
+
+export function getCardAsset(cardId, label = null) {
+  const key = String(cardId || '').toLowerCase().trim();
+  const fallback = makeCardFallbackSvg(key || 'card', label);
+  if (key === 'aaahh') {
+    return { src: './Card/aaahh.png', fallback, isRealAsset: true };
+  }
+  if (key === 'wounded') {
+    return { src: './Card/wounded.png', fallback, isRealAsset: true };
+  }
+  if (key.startsWith('spawn_')) {
+    return { src: `./Card/Zombic deck/${key}.png`, fallback, isRealAsset: true };
+  }
+  if (KNOWN_EQUIPMENT_IDS.has(key)) {
+    return { src: `./Card/equipment/${key}.png`, fallback, isRealAsset: true };
+  }
+  warnMissing('card', cardId);
+  return { src: fallback, fallback, isRealAsset: false };
+}
+
+export function getEquipmentAsset(itemId, itemName = null) {
+  return getCardAsset(itemId, itemName);
+}
+
+export function getTokenAsset(tokenType) {
+  const key = String(tokenType || '').toLowerCase().trim();
+  const tokenMap = {
+    noise: { src: './Sprite/token/noise.png', accent: '#facc15', label: 'NOISE' },
+    red_spawn: { src: './Sprite/Spwarm/red_spawn.png', accent: '#ef4444', label: 'SPAWN' },
+    green_spawn: { src: './Sprite/Spwarm/green_spawn.png', accent: '#22c55e', label: 'G-SPWN' },
+    blue_spawn: { src: './Sprite/Spwarm/blue_spawn.png', accent: '#3b82f6', label: 'B-SPWN' },
+    necromancer_spawn: { src: './Sprite/Spwarm/necromancer_spawn.png', accent: '#c026d3', label: 'NECRO' },
+    exit: { src: './Sprite/token/exit.png', accent: '#22c55e', label: 'EXIT' },
+    player_start: { src: './Sprite/token/player_start.png', accent: '#38bdf8', label: 'START' },
+    dragon_bile: { src: './Sprite/token/dragon_bile.png', accent: '#84cc16', label: 'BILE' },
+    dragon_fire: { src: './Sprite/token/dragon_fire.png', accent: '#f97316', label: 'FIRE' },
+    vault_yellow: { src: './Sprite/token/vault_yellow.png', accent: '#eab308', label: 'Y-VLT' },
+    vault_violet: { src: './Sprite/token/vault_violet.png', accent: '#a855f7', label: 'V-VLT' },
+    red_x: { src: './Sprite/token/red_X.png', accent: '#ef4444', label: 'OBJ' },
+    blue_x: { src: './Sprite/token/blue_X.png', accent: '#3b82f6', label: 'B-OBJ' },
+    green_x: { src: './Sprite/token/green_X.png', accent: '#22c55e', label: 'G-OBJ' },
+  };
+  const entry = tokenMap[key];
+  if (entry) {
+    return {
+      src: entry.src,
+      fallback: makeTokenFallbackSvg(entry.label, entry.accent),
+      isRealAsset: true,
+    };
+  }
+  warnMissing('token', tokenType);
+  const fallback = makeTokenFallbackSvg(key || 'TKN', '#d97706');
+  return { src: fallback, fallback, isRealAsset: false };
+}
+
+export function getDoorAsset({ isOpen = false, colorLock = null, isVault = false, vaultColor = null } = {}) {
+  if (isVault) {
+    const vc = String(vaultColor || 'yellow').toLowerCase();
+    const accent = vc === 'violet' ? '#a855f7' : '#eab308';
+    const label = isOpen ? 'V-OPEN' : 'VAULT';
+    const fallback = makeTokenFallbackSvg(label, accent);
+    return {
+      src: `./Sprite/token/vault_${vc}_${isOpen ? 'open' : 'closed'}.png`,
+      fallback,
+      isRealAsset: true,
+    };
+  }
+  const color = colorLock ? String(colorLock).toLowerCase() : 'standard';
+  const accent = isOpen ? '#22c55e' : color === 'blue' ? '#3b82f6' : color === 'green' ? '#22c55e' : '#ef4444';
+  const label = isOpen ? 'OPEN' : color === 'blue' ? 'B-DOOR' : color === 'green' ? 'G-DOOR' : 'DOOR';
+  const fallback = makeTokenFallbackSvg(label, accent);
+  return {
+    src: `./Sprite/token/door_${isOpen ? 'open' : 'closed'}_${color}.png`,
+    fallback,
+    isRealAsset: true,
+  };
+}
+
+export function getObjectiveAsset(objectiveColor = 'red') {
+  const key = String(objectiveColor || 'red').toLowerCase();
+  if (key === 'blue') return getTokenAsset('blue_x');
+  if (key === 'green') return getTokenAsset('green_x');
+  return getTokenAsset('red_x');
+}
+
+export function getUiAsset(uiKey) {
+  const key = String(uiKey || '').toLowerCase();
+  if (key === 'start_page' || key === 'cover') {
+    return {
+      src: './UI/start page.jpeg',
+      fallback: makeTileFallbackSvg('BLACK PLAGUE'),
+      isRealAsset: true,
+    };
+  }
+  if (key === 'dashboard') {
+    return {
+      src: './Sprite/Dashboard/dashboard.png',
+      fallback: makeTokenFallbackSvg('DASH', '#d97706'),
+      isRealAsset: true,
+    };
+  }
+  warnMissing('ui', uiKey);
+  const fallback = makeTokenFallbackSvg(key || 'UI', '#d97706');
+  return { src: fallback, fallback, isRealAsset: false };
+}
+
+/**
+ * Attach a guaranteed zero-broken-image fallback handler to an <img> element.
+ */
+export function applyImageAsset(imgEl, asset) {
+  if (!imgEl || !asset) return;
+  imgEl.dataset.fallbackApplied = '0';
+  imgEl.onerror = () => {
+    if (imgEl.dataset.fallbackApplied === '1') return;
+    imgEl.dataset.fallbackApplied = '1';
+    imgEl.src = asset.fallback;
+  };
+  imgEl.src = asset.src;
+}
+
+export const AssetRegistry = Object.freeze({
+  // M2-1 unified API
+  getZombieAsset,
+  getSurvivorAsset,
+  getCardAsset,
+  getTileAsset,
+  getTokenAsset,
+  // Compatibility aliases & specialized helpers
+  getTileImageUrl,
+  getSurvivorAccentColor,
+  getSurvivorStandeeAsset,
+  getSurvivorPortraitAsset,
+  getZombieStandeeAsset,
+  getEquipmentAsset,
+  getDoorAsset,
+  getObjectiveAsset,
+  getUiAsset,
+  applyImageAsset,
+  // Inline SVG fallback generators
+  makeSurvivorFallbackSvg,
+  makeZombieFallbackSvg,
+  makeCardFallbackSvg,
+  makeTileFallbackSvg,
+  makeTokenFallbackSvg,
+});

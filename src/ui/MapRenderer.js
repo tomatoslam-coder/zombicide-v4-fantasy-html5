@@ -1,0 +1,610 @@
+/**
+ * Zombicide: Black Plague (V4 Fantasy) — 2.5D Interactive Board Renderer (M2-1)
+ *
+ * Strictly Dumb UI View Layer:
+ *  - Preserves S1 2.5D oblique camera (tilt, pan, zoom, 90° rotation, fitToStage).
+ *  - Preserves 5-to-1 Zombie Token Grouping (every 5 zombies merge into 1 Big Token with ×5 badge).
+ *  - Zero S1 vehicle/car rendering.
+ *  - Renders Fantasy map layers: 18 rotated Black Plague tiles, Yellow/Violet Vaults,
+ *    Blue/Green locked doors & Vault doors, Necromancer standees & spawn tokens,
+ *    Dragon Bile / Dragon Fire markers, Colored Objectives, and Noise tokens.
+ *  - Uses AssetRegistry unified anti-crash API (getTileAsset, getSurvivorAsset, getZombieAsset, getTokenAsset).
+ */
+
+import { AssetRegistry, applyImageAsset } from './AssetRegistry.js';
+
+const TILE_PX = 360;
+const BIG_TOKEN_GROUP_SIZE = 5;
+
+function clamp(val, min, max) {
+  return Math.max(min, Math.min(max, val));
+}
+
+function el(tag, className = '', text = null) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== null && text !== undefined) node.textContent = String(text);
+  return node;
+}
+
+/**
+ * Pure helper: compute 5-to-1 token grouping for any zombie type count.
+ * Exported for unit & smoke testing.
+ * @param {number} count
+ * @returns {{ bigCount: number, smallCount: number }}
+ */
+export function computeFiveToOneGroups(count) {
+  const n = Math.max(0, Math.floor(Number(count) || 0));
+  return {
+    bigCount: Math.floor(n / BIG_TOKEN_GROUP_SIZE),
+    smallCount: n % BIG_TOKEN_GROUP_SIZE,
+  };
+}
+
+export class MapRenderer {
+  constructor({
+    viewportEl,
+    worldEl,
+    tilesLayerEl,
+    overlayEl,
+    zoomReadoutEl = null,
+    onZoneClick = null,
+    onDoorClick = null,
+    onSurvivorClick = null,
+    onCameraChange = null,
+  }) {
+    this.viewportEl = viewportEl;
+    this.worldEl = worldEl;
+    this.tilesLayerEl = tilesLayerEl;
+    this.overlayEl = overlayEl;
+    this.zoomReadoutEl = zoomReadoutEl;
+    this.onZoneClick = onZoneClick;
+    this.onDoorClick = onDoorClick;
+    this.onSurvivorClick = onSurvivorClick;
+    this.onCameraChange = onCameraChange;
+
+    this.boardWidth = TILE_PX * 2;
+    this.boardHeight = TILE_PX * 2;
+    this.camera = {
+      panX: 0,
+      panY: 0,
+      zoom: 1,
+      rotationDeg: 0,
+      tiltEnabled: true,
+    };
+    this.slideDurationMs = 260;
+    this._lastTileSig = '';
+    this._lastSnapMeta = {
+      zoneCenters: new Map(),
+      tilePx: TILE_PX,
+    };
+    this._drag = null;
+
+    this._ensureLayers();
+    this._bindInteractions();
+  }
+
+  _ensureLayers() {
+    if (!this.overlayEl) return;
+    this.overlayEl.innerHTML = '';
+    this.zonesLayer = el('div', 'map-layer map-zones-layer');
+    this.doorsLayer = el('div', 'map-layer map-doors-layer');
+    this.tokensLayer = el('div', 'map-layer map-tokens-layer');
+    this.actorsLayer = el('div', 'map-layer map-actors-layer');
+    this.vfxLayer = el('div', 'map-layer map-vfx-layer');
+    this.overlayEl.append(
+      this.zonesLayer,
+      this.doorsLayer,
+      this.tokensLayer,
+      this.actorsLayer,
+      this.vfxLayer
+    );
+  }
+
+  getVfxLayer() {
+    return this.vfxLayer;
+  }
+
+  getLastSnapMeta() {
+    return this._lastSnapMeta;
+  }
+
+  setSlideDurationMs(ms) {
+    this.slideDurationMs = Math.max(40, Number(ms) || 260);
+  }
+
+  _bindInteractions() {
+    if (!this.viewportEl) return;
+
+    this.viewportEl.addEventListener(
+      'wheel',
+      (ev) => {
+        ev.preventDefault();
+        const factor = ev.deltaY < 0 ? 1.12 : 0.89;
+        this.zoomBy(factor, ev.clientX, ev.clientY);
+      },
+      { passive: false }
+    );
+
+    this._activePointers = new Map();
+    this._pinch = null;
+
+    this.viewportEl.addEventListener('pointerdown', (ev) => {
+      if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+      if (ev.target.closest('button, .map-door-btn, .survivor-standee')) return;
+      this._activePointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      this.viewportEl.setPointerCapture?.(ev.pointerId);
+
+      if (this._activePointers.size === 1) {
+        this._pinch = null;
+        this._drag = {
+          pointerId: ev.pointerId,
+          startX: ev.clientX,
+          startY: ev.clientY,
+          origPanX: this.camera.panX,
+          origPanY: this.camera.panY,
+          moved: false,
+        };
+      } else if (this._activePointers.size === 2) {
+        this._drag = null;
+        const pts = [...this._activePointers.values()];
+        this._pinch = {
+          startDist: Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y)),
+          origZoom: this.camera.zoom,
+        };
+      }
+    });
+
+    this.viewportEl.addEventListener('pointermove', (ev) => {
+      if (!this._activePointers.has(ev.pointerId)) return;
+      this._activePointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+
+      if (this._activePointers.size === 2 && this._pinch) {
+        const pts = [...this._activePointers.values()];
+        const curDist = Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
+        const ratio = curDist / this._pinch.startDist;
+        this.camera.zoom = clamp(this._pinch.origZoom * ratio, 0.35, 2.4);
+        this.applyTransform();
+        return;
+      }
+
+      if (this._drag && ev.pointerId === this._drag.pointerId) {
+        const dx = ev.clientX - this._drag.startX;
+        const dy = ev.clientY - this._drag.startY;
+        if (Math.abs(dx) > 4 || Math.abs(dy) > 4) this._drag.moved = true;
+        this.camera.panX = this._drag.origPanX + dx;
+        this.camera.panY = this._drag.origPanY + dy;
+        this.applyTransform();
+      }
+    });
+
+    const endPointer = (ev) => {
+      this._activePointers.delete(ev.pointerId);
+      if (this._activePointers.size < 2) this._pinch = null;
+      if (this._drag && ev.pointerId === this._drag.pointerId) {
+        this._drag = null;
+      }
+      if (this._activePointers.size === 1) {
+        const [remId, pt] = [...this._activePointers.entries()][0];
+        this._drag = {
+          pointerId: remId,
+          startX: pt.x,
+          startY: pt.y,
+          origPanX: this.camera.panX,
+          origPanY: this.camera.panY,
+          moved: true,
+        };
+      }
+    };
+    this.viewportEl.addEventListener('pointerup', endPointer);
+    this.viewportEl.addEventListener('pointercancel', endPointer);
+    this.viewportEl.addEventListener('lostpointercapture', endPointer);
+  }
+
+  applyTransform() {
+    if (!this.worldEl) return;
+    const { panX, panY, zoom, rotationDeg, tiltEnabled } = this.camera;
+    const tilt = tiltEnabled ? 'perspective(1200px) rotateX(24deg)' : 'none';
+    this.worldEl.style.width = `${this.boardWidth}px`;
+    this.worldEl.style.height = `${this.boardHeight}px`;
+    this.worldEl.style.transform =
+      `translate(${panX}px, ${panY}px) ${tilt} scale(${zoom}) rotate(${rotationDeg}deg)`;
+    this.worldEl.style.setProperty('--cam-inv-rot', `${-rotationDeg}deg`);
+    if (this.zoomReadoutEl) {
+      this.zoomReadoutEl.textContent = `${Math.round(zoom * 100)}%`;
+    }
+    this.onCameraChange?.({ ...this.camera });
+  }
+
+  fitToStage({ resetOrientation = false } = {}) {
+    if (resetOrientation) {
+      this.camera.rotationDeg = 0;
+      this.camera.tiltEnabled = true;
+    }
+    if (!this.viewportEl) {
+      this.applyTransform();
+      return;
+    }
+    const rect = this.viewportEl.getBoundingClientRect();
+    const pad = 48;
+    const availW = Math.max(200, rect.width - pad * 2);
+    const availH = Math.max(200, rect.height - pad * 2);
+    const scale = clamp(Math.min(availW / this.boardWidth, availH / this.boardHeight), 0.35, 1.6);
+    this.camera.zoom = scale;
+    this.camera.panX = (rect.width - this.boardWidth * scale) / 2;
+    this.camera.panY = (rect.height - this.boardHeight * scale) / 2;
+    this.applyTransform();
+  }
+
+  zoomBy(factor) {
+    this.camera.zoom = clamp(this.camera.zoom * factor, 0.35, 2.4);
+    this.applyTransform();
+  }
+
+  rotateBy(deltaDeg) {
+    this.camera.rotationDeg = (this.camera.rotationDeg + deltaDeg + 360) % 360;
+    this.applyTransform();
+  }
+
+  toggleTilt() {
+    this.camera.tiltEnabled = !this.camera.tiltEnabled;
+    this.applyTransform();
+    return this.camera.tiltEnabled;
+  }
+
+  resetView() {
+    this.fitToStage({ resetOrientation: true });
+  }
+
+  panToZone(zoneId) {
+    const pt = this._lastSnapMeta.zoneCenters.get(zoneId);
+    if (!pt || !this.viewportEl) return;
+    const rect = this.viewportEl.getBoundingClientRect();
+    this.camera.panX = rect.width / 2 - pt.x * this.camera.zoom;
+    this.camera.panY = rect.height / 2 - pt.y * this.camera.zoom;
+    this.applyTransform();
+  }
+
+  getSurvivorClientPos(survivorId) {
+    const node = this.actorsLayer?.querySelector(`[data-survivor-id="${survivorId}"]`);
+    if (!node) return null;
+    const r = node.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }
+
+  getZoneClientPos(zoneId) {
+    const node = this.zonesLayer?.querySelector(`[data-zone-id="${zoneId}"]`);
+    if (!node) return null;
+    const r = node.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }
+
+  _ensureTiles(snap) {
+    const placed = snap.placed_tiles || [];
+    const cols = Math.max(1, snap.grid_size?.cols || 2);
+    const rows = Math.max(1, snap.grid_size?.rows || 2);
+    const hasVaults = Object.values(snap.zones || {}).some((z) => z.zone_type === 'VAULT');
+    const vaultStripPx = hasVaults ? 170 : 0;
+
+    this.boardWidth = cols * TILE_PX + vaultStripPx;
+    this.boardHeight = rows * TILE_PX;
+
+    const sig = `${snap.quest_id}:${cols}x${rows}:${placed.map((t) => `${t.tile_id}@${t.col},${t.row},${t.rotation_deg}`).join('|')}`;
+    if (sig === this._lastTileSig) return;
+    this._lastTileSig = sig;
+
+    if (!this.tilesLayerEl) return;
+    this.tilesLayerEl.innerHTML = '';
+
+    for (const tile of placed) {
+      const wrap = el('div', 'board-tile');
+      wrap.style.left = `${tile.col * TILE_PX}px`;
+      wrap.style.top = `${tile.row * TILE_PX}px`;
+      wrap.style.width = `${TILE_PX}px`;
+      wrap.style.height = `${TILE_PX}px`;
+      wrap.dataset.tileId = tile.tile_id;
+
+      const img = el('img', 'board-tile-img');
+      img.alt = `Tile ${tile.tile_id}`;
+      img.draggable = false;
+      img.style.transform = `rotate(${tile.rotation_deg || 0}deg)`;
+      applyImageAsset(img, AssetRegistry.getTileAsset(tile.tile_id));
+
+      const tag = el('span', 'board-tile-label', tile.tile_id);
+      wrap.append(img, tag);
+      this.tilesLayerEl.appendChild(wrap);
+    }
+
+    this.fitToStage({ resetOrientation: false });
+  }
+
+  _computeZoneRect(zone, cols, vaultIndex) {
+    if (zone.zone_type === 'VAULT') {
+      const x = cols * TILE_PX + 16;
+      const y = 20 + vaultIndex * 165;
+      return { x, y, w: 140, h: 140, cx: x + 70, cy: y + 70 };
+    }
+    const bb = Array.isArray(zone.bbox_local_rotated) ? zone.bbox_local_rotated : [0.1, 0.1, 0.9, 0.9];
+    const col = zone.col ?? 0;
+    const row = zone.row ?? 0;
+    const x = (col + bb[0]) * TILE_PX;
+    const y = (row + bb[1]) * TILE_PX;
+    const w = Math.max(24, (bb[2] - bb[0]) * TILE_PX);
+    const h = Math.max(24, (bb[3] - bb[1]) * TILE_PX);
+    const cg = Array.isArray(zone.center_global) ? zone.center_global : [col + 0.5, row + 0.5];
+    return { x, y, w, h, cx: cg[0] * TILE_PX, cy: cg[1] * TILE_PX };
+  }
+
+  render(snap, viewOptions = {}) {
+    if (!snap || !this.overlayEl) return;
+    this._ensureTiles(snap);
+
+    const cols = Math.max(1, snap.grid_size?.cols || 2);
+    const legalMoves = new Set(viewOptions.legalMoves || []);
+    const combatTargets = new Set(viewOptions.combatTargets || []);
+    const openableDoorIds = new Set(viewOptions.openableDoorIds || []);
+    const selectedZoneId = viewOptions.selectedZoneId || null;
+    const activeSurvivorId = snap.active_survivor_id || null;
+    const inspectedSurvivorId = viewOptions.inspectedSurvivorId || activeSurvivorId;
+
+    this.zonesLayer.innerHTML = '';
+    this.doorsLayer.innerHTML = '';
+    this.tokensLayer.innerHTML = '';
+    this.actorsLayer.innerHTML = '';
+
+    const zoneCenters = new Map();
+    let vaultIdx = 0;
+
+    // 1. Zones (Street, Building, Yellow/Violet Vault)
+    for (const zone of Object.values(snap.zones || {})) {
+      const rect = this._computeZoneRect(zone, cols, vaultIdx);
+      if (zone.zone_type === 'VAULT') vaultIdx += 1;
+      zoneCenters.set(zone.zone_id, { x: rect.cx, y: rect.cy });
+
+      const zoneEl = el('div', 'map-zone');
+      zoneEl.dataset.zoneId = zone.zone_id;
+      zoneEl.style.left = `${rect.x}px`;
+      zoneEl.style.top = `${rect.y}px`;
+      zoneEl.style.width = `${rect.w}px`;
+      zoneEl.style.height = `${rect.h}px`;
+
+      if (zone.zone_type === 'VAULT') {
+        zoneEl.classList.add('is-vault', `vault-${zone.vault_color || 'yellow'}`);
+        const vTitle = el(
+          'span',
+          'vault-zone-badge',
+          `${String(zone.vault_color || 'VAULT').toUpperCase()} VAULT (${(zone.vault_artifacts || []).length} Art · ${(zone.custom_contents || []).length} Item)`
+        );
+        zoneEl.appendChild(vTitle);
+      }
+      if (legalMoves.has(zone.zone_id)) zoneEl.classList.add('is-legal-move');
+      if (combatTargets.has(zone.zone_id)) zoneEl.classList.add('is-combat-target');
+      if (selectedZoneId === zone.zone_id) zoneEl.classList.add('is-selected-zone');
+      if (snap.loud_zone_id === zone.zone_id) zoneEl.classList.add('is-loud-zone');
+      if (zone.has_dragon_bile) zoneEl.classList.add('has-dragon-bile');
+      if ((snap.dragon_fire_zones_triggered || []).includes(zone.zone_id)) {
+        zoneEl.classList.add('has-dragon-fire');
+      }
+
+      zoneEl.addEventListener('click', (ev) => {
+        if (this._drag?.moved) return;
+        ev.stopPropagation();
+        this.onZoneClick?.(zone.zone_id);
+      });
+      this.zonesLayer.appendChild(zoneEl);
+    }
+
+    this._lastSnapMeta = { zoneCenters, tilePx: TILE_PX };
+
+    // 2. Doors (Standard, Blue/Green Locked Doors, Yellow/Violet Vault Doors)
+    for (const door of Object.values(snap.doors || {})) {
+      const a = zoneCenters.get(door.zone_a);
+      const b = zoneCenters.get(door.zone_b);
+      if (!a || !b) continue;
+      const isVault = door.edge_type === 'VAULT_DOOR';
+      const mx = isVault ? (door.zone_a.startsWith('vault:') ? b.x : a.x) : (a.x + b.x) / 2;
+      const my = isVault ? (door.zone_a.startsWith('vault:') ? b.y - 26 : a.y - 26) : (a.y + b.y) / 2;
+      const vaultColor = isVault
+        ? (door.zone_a.startsWith('vault:') ? door.zone_a.slice(6) : door.zone_b.slice(6))
+        : null;
+
+      const btn = el('button', 'map-door-btn');
+      btn.type = 'button';
+      btn.dataset.doorId = door.door_id;
+      btn.style.left = `${mx}px`;
+      btn.style.top = `${my}px`;
+      if (door.is_open) btn.classList.add('is-open');
+      if (door.is_locked) btn.classList.add('is-locked');
+      if (door.color_lock) btn.classList.add(`lock-${door.color_lock}`);
+      if (isVault) btn.classList.add('is-vault-door', `vault-${vaultColor}`);
+      if (openableDoorIds.has(door.door_id)) btn.classList.add('is-openable');
+
+      const img = el('img', 'map-door-img');
+      img.alt = door.door_id;
+      applyImageAsset(
+        img,
+        AssetRegistry.getDoorAsset({
+          isOpen: door.is_open,
+          colorLock: door.color_lock,
+          isVault,
+          vaultColor,
+        })
+      );
+      btn.appendChild(img);
+      if (door.is_locked) {
+        btn.appendChild(el('span', 'door-lock-pip', '🔒'));
+      }
+      btn.title = `${door.door_id} (${door.is_open ? 'OPEN' : door.is_locked ? `LOCKED:${door.unlock_trigger || door.color_lock}` : 'CLOSED'})`;
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        this.onDoorClick?.(door.door_id);
+      });
+      this.doorsLayer.appendChild(btn);
+    }
+
+    // 3. Zone Tokens (Start, Exit, Spawn/Necro Spawn, Objectives, Noise, Dragon Bile, Dragon Fire)
+    const tokensByZone = new Map();
+    const pushToken = (zoneId, tokenSpec) => {
+      if (!zoneId || !zoneCenters.has(zoneId)) return;
+      if (!tokensByZone.has(zoneId)) tokensByZone.set(zoneId, []);
+      tokensByZone.get(zoneId).push(tokenSpec);
+    };
+
+    if (snap.player_start_zone_id) {
+      pushToken(snap.player_start_zone_id, { kind: 'player_start', label: 'START' });
+    }
+    if (snap.exit_zone_id) {
+      pushToken(snap.exit_zone_id, { kind: 'exit', label: 'EXIT' });
+    }
+    for (const sp of snap.active_spawn_tokens || []) {
+      const kind = sp.is_necromancer_token
+        ? 'necromancer_spawn'
+        : sp.color === 'green'
+          ? 'green_spawn'
+          : sp.color === 'blue'
+            ? 'blue_spawn'
+            : 'red_spawn';
+      pushToken(sp.zone_id, {
+        kind,
+        label: sp.is_active ? (sp.is_necromancer_token ? 'NECRO' : 'SPAWN') : 'LOCKED',
+        inactive: !sp.is_active,
+      });
+    }
+    for (const obj of Object.values(snap.objectives || {})) {
+      if (obj.is_taken) continue;
+      const color = obj.revealed_color || obj.face_up_color || 'red';
+      pushToken(obj.zone_id, {
+        kind: 'objective',
+        color,
+        label: obj.special_id === 'black_book' ? 'BOOK' : 'OBJ',
+      });
+    }
+    for (const zone of Object.values(snap.zones || {})) {
+      if ((zone.noise_tokens || 0) > 0) {
+        pushToken(zone.zone_id, { kind: 'noise', count: zone.noise_tokens, label: `🔊${zone.noise_tokens}` });
+      }
+      if (zone.has_dragon_bile) {
+        pushToken(zone.zone_id, { kind: 'dragon_bile', label: 'BILE' });
+      }
+      if ((snap.dragon_fire_zones_triggered || []).includes(zone.zone_id)) {
+        pushToken(zone.zone_id, { kind: 'dragon_fire', label: 'FIRE' });
+      }
+    }
+
+    for (const [zoneId, list] of tokensByZone.entries()) {
+      const c = zoneCenters.get(zoneId);
+      list.forEach((tk, idx) => {
+        const offsetX = ((idx % 3) - 1) * 26;
+        const offsetY = Math.floor(idx / 3) * 24 - 34;
+        const node = el('div', `map-token token-${tk.kind}${tk.inactive ? ' is-inactive' : ''}`);
+        node.style.left = `${c.x + offsetX}px`;
+        node.style.top = `${c.y + offsetY}px`;
+        const img = el('img', 'map-token-img');
+        img.alt = tk.label || tk.kind;
+        const asset =
+          tk.kind === 'objective'
+            ? AssetRegistry.getObjectiveAsset(tk.color)
+            : AssetRegistry.getTokenAsset(tk.kind);
+        applyImageAsset(img, asset);
+        node.appendChild(img);
+        if (tk.count && tk.count > 1) {
+          node.appendChild(el('span', 'token-count-badge', `×${tk.count}`));
+        } else if (tk.label === 'BOOK' || tk.label === 'NECRO' || tk.label === 'FIRE' || tk.label === 'BILE') {
+          node.appendChild(el('span', 'token-count-badge', tk.label));
+        }
+        this.tokensLayer.appendChild(node);
+      });
+    }
+
+    // 4. Actors (Survivors + Zombies with 5-to-1 Token Grouping)
+    const actorsByZone = new Map();
+    for (const sv of Object.values(snap.survivors || {})) {
+      if (!sv.is_alive || !sv.is_in_play || !sv.zone_id || !zoneCenters.has(sv.zone_id)) continue;
+      if (!actorsByZone.has(sv.zone_id)) actorsByZone.set(sv.zone_id, { survivors: [], zombies: [] });
+      actorsByZone.get(sv.zone_id).survivors.push(sv);
+    }
+    for (const z of Object.values(snap.zombies || {})) {
+      if (!z.is_alive || !z.zone_id || !zoneCenters.has(z.zone_id)) continue;
+      if (!actorsByZone.has(z.zone_id)) actorsByZone.set(z.zone_id, { survivors: [], zombies: [] });
+      actorsByZone.get(z.zone_id).zombies.push(z);
+    }
+
+    for (const [zoneId, group] of actorsByZone.entries()) {
+      const c = zoneCenters.get(zoneId);
+
+      // Survivors
+      group.survivors.forEach((sv, idx) => {
+        const sx = c.x - 24 + (idx % 3) * 24;
+        const sy = c.y + 8 + Math.floor(idx / 3) * 20;
+        const node = el('button', 'survivor-standee');
+        node.type = 'button';
+        node.dataset.survivorId = sv.id;
+        node.style.left = `${sx}px`;
+        node.style.top = `${sy}px`;
+        node.style.setProperty('--sv-accent', AssetRegistry.getSurvivorAccentColor(sv.id));
+        if (sv.id === activeSurvivorId) node.classList.add('is-active');
+        if (sv.id === inspectedSurvivorId) node.classList.add('is-inspected');
+        if (sv.rotten_active) node.classList.add('is-rotten');
+
+        const img = el('img', 'standee-img');
+        img.alt = sv.name || sv.id;
+        applyImageAsset(img, AssetRegistry.getSurvivorAsset(sv));
+        const nameTag = el('span', 'standee-label', sv.name || sv.id);
+        node.append(img, nameTag);
+        if (sv.wounds > 0) {
+          node.appendChild(el('span', 'standee-wound-pip', `♥${sv.max_wounds - sv.wounds}`));
+        }
+        node.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          this.onSurvivorClick?.(sv.id);
+        });
+        this.actorsLayer.appendChild(node);
+      });
+
+      // Zombies grouped by type using 5-to-1 Big Token rule
+      const byType = new Map();
+      for (const z of group.zombies) {
+        if (!byType.has(z.type)) byType.set(z.type, []);
+        byType.get(z.type).push(z);
+      }
+
+      const renderEntries = [];
+      for (const [zType, zList] of byType.entries()) {
+        const { bigCount, smallCount } = computeFiveToOneGroups(zList.length);
+        for (let b = 0; b < bigCount; b += 1) {
+          renderEntries.push({ type: zType, isBig: true, count: BIG_TOKEN_GROUP_SIZE, hasBoss: false });
+        }
+        for (let sIdx = 0; sIdx < smallCount; sIdx += 1) {
+          const zObj = zList[bigCount * BIG_TOKEN_GROUP_SIZE + sIdx];
+          renderEntries.push({
+            type: zType,
+            isBig: false,
+            count: 1,
+            hasBoss: Boolean(zObj?.tag === 'quest_10_boss_abomination'),
+          });
+        }
+      }
+
+      renderEntries.forEach((entry, idx) => {
+        const zx = c.x + 18 + (idx % 3) * 20;
+        const zy = c.y + 12 + Math.floor(idx / 3) * 18;
+        const node = el(
+          'div',
+          `zombie-standee zombie-${entry.type}${entry.isBig ? ' is-big-group' : ''}${entry.hasBoss ? ' is-boss' : ''}`
+        );
+        node.style.left = `${zx}px`;
+        node.style.top = `${zy}px`;
+        const img = el('img', 'standee-img');
+        img.alt = entry.type;
+        applyImageAsset(img, AssetRegistry.getZombieAsset(entry.type));
+        node.appendChild(img);
+        if (entry.isBig) {
+          node.appendChild(el('span', 'zombie-group-badge', `×${entry.count}`));
+        } else if (entry.hasBoss) {
+          node.appendChild(el('span', 'zombie-group-badge is-boss-badge', 'BOSS'));
+        }
+        this.actorsLayer.appendChild(node);
+      });
+    }
+  }
+}

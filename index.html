@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#141210" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>Zombicide: Black Plague · Fantasy V4</title>
+    <link rel="manifest" href="./manifest.json" />
+    <link rel="icon" href="./Sprite/Spwarm/red_spawn.png" type="image/png" />
+    <link rel="stylesheet" href="./src/ui/styles.css" />
+  </head>
+  <body>
+    <!-- Portrait Orientation Blocker (Landscape Lock) -->
+    <div id="portrait-lock-overlay" role="alert" aria-live="assertive">
+      <div class="portrait-lock-card">
+        <div class="portrait-lock-icon" aria-hidden="true">📱↻</div>
+        <h2>請將裝置橫置</h2>
+        <p>Please Rotate to Landscape</p>
+        <span class="portrait-lock-sub">Zombicide: Black Plague 戰術介面僅支援橫向模式</span>
+      </div>
+    </div>
+
+    <!-- Global Non-Blocking Error / PENDING_INPUT Toast Banner -->
+    <div id="global-banner" class="global-banner" role="alert" aria-live="polite" hidden>
+      <span id="global-banner-text"></span>
+      <button type="button" id="btn-banner-dismiss" class="banner-dismiss-btn" aria-label="Dismiss">✕</button>
+    </div>
+
+    <!-- SCREEN 1: TITLE / START SCREEN -->
+    <main id="screen-title" class="app-screen is-active">
+      <div class="title-backdrop-grid" aria-hidden="true"></div>
+      <div class="title-backdrop-glow" aria-hidden="true"></div>
+      <section class="title-card">
+        <div class="title-kicker">ZOMBICIDE: BLACK PLAGUE · FANTASY V4</div>
+        <h1 class="title-logo">BLACK PLAGUE</h1>
+        <p class="title-subtitle">2.5D 中世紀奇幻戰術桌遊引擎 · Headless Fantasy Core + Dumb UI</p>
+        <div class="title-actions">
+          <button type="button" id="btn-new-game" class="btn-primary-lg">
+            <span class="btn-main-label">▶ 開始新任務 / New Quest</span>
+            <span class="btn-sub-label">11 Official Black Plague Quests · 2–6 Survivors</span>
+          </button>
+          <button
+            type="button"
+            id="btn-load-game"
+            class="btn-secondary-lg"
+            disabled
+            title="尚無存檔 / No Save Found"
+          >
+            <span class="btn-main-label">💾 讀取進度 / Load Game</span>
+            <span id="btn-load-game-hint" class="btn-disabled-hint">尚無存檔 / No Save Found</span>
+          </button>
+        </div>
+        <div id="title-boot-status" class="title-boot-status">載入 Black Plague 資料中 / Loading datasets...</div>
+      </section>
+    </main>
+
+    <!-- SCREEN 2: 3-STEP QUEST SETUP WIZARD -->
+    <section id="screen-wizard" class="app-screen" hidden>
+      <header class="wizard-topbar">
+        <div class="wizard-brand">
+          <span class="wizard-logo-mini">BLACK PLAGUE</span>
+          <span class="wizard-title-sub">任務設定精靈 / Quest Setup</span>
+        </div>
+        <ol class="wizard-stepper" id="wizard-stepper">
+          <li data-step="1" class="is-current"><span class="step-num">1</span> 選擇任務</li>
+          <li data-step="2"><span class="step-num">2</span> 倖存者人數</li>
+          <li data-step="3"><span class="step-num">3</span> 選擇隊員</li>
+        </ol>
+        <button type="button" id="btn-wizard-cancel" class="btn-ghost-sm">返回主畫面 / Title</button>
+      </header>
+
+      <div id="wizard-body" class="wizard-body"></div>
+
+      <footer class="wizard-footer">
+        <button type="button" id="btn-wizard-back" class="btn-secondary-sm">◀ 上一步 / Back</button>
+        <div id="wizard-footer-hint" class="wizard-footer-hint"></div>
+        <div class="wizard-footer-right">
+          <button type="button" id="btn-wizard-random" class="btn-secondary-sm" hidden>🎲 隨機 / Random</button>
+          <button type="button" id="btn-wizard-next" class="btn-primary-sm">下一步 / Next ▶</button>
+          <button type="button" id="btn-wizard-start" class="btn-primary-sm" hidden>▶ 開始任務 / Start Quest</button>
+        </div>
+      </footer>
+    </section>
+
+    <!-- SCREEN 3: ACTIVE MATCH (LEFT 75-80% 2.5D MAP + RIGHT 20-25% SCROLLABLE SIDEBAR) -->
+    <section id="screen-match" class="app-screen match-layout" hidden>
+      <div id="left-stage" class="left-stage">
+        <!-- 2.5D Perspective Board Stage -->
+        <div id="board-viewport" class="board-viewport">
+          <div id="board-world" class="board-world">
+            <div id="tiles-layer" class="tiles-layer"></div>
+            <div id="board-overlay" class="board-overlay"></div>
+          </div>
+        </div>
+
+        <!-- Top-Left Compact Camera Toolbar -->
+        <div class="camera-toolbar" role="toolbar" aria-label="Camera Controls">
+          <button type="button" id="btn-cam-reset" class="cam-btn" title="Reset Camera">Reset</button>
+          <button type="button" id="btn-cam-zoom-out" class="cam-btn" title="Zoom Out">−</button>
+          <button type="button" id="btn-cam-zoom-in" class="cam-btn" title="Zoom In">+</button>
+          <button type="button" id="btn-cam-rot-l" class="cam-btn" title="Rotate Left 90°">Rotate L</button>
+          <button type="button" id="btn-cam-rot-r" class="cam-btn" title="Rotate Right 90°">Rotate R</button>
+          <button type="button" id="btn-cam-tilt" class="cam-btn is-active" title="Toggle 2.5D Oblique Tilt">2.5D Tilt</button>
+          <span id="cam-zoom-readout" class="cam-readout">100%</span>
+        </div>
+
+        <!-- Top-Right HUD Buttons -->
+        <div class="hud-top-right">
+          <button type="button" id="btn-toggle-log" class="hud-btn" aria-expanded="false">📜 記錄</button>
+          <button type="button" id="btn-toggle-system" class="hud-btn" aria-expanded="false">⚙ 系統</button>
+        </div>
+
+        <!-- Fast-Flash Floating Spawn Card Slot (Upper-Left, Non-Blocking) -->
+        <div id="spawn-flash-slot" class="spawn-flash-slot" hidden></div>
+
+        <!-- Steel-Blue Half-Fan Radial Action Menu (Beside Active Survivor) -->
+        <div id="radial-menu" class="radial-menu" hidden></div>
+
+        <!-- Compact "More" Submenu (Noise / Objective / Reload / Enchant / Food / Do Nothing) -->
+        <div id="more-submenu" class="popover-card more-submenu" hidden></div>
+
+        <!-- Floating Contextual Combat Bar (Bottom-Left of #left-stage) -->
+        <div id="combat-bar" class="combat-bar" hidden></div>
+
+        <!-- Multi-Room Building Spawn Room-Ordering Bar -->
+        <div id="building-order-bar" class="building-order-bar" hidden></div>
+
+        <!-- Center 2-Bounce Dice Stage Overlay -->
+        <div id="dice-stage" class="dice-stage" hidden></div>
+
+        <!-- Collapsible EventBus Action Log Drawer -->
+        <aside id="action-log-drawer" class="floating-drawer" hidden>
+          <div class="drawer-header">
+            <span>📜 行動記錄 / EventBus Log</span>
+            <button type="button" id="btn-close-log" class="drawer-close-btn" aria-label="Close Log">✕</button>
+          </div>
+          <ol id="action-log-list" class="action-log-list"></ol>
+        </aside>
+
+        <!-- System Menu Shell -->
+        <div id="system-menu-backdrop" class="system-menu-backdrop" hidden>
+          <div class="system-menu-modal" role="dialog" aria-modal="true" aria-labelledby="sys-menu-title">
+            <div class="drawer-header">
+              <span id="sys-menu-title">⚙ 系統選單 / System Menu</span>
+              <button type="button" id="btn-close-system" class="drawer-close-btn" aria-label="Close System Menu">✕</button>
+            </div>
+            <div class="system-menu-actions">
+              <button type="button" id="btn-sys-save-now" class="sys-action-btn">💾 立即存檔 / Save Now</button>
+              <button type="button" id="btn-sys-export-save" class="sys-action-btn">📤 匯出存檔 (.json)</button>
+              <button type="button" id="btn-sys-import-save" class="sys-action-btn">📥 匯入存檔 (.json)</button>
+              <input type="file" id="input-import-save" accept=".json,application/json" hidden />
+              <button type="button" id="btn-sys-speed" class="sys-action-btn">⏩ 動畫速度 / Speed: 1x</button>
+              <button type="button" id="btn-sys-restart" class="sys-action-btn">🔄 重新開始本任務 / Restart Quest</button>
+              <button type="button" id="btn-sys-title" class="sys-action-btn is-danger">🏠 返回主畫面 / Return to Title</button>
+            </div>
+            <div class="rules-quickref">
+              <h4>Black Plague 快速規則參考 / Quick Reference</h4>
+              <ul>
+                <li><strong>回合順序</strong>：玩家階段（自由順序啟動）→ 喪屍行動 → 奔跑者二次行動 → 喪屍生成 → 結束階段（免費裝彈與清噪音）。</li>
+                <li><strong>目標優先序（PATCH-F03）</strong>：遠程／魔法先打 行屍 → 胖屍/憎惡 → 奔跑者 → 死靈法師；未命中才觸發友軍誤傷。</li>
+                <li><strong>護甲與盾牌（PATCH-F02）</strong>：穿戴護甲可擲護甲骰抵消傷害（憎惡穿透護甲）；盾牌提供 4+ 護甲或重擲 1 次護甲骰。</li>
+                <li><strong>龍火（Dragon Fire）</strong>：投放龍膽油後以火炬點燃（0 噪音），消滅同格所有單位（含憎惡與倖存者）。</li>
+                <li><strong>死靈法師（Necromancer）</strong>：進場新增 1 枚生成點；若地圖累積達 6 枚生成點且死靈法師成功逃脫即判敗。</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right 20-25% Unified Vertical Scrollable Sidebar -->
+      <aside id="mission-sidebar" class="mission-sidebar">
+        <div id="sidebar-scroll-body" class="sidebar-scroll-body"></div>
+        <div id="sidebar-pinned-footer" class="sidebar-pinned-footer"></div>
+      </aside>
+    </section>
+
+    <!-- Shared Interactive Modal Layer (Start Equip Alloc, Reorganize/Trade, PENDING_INPUT Decisions) -->
+    <div id="modal-backdrop" class="modal-backdrop" hidden>
+      <div id="modal-container" class="modal-container"></div>
+    </div>
+
+    <!-- Mid-Game Survivor Death Grayscale Cut-In Overlay -->
+    <div id="death-cutin" class="death-cutin-overlay" role="status" aria-live="assertive" hidden></div>
+
+    <!-- Full-Screen Opaque Character ID & 4-Tier Skill Tree Subpage -->
+    <div id="char-id-overlay" class="char-id-overlay" role="dialog" aria-modal="true" hidden></div>
+
+    <!-- End-of-Game Overlay (QUEST COMPLETE / DEFEAT) -->
+    <div id="game-over-overlay" class="game-over-overlay" role="dialog" aria-modal="true" hidden></div>
+
+    <script type="module" src="./src/ui/app.js"></script>
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch((err) => {
+            console.warn('Service Worker registration failed:', err);
+          });
+        });
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,386 @@
+{
+  "meta": {
+    "schema_version": "2.0",
+    "edition": "zombicide_black_plague_1e",
+    "source": "Verified against Zombicide: Black Plague Core Box ID Cards & Official Rulebook p. 6-7, 17, 32, 51-54 (F-ADJ-17)",
+    "total_official_survivors": 6,
+    "custom_slots_reserved": 4
+  },
+  "defaults": {
+    "max_wounds": 3,
+    "max_slots": 8,
+    "hand_slots": 2,
+    "body_slots": 1,
+    "backpack_slots": 5
+  },
+  "survivors": [
+    {
+      "id": "ann",
+      "name": "Ann",
+      "race": "Human",
+      "role": "Warrior Monk",
+      "is_custom": false,
+      "custom_slot_id": null,
+      "portrait_asset": null,
+      "sprite_asset": null,
+      "body_special_equipment": "dagger",
+      "starting_equipment_override": [],
+      "skills": {
+        "blue": [
+          "bloodlust_melee"
+        ],
+        "yellow": [
+          "plus_1_action"
+        ],
+        "orange": [
+          "plus_1_free_magic_action",
+          "plus_1_free_melee_action"
+        ],
+        "red": [
+          "plus_1_free_combat_action",
+          "plus_1_to_dice_roll_combat",
+          "roll_6_plus_1_die_combat"
+        ]
+      },
+      "skill_labels": {
+        "blue": [
+          "Bloodlust: Melee"
+        ],
+        "yellow": [
+          "+1 Action"
+        ],
+        "orange": [
+          "+1 free Magic Action",
+          "+1 free Melee Action"
+        ],
+        "red": [
+          "+1 free Combat Action",
+          "+1 to dice roll: Combat",
+          "Roll 6: +1 die: Combat"
+        ]
+      },
+      "bio_notes": "Core Black Plague Survivor (Body slot accepts Dagger as Hand)."
+    },
+    {
+      "id": "baldric",
+      "name": "Baldric",
+      "race": "Human",
+      "role": "Wizard",
+      "is_custom": false,
+      "custom_slot_id": null,
+      "portrait_asset": null,
+      "sprite_asset": null,
+      "body_special_equipment": "sword",
+      "starting_equipment_override": [],
+      "skills": {
+        "blue": [
+          "spellcaster"
+        ],
+        "yellow": [
+          "plus_1_action"
+        ],
+        "orange": [
+          "plus_1_free_magic_action",
+          "spellbook"
+        ],
+        "red": [
+          "plus_1_die_magic",
+          "plus_1_free_combat_action",
+          "plus_1_to_dice_roll_melee"
+        ]
+      },
+      "skill_labels": {
+        "blue": [
+          "Spellcaster"
+        ],
+        "yellow": [
+          "+1 Action"
+        ],
+        "orange": [
+          "+1 free Magic Action",
+          "Spellbook"
+        ],
+        "red": [
+          "+1 die: Magic",
+          "+1 free Combat Action",
+          "+1 to dice roll: Melee"
+        ]
+      },
+      "bio_notes": "Core Black Plague Survivor (Body slot accepts Sword as Hand)."
+    },
+    {
+      "id": "clovis",
+      "name": "Clovis",
+      "race": "Human",
+      "role": "Paladin",
+      "is_custom": false,
+      "custom_slot_id": null,
+      "portrait_asset": null,
+      "sprite_asset": null,
+      "body_special_equipment": "shield",
+      "starting_equipment_override": [],
+      "skills": {
+        "blue": [
+          "plus_1_die_melee"
+        ],
+        "yellow": [
+          "plus_1_action"
+        ],
+        "orange": [
+          "plus_1_free_melee_action",
+          "swordmaster"
+        ],
+        "red": [
+          "plus_1_free_combat_action",
+          "plus_1_to_dice_roll_combat",
+          "hit_and_run"
+        ]
+      },
+      "skill_labels": {
+        "blue": [
+          "+1 die: Melee"
+        ],
+        "yellow": [
+          "+1 Action"
+        ],
+        "orange": [
+          "+1 free Melee Action",
+          "Swordmaster"
+        ],
+        "red": [
+          "+1 free Combat Action",
+          "+1 to dice roll: Combat",
+          "Hit & run"
+        ]
+      },
+      "bio_notes": "Core Black Plague Survivor (Body slot accepts Shield as Hand)."
+    },
+    {
+      "id": "nelly",
+      "name": "Nelly",
+      "race": "Human",
+      "role": "Barmaid",
+      "is_custom": false,
+      "custom_slot_id": null,
+      "portrait_asset": null,
+      "sprite_asset": null,
+      "body_special_equipment": "dagger",
+      "starting_equipment_override": [],
+      "skills": {
+        "blue": [
+          "plus_1_free_move_action"
+        ],
+        "yellow": [
+          "plus_1_action"
+        ],
+        "orange": [
+          "bloodlust_melee",
+          "slippery"
+        ],
+        "red": [
+          "plus_1_free_combat_action",
+          "plus_1_to_dice_roll_combat",
+          "hit_and_run"
+        ]
+      },
+      "skill_labels": {
+        "blue": [
+          "+1 free Move Action"
+        ],
+        "yellow": [
+          "+1 Action"
+        ],
+        "orange": [
+          "Bloodlust: Melee",
+          "Slippery"
+        ],
+        "red": [
+          "+1 free Combat Action",
+          "+1 to dice roll: Combat",
+          "Hit & run"
+        ]
+      },
+      "bio_notes": "Core Black Plague Survivor (Body slot accepts Dagger as Hand)."
+    },
+    {
+      "id": "samson",
+      "name": "Samson",
+      "race": "Dwarf",
+      "role": "Blacksmith",
+      "is_custom": false,
+      "custom_slot_id": null,
+      "portrait_asset": null,
+      "sprite_asset": null,
+      "body_special_equipment": "shield",
+      "starting_equipment_override": [],
+      "skills": {
+        "blue": [
+          "iron_hide"
+        ],
+        "yellow": [
+          "plus_1_action"
+        ],
+        "orange": [
+          "plus_1_die_combat",
+          "plus_1_to_dice_roll_melee"
+        ],
+        "red": [
+          "plus_1_damage_melee",
+          "plus_1_free_combat_action",
+          "barbarian"
+        ]
+      },
+      "skill_labels": {
+        "blue": [
+          "Iron hide"
+        ],
+        "yellow": [
+          "+1 Action"
+        ],
+        "orange": [
+          "+1 die: Combat",
+          "+1 to dice roll: Melee"
+        ],
+        "red": [
+          "+1 Damage: Melee",
+          "+1 free Combat Action",
+          "Barbarian"
+        ]
+      },
+      "bio_notes": "Core Black Plague Survivor (Body slot accepts Shield as Hand)."
+    },
+    {
+      "id": "silas",
+      "name": "Silas",
+      "race": "Elf",
+      "role": "Archer",
+      "is_custom": false,
+      "custom_slot_id": null,
+      "portrait_asset": null,
+      "sprite_asset": null,
+      "body_special_equipment": "sword",
+      "starting_equipment_override": [],
+      "skills": {
+        "blue": [
+          "plus_1_to_dice_roll_ranged"
+        ],
+        "yellow": [
+          "plus_1_action"
+        ],
+        "orange": [
+          "plus_1_free_ranged_action",
+          "point_blank"
+        ],
+        "red": [
+          "plus_1_die_ranged",
+          "plus_1_free_combat_action",
+          "iron_rain"
+        ]
+      },
+      "skill_labels": {
+        "blue": [
+          "+1 to dice roll: Ranged"
+        ],
+        "yellow": [
+          "+1 Action"
+        ],
+        "orange": [
+          "+1 free Ranged Action",
+          "Point-blank"
+        ],
+        "red": [
+          "+1 die: Ranged",
+          "+1 free Combat Action",
+          "Iron rain"
+        ]
+      },
+      "bio_notes": "Core Black Plague Survivor (Body slot accepts Sword as Hand)."
+    }
+  ],
+  "custom_slots": [
+    {
+      "id": "custom_fantasy_01",
+      "name": "",
+      "race": "",
+      "role": "",
+      "is_custom": true,
+      "custom_slot_id": "FANTASY_SLOT_01",
+      "portrait_asset": null,
+      "sprite_asset": null,
+      "body_special_equipment": null,
+      "starting_equipment_override": [],
+      "skills": {
+        "blue": [],
+        "yellow": [
+          "plus_1_action"
+        ],
+        "orange": [],
+        "red": []
+      },
+      "bio_notes": ""
+    },
+    {
+      "id": "custom_fantasy_02",
+      "name": "",
+      "race": "",
+      "role": "",
+      "is_custom": true,
+      "custom_slot_id": "FANTASY_SLOT_02",
+      "portrait_asset": null,
+      "sprite_asset": null,
+      "body_special_equipment": null,
+      "starting_equipment_override": [],
+      "skills": {
+        "blue": [],
+        "yellow": [
+          "plus_1_action"
+        ],
+        "orange": [],
+        "red": []
+      },
+      "bio_notes": ""
+    },
+    {
+      "id": "custom_fantasy_03",
+      "name": "",
+      "race": "",
+      "role": "",
+      "is_custom": true,
+      "custom_slot_id": "FANTASY_SLOT_03",
+      "portrait_asset": null,
+      "sprite_asset": null,
+      "body_special_equipment": null,
+      "starting_equipment_override": [],
+      "skills": {
+        "blue": [],
+        "yellow": [
+          "plus_1_action"
+        ],
+        "orange": [],
+        "red": []
+      },
+      "bio_notes": ""
+    },
+    {
+      "id": "custom_fantasy_04",
+      "name": "",
+      "race": "",
+      "role": "",
+      "is_custom": true,
+      "custom_slot_id": "FANTASY_SLOT_04",
+      "portrait_asset": null,
+      "sprite_asset": null,
+      "body_special_equipment": null,
+      "starting_equipment_override": [],
+      "skills": {
+        "blue": [],
+        "yellow": [
+          "plus_1_action"
+        ],
+        "orange": [],
+        "red": []
+      },
+      "bio_notes": ""
+    }
+  ]
+}

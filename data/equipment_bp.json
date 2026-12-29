@@ -1,0 +1,1366 @@
+{
+  "meta": {
+    "schema_version": "2.0",
+    "edition": "zombicide_black_plague_1e",
+    "source": "Verified 1:1 against all 33 physical/digital Black Plague card PNGs in Google Drive (equipment/ + aaahh.png) and Official Black Plague Rulebook p. 4, 12-17, 32-35",
+    "total_cards": 71,
+    "total_types": 33,
+    "breakdown": {
+      "standard_red_back": 63,
+      "starting_grey_back": 6,
+      "vault_blue_back": 2
+    },
+    "data_lock_status": "ALL_33_TYPES_VERBATIM_VERIFIED_FROM_CARD_IMAGES"
+  },
+  "deck_setup": {
+    "starting_equipment_grey_back": [
+      {
+        "id": "hammer",
+        "count": 1
+      },
+      {
+        "id": "mana_blast",
+        "count": 1
+      },
+      {
+        "id": "short_bow",
+        "count": 1
+      },
+      {
+        "id": "short_sword",
+        "count": 3
+      }
+    ],
+    "vault_artifacts_blue_back": [
+      {
+        "id": "inferno",
+        "count": 1
+      },
+      {
+        "id": "orcish_crossbow",
+        "count": 1
+      }
+    ],
+    "dragon_fire_combo": {
+      "place_item": "dragon_bile",
+      "ignite_item": "torch",
+      "range_min": 0,
+      "range_max": 1,
+      "noisy": false,
+      "ignores_armor": true,
+      "kills_all_actors_in_zone": true
+    }
+  },
+  "items": [
+    {
+      "id": "aaahh",
+      "name": "Aaahh!!",
+      "category": "event",
+      "categories": [
+        "EVENT"
+      ],
+      "slot_type": "NONE",
+      "card_back": "STANDARD",
+      "count": 4,
+      "standard_count": 4,
+      "starting_count": 0,
+      "vault_count": 0,
+      "in_search_deck": true,
+      "active_in_bag": false,
+      "danger_gems": [
+        "blue",
+        "yellow",
+        "orange",
+        "red"
+      ],
+      "keywords": [],
+      "dual": false,
+      "can_open_door": false,
+      "open_door_requires_roll": false,
+      "open_door_noisy": false,
+      "reload": false,
+      "once_per_turn": false,
+      "special_effect_hook": "INT_AAAHH_SPAWN",
+      "verbatim_text": "AAAHH"
+    },
+    {
+      "id": "apples",
+      "name": "Apples",
+      "category": "food",
+      "categories": [
+        "CONSUMABLE",
+        "FOOD"
+      ],
+      "slot_type": "BACKPACK",
+      "card_back": "STANDARD",
+      "count": 2,
+      "standard_count": 2,
+      "starting_count": 0,
+      "vault_count": 0,
+      "in_search_deck": true,
+      "active_in_bag": true,
+      "danger_gems": [
+        "blue",
+        "yellow",
+        "orange",
+        "red"
+      ],
+      "keywords": [],
+      "dual": false,
+      "can_open_door": false,
+      "open_door_requires_roll": false,
+      "open_door_noisy": false,
+      "reload": false,
+      "once_per_turn": false,
+      "special_effect_hook": "DISCARD_GAIN_1_XP",
+      "verbatim_text": "Discard this card: gain 1 experience point."
+    },
+    {
+      "id": "axe",
+      "name": "Axe",
+      "category": "weapon",
+      "categories": [
+        "MELEE"
+      ],
+      "slot_type": "HAND",
+      "card_back": "STANDARD",
+      "count": 2,
+      "standard_count": 2,
+      "starting_count": 0,
+      "vault_count": 0,
+      "in_search_deck": true,
+      "active_in_bag": false,
+      "danger_gems": [
+        "blue",
+        "yellow",
+        "orange",
+        "red"
+      ],
+      "keywords": [],
+      "dual": true,
+      "can_open_door": true,
+      "open_door_requires_roll": false,
+      "open_door_noisy": true,
+      "reload": false,
+      "once_per_turn": false,
+      "profiles": [
+        {
+          "mode": "melee",
+          "range_min": 0,
+          "range_max": 0,
+          "dice": 1,
+          "accuracy": 4,
+          "damage": 1,
+          "noisy": false,
+          "reload": false
+        }
+      ],
+      "special_effect_hook": null,
+      "verbatim_text": null
+    },
+    {
+      "id": "chainmail_armor",
+      "name": "Chainmail Armor",
+      "category": "armor",
+      "categories": [
+        "ARMOR"
+      ],
+      "slot_type": "BODY",
+      "card_back": "STANDARD",
+      "count": 2,
+      "standard_count": 2,
+      "starting_count": 0,
+      "vault_count": 0,
+      "in_search_deck": true,
+      "active_in_bag": false,
+      "danger_gems": [
+        "blue",
+        "yellow",
+        "orange",
+        "red"
+      ],
+      "keywords": [
+        "ARMOR"
+      ],
+      "dual": false,
+      "can_open_door": false,
+      "open_door_requires_roll": false,
+      "open_door_noisy": false,
+      "reload": false,
+      "armor_value": 4,
+      "once_per_turn": false,
+      "special_effect_hook": "ARMOR_SAVE_4_PLUS",
+      "verbatim_text": "ARMOR 4+"
+    },
+    {
+      "id": "crossbow",
+      "name": "Crossbow",
+      "category": "weapon",
+      "categories": [
+        "RANGED"
+      ],
+      "slot_type": "HAND",
+      "card_back": "STANDARD",
+      "count": 2,
+      "standard_count": 2,
+      "starting_count": 0,
+      "vault_count": 0,
+      "in_search_deck": true,
+      "active_in_bag": false,
+      "danger_gems": [
+        "blue",
+        "yellow",
+        "orange",
+        "red"
+      ],
+      "keywords": [
+        "BOLTS"
+      ],
+      "dual": false,
+      "can_open_door": false,
+      "open_door_requires_roll": false,
+      "open_door_noisy": false,
+      "reload": false,
+      "once_per_turn": false,
+      "profiles": [
+        {
+          "mode": "ranged",
+          "range_min": 1,
+          "range_max": 2,
+          "dice": 2,
+          "accuracy": 4,
+          "damage": 2,
+          "noisy": false,
+          "reload": false
+        }
+      ],
+      "special_effect_hook": null,
+      "verbatim_text": "BOLTS."
+    },
+    {
+      "id": "dagger",
+      "name": "Dagger",
+      "category": "weapon",
+      "categories": [
+        "MELEE"
+      ],
+      "slot_type": "HAND",
+      "card_back": "STANDARD",
+      "count": 4,
+      "standard_count": 4,
+      "starting_count": 0,
+      "vault_count": 0,
+      "in_search_deck": true,
+      "active_in_bag": false,
+      "danger_gems": [
+        "blue",
+        "yellow",
+        "orange",
+        "red"
+      ],
+      "keywords": [],
+      "dual": true,
+      "can_open_door": true,
+      "open_door_requires_roll": true,
+      "open_door_noisy": true,
+      "reload": false,
+      "once_per_turn": false,
+      "profiles": [
+        {
+          "mode": "melee",
+          "range_min": 0,
+          "range_max": 0,
+          "dice": 1,
+          "accuracy": 4,
+          "damage": 1,
+          "noisy": false,
+          "reload": false
+        }
+      ],
+      "special_effect_hook": "DAGGER_BONUS_DIE_WITH_OTHER_MELEE",
+      "verbatim_text": "Gain +1 die with another equipped Melee weapon."
+    },
+    {
+      "id": "death_strike",
+      "name": "Death Strike",
+      "category": "weapon",
+      "categories": [
+        "MAGIC",
+        "COMBAT_SPELL"
+      ],
+      "slot_type": "HAND",
+      "card_back": "STANDARD",
+      "count": 2,
+      "standard_count": 2,
+      "starting_count": 0,
+      "vault_count": 0,
+      "in_search_deck": true,
+      "active_in_bag": false,
+      "danger_gems": [
+        "blue",
+        "yellow",
+        "orange",
+        "red"
+      ],
+      "keywords": [
+        "COMBAT_SPELL"
+      ],
+      "dual": true,
+      "can_open_door": false,
+      "open_door_requires_roll": false,
+      "open_door_noisy": false,
+      "reload": false,
+      "once_per_turn": false,
+      "profiles": [
+        {
+          "mode": "magic",
+          "range_min": 0,
+          "range_max": 1,
+          "dice": 1,
+          "accuracy": 4,
+          "damage": 2,
+          "noisy": true,
+          "reload": false
+        }
+      ],
+      "special_effect_hook": null,
+      "verbatim_text": "COMBAT SPELL."
+    },
+    {
+      "id": "dragon_bile",
+      "name": "Dragon Bile",
+      "category": "consumable",
+      "categories": [
+        "CONSUMABLE"
+      ],
+      "slot_type": "HAND",
+      "card_back": "STANDARD",
+      "count": 4,
+      "standard_count": 4,
+      "starting_count": 0,
+      "vault_count": 0,
+      "in_search_deck": true,
+      "active_in_bag": false,
+      "danger_gems": [
+        "blue",
+        "yellow",
+        "orange",
+        "red"
+      ],
+      "keywords": [],
+      "dual": false,
+      "can_open_door": false,
+      "open_door_requires_roll": false,
+      "open_door_noisy": false,
+      "reload": false,
+      "once_per_turn": false,
+      "special_effect_hook": "PLACE_DRAGON_BILE_RANGE_0_1",
+      "verbatim_text": "Spend an Action and discard Dragon Bile from Hand: Put a Dragon Bile token at Range 0-1."
+    },
+    {
+      "id": "fireball",
+      "name": "Fireball",
+      "category": "weapon",
+      "categories": [
+        "MAGIC",
+        "COMBAT_SPELL"
+      ],
+      "slot_type": "HAND",
+      "card_back": "STANDARD",
+      "count": 2,
+      "standard_count": 2,
+      "starting_count": 0,
+      "vault_count": 0,
+      "in_search_deck": true,
+      "active_in_bag": false,
+      "danger_gems": [
+        "blue",
+        "yellow",
+        "orange",
+        "red"
+      ],
+      "keywords": [
+        "COMBAT_SPELL"
+      ],
+      "dual": true,
+      "can_open_door": false,
+      "open_door_requires_roll": false,
+      "open_door_noisy": false,
+      "reload": false,
+      "once_per_turn": false,
+      "profiles": [
+        {
+          "mode": "magic",
+          "range_min": 0,
+          "range_max": 1,
+          "dice": 3,
+          "accuracy": 4,
+          "damage": 1,
+          "noisy": true,
+          "reload": false
+        }
+      ],
+      "special_effect_hook": null,
+      "verbatim_text": "COMBAT SPELL."
+    },
+    {
+      "id": "great_sword",
+      "name": "Great Sword",
+      "category": "weapon",
+      "categories": [
+        "MELEE"
+      ],
+      "slot_type": "HAND",
+      "card_back": "STANDARD",
+      "count": 2,
+      "standard_count": 2,
+      "starting_count": 0,
+      "vault_count": 0,
+      "in_search_deck": true,
+      "active_in_bag": false,
+      "danger_gems": [
+        "blue",
+        "yellow",
+        "orange",
+        "red"
+      ],
+      "keywords": [],
+      "dual": false,
+      "can_open_door": true,
+      "open_door_requires_roll": true,
+      "open_door_noisy": true,
+      "reload": false,
+      "once_per_turn": false,
+      "profiles": [
+        {
+          "mode": "melee",
+          "range_min": 0,
+          "range_max": 0,
+          "dice": 5,
+          "accuracy": 5,
+          "damage": 1,
+          "noisy": false,
+          "reload": false
+        }
+      ],
+      "special_effect_hook": null,
+      "verbatim_text": null
+    },
+    {
+      "id": "hammer",
+      "name": "Hammer",
+      "category": "weapon",
+      "categories": [
+        "MELEE"
+      ],
+      "slot_type": "HAND",
+      "card_back": "MIXED_STANDARD_AND_STARTING_GREY",
+      "count": 2,
+      "standard_count": 1,
+      "starting_count": 1,
+      "vault_count": 0,
+      "in_search_deck": true,
+      "active_in_bag": false,
+      "danger_gems": [
+        "blue",
+        "yellow",
+        "orange",
+        "red"
+      ],
+      "keywords": [
+        "STARTING_EQUIPMENT"
+      ],
+      "dual": true,
+      "can_open_door": true,
+      "open_door_requires_roll": true,
+      "open_door_noisy": true,
+      "reload": false,
+      "once_per_turn": false,
+      "profiles": [
+        {
+          "mode": "melee",
+          "range_min": 0,
+          "range_max": 0,
+          "dice": 1,
+          "accuracy": 4,
+          "damage": 2,
+          "noisy": false,
+          "reload": false
+        }
+      ],
+      "special_effect_hook": null,
+      "verbatim_text": "Starting Equipment (1 grey-back starting copy + 1 red-back standard copy)"
+    },
+    {
+      "id": "hand_crossbow",
+      "name": "Hand Crossbow",
+      "category": "weapon",
+      "categories": [
+        "RANGED"
+      ],
+      "slot_type": "HAND",
+      "card_back": "STANDARD",
+      "count": 2,
+      "standard_count": 2,
+      "starting_count": 0,
+      "vault_count": 0,
+      "in_search_deck": true,
+      "active_in_bag": false,
+      "danger_gems": [
+        "blue",
+        "yellow",
+        "orange",
+        "red"
+      ],
+      "keywords": [
+        "BOLTS"
+      ],
+      "dual": true,
+      "can_open_door": false,
+      "open_door_requires_roll": false,
+      "open_door_noisy": false,
+      "reload": true,
+      "once_per_turn": false,
+      "profiles": [
+        {
+          "mode": "ranged",
+          "range_min": 0,
+          "range_max": 1,
+          "dice": 2,
+          "accuracy": 3,
+          "damage": 1,
+          "noisy": false,
+          "reload": true
+        }
+      ],
+      "special_effect_hook": "RELOAD_1_AP_FREE_END_PHASE",
+      "verbatim_text": "BOLTS. 1 Action to reload. Free in End Phase."
+    },
+    {
+      "id": "healing",
+      "name": "Healing",
+      "category": "enchantment",
+      "categories": [
+        "ENCHANTMENT"
+      ],
+      "slot_type": "HAND",
+      "card_back": "STANDARD",
+      "count": 1,
+      "standard_count": 1,
+      "starting_count": 0,
+      "vault_count": 0,
+      "in_search_deck": true,
+      "active_in_bag": false,
+      "danger_gems": [
+        "blue",
+        "yellow",
+        "orange",
+        "red"
+      ],
+      "keywords": [
+        "ENCHANTMENT"
+      ],
+      "dual": false,
+      "can_open_door": false,
+      "open_door_requires_roll": false,
+      "open_door_noisy": false,
+      "attack_noisy": true,
+      "reload": false,
+      "once_per_turn": true,
+      "special_effect_hook": "ENCHANTMENT_HEALING_RECOVER_1_WOUND",
+      "verbatim_text": "ENCHANTMENT. Once per Turn. The targeted Survivor recovers 1 Wound (up to his starting total). Healing can't be used to resurrect a Survivor."
+    },
+    {
+      "id": "inferno",
+      "name": "Inferno",
+      "category": "weapon",
+      "categories": [
+        "MAGIC",
+        "COMBAT_SPELL",
+        "VAULT"
+      ],
+      "slot_type": "HAND",
+      "card_back": "VAULT_BLUE",
+      "count": 1,
+      "standard_count": 0,
+      "starting_count": 0,
+      "vault_count": 1,
+      "in_search_deck": false,
+      "active_in_bag": false,
+      "danger_gems": [
+        "blue",
+        "yellow",
+        "orange",
+        "red"
+      ],
+      "keywords": [
+        "COMBAT_SPELL",
+        "VAULT"
+      ],
+      "dual": true,
+      "can_open_door": false,
+      "open_door_requires_roll": false,
+      "open_door_noisy": false,
+      "reload": false,
+      "once_per_turn": false,
+      "profiles": [
+        {
+          "mode": "magic",
+          "range_min": 0,
+          "range_max": 1,
+          "dice": 4,
+          "accuracy": 4,
+          "damage": 2,
+          "noisy": true,
+          "reload": false
+        }
+      ],
+      "special_effect_hook": null,
+      "verbatim_text": "COMBAT SPELL. Vault."
+    },
+    {
+      "id": "invisibility",
+      "name": "Invisibility",
+      "category": "enchantment",
+      "categories": [
+        "ENCHANTMENT"
+      ],
+      "slot_type": "HAND",
+      "card_back": "STANDARD",
+      "count": 1,
+      "standard_count": 1,
+      "starting_count": 0,
+      "vault_count": 0,
+      "in_search_deck": true,
+      "active_in_bag": false,
+      "danger_gems": [
+        "blue",
+        "yellow",
+        "orange",
+        "red"
+      ],
+      "keywords": [
+        "ENCHANTMENT"
+      ],
+      "dual": false,
+      "can_open_door": false,
+      "open_door_requires_roll": false,
+      "open_door_noisy": false,
+      "attack_noisy": true,
+      "reload": false,
+      "once_per_turn": true,
+      "special_effect_hook": "ENCHANTMENT_INVISIBILITY_GRANT_ROTTEN_UNTIL_ROUND_END",
+      "verbatim_text": "ENCHANTMENT. Once per Turn. The targeted Survivor benefits of the Rotten Skill's effects until the end of Game Round. If he Attacks or makes Noise, the Enchantment is cancelled."
+    },
+    {
+      "id": "leather_armor",
+      "name": "Leather Armor",
+      "category": "armor",
+      "categories": [
+        "ARMOR"
+      ],
+      "slot_type": "BODY",
+      "card_back": "STANDARD",
+      "count": 2,
+      "standard_count": 2,
+      "starting_count": 0,
+      "vault_count": 0,
+      "in_search_deck": true,
+      "active_in_bag": false,
+      "danger_gems": [
+        "blue",
+        "yellow",
+        "orange",
+        "red"
+      ],
+      "keywords": [
+        "ARMOR"
+      ],
+      "dual": false,
+      "can_open_door": false,
+      "open_door_requires_roll": false,
+      "open_door_noisy": false,
+      "reload": false,
+      "armor_value": 5,
+      "once_per_turn": false,
+      "special_effect_hook": "ARMOR_SAVE_5_PLUS",
+      "verbatim_text": "ARMOR 5+"
+    },
+    {
+      "id": "lightning_bolt",
+      "name": "Lightning Bolt",
+      "category": "weapon",
+      "categories": [
+        "MAGIC",
+        "COMBAT_SPELL"
+      ],
+      "slot_type": "HAND",
+      "card_back": "STANDARD",
+      "count": 2,
+      "standard_count": 2,
+      "starting_count": 0,
+      "vault_count": 0,
+      "in_search_deck": true,
+      "active_in_bag": false,
+      "danger_gems": [
+        "blue",
+        "yellow",
+        "orange",
+        "red"
+      ],
+      "keywords": [
+        "COMBAT_SPELL"
+      ],
+      "dual": true,
+      "can_open_door": false,
+      "open_door_requires_roll": false,
+      "open_door_noisy": false,
+      "reload": false,
+      "once_per_turn": false,
+      "profiles": [
+        {
+          "mode": "magic",
+          "range_min": 0,
+          "range_max": 3,
+          "dice": 1,
+          "accuracy": 4,
+          "damage": 1,
+          "noisy": true,
+          "reload": false
+        }
+      ],
+      "special_effect_hook": null,
+      "verbatim_text": "COMBAT SPELL."
+    },
+    {
+      "id": "longbow",
+      "name": "Longbow",
+      "category": "weapon",
+      "categories": [
+        "RANGED"
+      ],
+      "slot_type": "HAND",
+      "card_back": "STANDARD",
+      "count": 2,
+      "standard_count": 2,
+      "starting_count": 0,
+      "vault_count": 0,
+      "in_search_deck": true,
+      "active_in_bag": false,
+      "danger_gems": [
+        "blue",
+        "yellow",
+        "orange",
+        "red"
+      ],
+      "keywords": [
+        "ARROWS"
+      ],
+      "dual": false,
+      "can_open_door": false,
+      "open_door_requires_roll": false,
+      "open_door_noisy": false,
+      "reload": false,
+      "once_per_turn": false,
+      "profiles": [
+        {
+          "mode": "ranged",
+          "range_min": 1,
+          "range_max": 3,
+          "dice": 1,
+          "accuracy": 3,
+          "damage": 1,
+          "noisy": false,
+          "reload": false
+        }
+      ],
+      "special_effect_hook": null,
+      "verbatim_text": "ARROWS."
+    },
+    {
+      "id": "mana_blast",
+      "name": "Mana Blast",
+      "category": "weapon",
+      "categories": [
+        "MAGIC",
+        "COMBAT_SPELL"
+      ],
+      "slot_type": "HAND",
+      "card_back": "MIXED_STANDARD_AND_STARTING_GREY",
+      "count": 2,
+      "standard_count": 1,
+      "starting_count": 1,
+      "vault_count": 0,
+      "in_search_deck": true,
+      "active_in_bag": false,
+      "danger_gems": [
+        "blue",
+        "yellow",
+        "orange",
+        "red"
+      ],
+      "keywords": [
+        "COMBAT_SPELL",
+        "STARTING_EQUIPMENT"
+      ],
+      "dual": true,
+      "can_open_door": false,
+      "open_door_requires_roll": false,
+      "open_door_noisy": false,
+      "reload": false,
+      "once_per_turn": false,
+      "profiles": [
+        {
+          "mode": "magic",
+          "range_min": 0,
+          "range_max": 1,
+          "dice": 1,
+          "accuracy": 4,
+          "damage": 1,
+          "noisy": true,
+          "reload": false
+        }
+      ],
+      "special_effect_hook": null,
+      "verbatim_text": "COMBAT SPELL. (1 grey-back starting copy + 1 red-back standard copy)"
+    },
+    {
+      "id": "orcish_crossbow",
+      "name": "Orcish Crossbow",
+      "category": "weapon",
+      "categories": [
+        "MELEE",
+        "RANGED",
+        "VAULT"
+      ],
+      "slot_type": "HAND",
+      "card_back": "VAULT_BLUE",
+      "count": 1,
+      "standard_count": 0,
+      "starting_count": 0,
+      "vault_count": 1,
+      "in_search_deck": false,
+      "active_in_bag": false,
+      "danger_gems": [
+        "blue",
+        "yellow",
+        "orange",
+        "red"
+      ],
+      "keywords": [
+        "BOLTS",
+        "VAULT"
+      ],
+      "dual": false,
+      "can_open_door": false,
+      "open_door_requires_roll": false,
+      "open_door_noisy": false,
+      "reload": true,
+      "once_per_turn": false,
+      "profiles": [
+        {
+          "mode": "melee",
+          "range_min": 0,
+          "range_max": 0,
+          "dice": 2,
+          "accuracy": 3,
+          "damage": 2,
+          "noisy": false,
+          "reload": false
+        },
+        {
+          "mode": "ranged",
+          "range_min": 1,
+          "range_max": 2,
+          "dice": 2,
+          "accuracy": 3,
+          "damage": 2,
+          "noisy": false,
+          "reload": true
+        }
+      ],
+      "special_effect_hook": "RELOAD_RANGED_ONLY_1_AP_FREE_END_PHASE",
+      "verbatim_text": "BOLTS. Vault. Ranged: 1 Action to reload. Free in End Phase."
+    },
+    {
+      "id": "plate_armor",
+      "name": "Plate Armor",
+      "category": "armor",
+      "categories": [
+        "ARMOR"
+      ],
+      "slot_type": "BODY",
+      "card_back": "STANDARD",
+      "count": 1,
+      "standard_count": 1,
+      "starting_count": 0,
+      "vault_count": 0,
+      "in_search_deck": true,
+      "active_in_bag": false,
+      "danger_gems": [
+        "blue",
+        "yellow",
+        "orange",
+        "red"
+      ],
+      "keywords": [
+        "ARMOR"
+      ],
+      "dual": false,
+      "can_open_door": false,
+      "open_door_requires_roll": false,
+      "open_door_noisy": false,
+      "reload": false,
+      "armor_value": 3,
+      "once_per_turn": false,
+      "special_effect_hook": "ARMOR_SAVE_3_PLUS",
+      "verbatim_text": "ARMOR 3+"
+    },
+    {
+      "id": "plenty_of_arrows",
+      "name": "Plenty Of Arrows",
+      "category": "support",
+      "categories": [
+        "SUPPORT"
+      ],
+      "slot_type": "BACKPACK",
+      "card_back": "STANDARD",
+      "count": 3,
+      "standard_count": 3,
+      "starting_count": 0,
+      "vault_count": 0,
+      "in_search_deck": true,
+      "active_in_bag": true,
+      "danger_gems": [
+        "blue",
+        "yellow",
+        "orange",
+        "red"
+      ],
+      "keywords": [
+        "ARROWS"
+      ],
+      "dual": false,
+      "can_open_door": false,
+      "open_door_requires_roll": false,
+      "open_door_noisy": false,
+      "reload": false,
+      "once_per_turn": false,
+      "special_effect_hook": "REROLL_RANGED_ARROWS_ONCE",
+      "verbatim_text": "You may re-roll all Ranged Attacks once with weapons with the Arrows keyword. The new result takes the place of the previous one."
+    },
+    {
+      "id": "plenty_of_bolts",
+      "name": "Plenty Of Bolts",
+      "category": "support",
+      "categories": [
+        "SUPPORT"
+      ],
+      "slot_type": "BACKPACK",
+      "card_back": "STANDARD",
+      "count": 3,
+      "standard_count": 3,
+      "starting_count": 0,
+      "vault_count": 0,
+      "in_search_deck": true,
+      "active_in_bag": true,
+      "danger_gems": [
+        "blue",
+        "yellow",
+        "orange",
+        "red"
+      ],
+      "keywords": [
+        "BOLTS"
+      ],
+      "dual": false,
+      "can_open_door": false,
+      "open_door_requires_roll": false,
+      "open_door_noisy": false,
+      "reload": false,
+      "once_per_turn": false,
+      "special_effect_hook": "REROLL_RANGED_BOLTS_ONCE",
+      "verbatim_text": "You may re-roll all Ranged Attacks once with weapons with the Bolts keyword. The new result takes the place of the previous one."
+    },
+    {
+      "id": "repeating_crossbow",
+      "name": "Repeating Crossbow",
+      "category": "weapon",
+      "categories": [
+        "RANGED"
+      ],
+      "slot_type": "HAND",
+      "card_back": "STANDARD",
+      "count": 2,
+      "standard_count": 2,
+      "starting_count": 0,
+      "vault_count": 0,
+      "in_search_deck": true,
+      "active_in_bag": false,
+      "danger_gems": [
+        "blue",
+        "yellow",
+        "orange",
+        "red"
+      ],
+      "keywords": [
+        "BOLTS"
+      ],
+      "dual": true,
+      "can_open_door": false,
+      "open_door_requires_roll": false,
+      "open_door_noisy": false,
+      "reload": false,
+      "once_per_turn": false,
+      "profiles": [
+        {
+          "mode": "ranged",
+          "range_min": 0,
+          "range_max": 1,
+          "dice": 3,
+          "accuracy": 5,
+          "damage": 1,
+          "noisy": false,
+          "reload": false
+        }
+      ],
+      "special_effect_hook": null,
+      "verbatim_text": "BOLTS."
+    },
+    {
+      "id": "repulse",
+      "name": "Repulse",
+      "category": "enchantment",
+      "categories": [
+        "ENCHANTMENT"
+      ],
+      "slot_type": "HAND",
+      "card_back": "STANDARD",
+      "count": 1,
+      "standard_count": 1,
+      "starting_count": 0,
+      "vault_count": 0,
+      "in_search_deck": true,
+      "active_in_bag": false,
+      "danger_gems": [
+        "blue",
+        "yellow",
+        "orange",
+        "red"
+      ],
+      "keywords": [
+        "ENCHANTMENT"
+      ],
+      "dual": false,
+      "can_open_door": false,
+      "open_door_requires_roll": false,
+      "open_door_noisy": false,
+      "attack_noisy": true,
+      "reload": false,
+      "once_per_turn": true,
+      "special_effect_hook": "ENCHANTMENT_REPULSE_PUSH_ZOMBIES_1_ZONE_FARTHER",
+      "verbatim_text": "ENCHANTMENT. Once per Turn. Select a target Zone the Survivor can see, then a destination Zone at Range 1 from it, sharing an open path, and 1 Zone farther from the Survivor. Zombies standing in the target Zone are pushed to the destination Zone."
+    },
+    {
+      "id": "salted_meat",
+      "name": "Salted Meat",
+      "category": "food",
+      "categories": [
+        "CONSUMABLE",
+        "FOOD"
+      ],
+      "slot_type": "BACKPACK",
+      "card_back": "STANDARD",
+      "count": 2,
+      "standard_count": 2,
+      "starting_count": 0,
+      "vault_count": 0,
+      "in_search_deck": true,
+      "active_in_bag": true,
+      "danger_gems": [
+        "blue",
+        "yellow",
+        "orange",
+        "red"
+      ],
+      "keywords": [],
+      "dual": false,
+      "can_open_door": false,
+      "open_door_requires_roll": false,
+      "open_door_noisy": false,
+      "reload": false,
+      "once_per_turn": false,
+      "special_effect_hook": "DISCARD_GAIN_1_XP",
+      "verbatim_text": "Discard this card: gain 1 experience point."
+    },
+    {
+      "id": "shield",
+      "name": "Shield",
+      "category": "shield",
+      "categories": [
+        "SHIELD",
+        "ARMOR"
+      ],
+      "slot_type": "HAND",
+      "card_back": "STANDARD",
+      "count": 2,
+      "standard_count": 2,
+      "starting_count": 0,
+      "vault_count": 0,
+      "in_search_deck": true,
+      "active_in_bag": false,
+      "danger_gems": [
+        "blue",
+        "yellow",
+        "orange",
+        "red"
+      ],
+      "keywords": [
+        "ARMOR"
+      ],
+      "dual": false,
+      "can_open_door": false,
+      "open_door_requires_roll": false,
+      "open_door_noisy": false,
+      "reload": false,
+      "armor_value": 4,
+      "shield_reroll": true,
+      "once_per_turn": false,
+      "special_effect_hook": "SHIELD_ARMOR_4_OR_REROLL_ARMOR_ONCE",
+      "verbatim_text": "Choose one: - Armor 4+ - Re-roll once Armor rolls made with another equipped armor. The new result takes the place of the previous one."
+    },
+    {
+      "id": "short_bow",
+      "name": "Short Bow",
+      "category": "weapon",
+      "categories": [
+        "RANGED"
+      ],
+      "slot_type": "HAND",
+      "card_back": "MIXED_STANDARD_AND_STARTING_GREY",
+      "count": 2,
+      "standard_count": 1,
+      "starting_count": 1,
+      "vault_count": 0,
+      "in_search_deck": true,
+      "active_in_bag": false,
+      "danger_gems": [
+        "blue",
+        "yellow",
+        "orange",
+        "red"
+      ],
+      "keywords": [
+        "ARROWS",
+        "STARTING_EQUIPMENT"
+      ],
+      "dual": false,
+      "can_open_door": false,
+      "open_door_requires_roll": false,
+      "open_door_noisy": false,
+      "reload": false,
+      "once_per_turn": false,
+      "profiles": [
+        {
+          "mode": "ranged",
+          "range_min": 0,
+          "range_max": 1,
+          "dice": 1,
+          "accuracy": 3,
+          "damage": 1,
+          "noisy": false,
+          "reload": false
+        }
+      ],
+      "special_effect_hook": null,
+      "verbatim_text": "ARROWS. Starting Equipment (1 grey-back starting copy + 1 red-back standard copy)"
+    },
+    {
+      "id": "short_sword",
+      "name": "Short Sword",
+      "category": "weapon",
+      "categories": [
+        "MELEE"
+      ],
+      "slot_type": "HAND",
+      "card_back": "MIXED_STANDARD_AND_STARTING_GREY",
+      "count": 4,
+      "standard_count": 1,
+      "starting_count": 3,
+      "vault_count": 0,
+      "in_search_deck": true,
+      "active_in_bag": false,
+      "danger_gems": [
+        "blue",
+        "yellow",
+        "orange",
+        "red"
+      ],
+      "keywords": [
+        "STARTING_EQUIPMENT"
+      ],
+      "dual": true,
+      "can_open_door": true,
+      "open_door_requires_roll": true,
+      "open_door_noisy": true,
+      "reload": false,
+      "once_per_turn": false,
+      "profiles": [
+        {
+          "mode": "melee",
+          "range_min": 0,
+          "range_max": 0,
+          "dice": 1,
+          "accuracy": 4,
+          "damage": 1,
+          "noisy": false,
+          "reload": false
+        }
+      ],
+      "special_effect_hook": null,
+      "verbatim_text": "Starting Equipment (3 grey-back starting copies + 1 red-back standard copy)"
+    },
+    {
+      "id": "speed",
+      "name": "Speed",
+      "category": "enchantment",
+      "categories": [
+        "ENCHANTMENT"
+      ],
+      "slot_type": "HAND",
+      "card_back": "STANDARD",
+      "count": 1,
+      "standard_count": 1,
+      "starting_count": 0,
+      "vault_count": 0,
+      "in_search_deck": true,
+      "active_in_bag": false,
+      "danger_gems": [
+        "blue",
+        "yellow",
+        "orange",
+        "red"
+      ],
+      "keywords": [
+        "ENCHANTMENT"
+      ],
+      "dual": false,
+      "can_open_door": false,
+      "open_door_requires_roll": false,
+      "open_door_noisy": false,
+      "attack_noisy": true,
+      "reload": false,
+      "once_per_turn": true,
+      "special_effect_hook": "ENCHANTMENT_SPEED_FREE_MOVE_UP_TO_2_ZONES",
+      "verbatim_text": "ENCHANTMENT. Once per Turn. Select a Survivor in a Zone without Zombies. He may immediately perform a free Move Action of up to 2 Zones."
+    },
+    {
+      "id": "sword",
+      "name": "Sword",
+      "category": "weapon",
+      "categories": [
+        "MELEE"
+      ],
+      "slot_type": "HAND",
+      "card_back": "STANDARD",
+      "count": 2,
+      "standard_count": 2,
+      "starting_count": 0,
+      "vault_count": 0,
+      "in_search_deck": true,
+      "active_in_bag": false,
+      "danger_gems": [
+        "blue",
+        "yellow",
+        "orange",
+        "red"
+      ],
+      "keywords": [],
+      "dual": true,
+      "can_open_door": true,
+      "open_door_requires_roll": true,
+      "open_door_noisy": true,
+      "reload": false,
+      "once_per_turn": false,
+      "profiles": [
+        {
+          "mode": "melee",
+          "range_min": 0,
+          "range_max": 0,
+          "dice": 2,
+          "accuracy": 4,
+          "damage": 1,
+          "noisy": false,
+          "reload": false
+        }
+      ],
+      "special_effect_hook": null,
+      "verbatim_text": null
+    },
+    {
+      "id": "torch",
+      "name": "Torch",
+      "category": "utility",
+      "categories": [
+        "UTILITY",
+        "CONSUMABLE"
+      ],
+      "slot_type": "HAND",
+      "card_back": "STANDARD",
+      "count": 4,
+      "standard_count": 4,
+      "starting_count": 0,
+      "vault_count": 0,
+      "in_search_deck": true,
+      "active_in_bag": false,
+      "danger_gems": [
+        "blue",
+        "yellow",
+        "orange",
+        "red"
+      ],
+      "keywords": [],
+      "dual": false,
+      "can_open_door": false,
+      "open_door_requires_roll": false,
+      "open_door_noisy": false,
+      "attack_noisy": false,
+      "reload": false,
+      "once_per_turn": false,
+      "special_effect_hook": "TORCH_SEARCH_2_CARDS_AND_IGNITE_DRAGON_FIRE",
+      "verbatim_text": "Draw two cards when Searching. Spend an Action, discard the Torch from Hand and select a Dragon Bile token at Range 0-1: Resolve a Dragon Fire."
+    },
+    {
+      "id": "water",
+      "name": "Water",
+      "category": "food",
+      "categories": [
+        "CONSUMABLE",
+        "FOOD"
+      ],
+      "slot_type": "BACKPACK",
+      "card_back": "STANDARD",
+      "count": 2,
+      "standard_count": 2,
+      "starting_count": 0,
+      "vault_count": 0,
+      "in_search_deck": true,
+      "active_in_bag": true,
+      "danger_gems": [
+        "blue",
+        "yellow",
+        "orange",
+        "red"
+      ],
+      "keywords": [],
+      "dual": false,
+      "can_open_door": false,
+      "open_door_requires_roll": false,
+      "open_door_noisy": false,
+      "reload": false,
+      "once_per_turn": false,
+      "special_effect_hook": "DISCARD_GAIN_1_XP",
+      "verbatim_text": "Discard this card: gain 1 experience point."
+    }
+  ]
+}
