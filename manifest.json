@@ -10,13 +10,13 @@
   "theme_color": "#141210",
   "icons": [
     {
-      "src": "./Sprite/Spwarm/red_spawn.png",
+      "src": "./Sprite/card/SpawnRed.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./Sprite/Spwarm/red_spawn.png",
+      "src": "./Sprite/card/SpawnRed.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"

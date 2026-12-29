@@ -168,6 +168,97 @@ export class FantasyUiAdapter {
   }
 }
 
+/**
+ * Pure Dumb-UI candidate builder for all parameterized actions and active skills (M2-4).
+ * Reads exclusively from GameEngine read-only plugs (getSnapshot, getLegalMoves, getVisibleZones).
+ */
+export function buildActionIntentCandidates(adapter, actionType, survivorId) {
+  const snap = adapter.getSnapshot();
+  const sv = snap.survivors?.[survivorId];
+  if (!sv) return {};
+
+  const aliveZombiesIn = (zId) =>
+    Object.values(snap.zombies || {}).some((z) => z.is_alive && z.zone_id === zId);
+
+  const bfsZones = (startZone, minDepth, maxDepth) => {
+    const visited = new Set([startZone]);
+    const queue = [[startZone, 0]];
+    const found = [];
+    while (queue.length > 0) {
+      const [cur, depth] = queue.shift();
+      if (depth >= maxDepth) continue;
+      for (const next of adapter.getLegalMoves(cur) || []) {
+        if (visited.has(next)) continue;
+        visited.add(next);
+        const nd = depth + 1;
+        if (nd >= minDepth && nd <= maxDepth) found.push(next);
+        queue.push([next, nd]);
+      }
+    }
+    return found;
+  };
+
+  if (actionType === ACTION_TYPES.TRADE) {
+    const partners = Object.values(snap.survivors || {}).filter(
+      (o) => o.id !== sv.id && o.is_alive && o.is_in_play && o.zone_id === sv.zone_id
+    );
+    return { partners };
+  }
+  if (actionType === ACTION_TYPES.RELOAD) {
+    const weapons = (sv.hand_slots || []).filter((c) => c && c.reload && c.is_loaded === false);
+    return { weapons };
+  }
+  if (actionType === ACTION_TYPES.SPRINT) {
+    return { candidateZones: bfsZones(sv.zone_id, 2, 3) };
+  }
+  if (actionType === ACTION_TYPES.CHARGE) {
+    return { candidateZones: bfsZones(sv.zone_id, 1, 2).filter((z) => aliveZombiesIn(z)) };
+  }
+  if (actionType === ACTION_TYPES.JUMP) {
+    return { candidateZones: bfsZones(sv.zone_id, 2, 2) };
+  }
+  if (actionType === ACTION_TYPES.SHOVE) {
+    return { candidateZones: [...(adapter.getLegalMoves(sv.zone_id) || [])] };
+  }
+  if (actionType === ACTION_TYPES.BORN_LEADER) {
+    const candidates = Object.values(snap.survivors || {}).filter(
+      (o) => o.id !== sv.id && o.is_alive && o.is_in_play
+    );
+    return { candidates };
+  }
+  if (actionType === ACTION_TYPES.LIFESAVER) {
+    const adj = adapter.getLegalMoves(sv.zone_id) || [];
+    const candidateZones = adj.filter((zId) => {
+      const hasAlly = Object.values(snap.survivors || {}).some(
+        (o) => o.id !== sv.id && o.is_alive && o.is_in_play && o.zone_id === zId
+      );
+      return hasAlly && aliveZombiesIn(zId);
+    });
+    return { candidateZones };
+  }
+  if (actionType === ACTION_TYPES.MANA_BLAST) {
+    const vis = adapter.getVisibleZones(sv.zone_id) || [];
+    return { candidateZones: Array.from(new Set([sv.zone_id, ...vis])) };
+  }
+  if (actionType === ACTION_TYPES.TAUNT) {
+    const vis = adapter.getVisibleZones(sv.zone_id) || [];
+    return { candidateZones: vis.filter((z) => aliveZombiesIn(z)) };
+  }
+  if (actionType === ACTION_TYPES.LOUD) {
+    const vis = adapter.getVisibleZones(sv.zone_id) || [];
+    return { candidateZones: Array.from(new Set([sv.zone_id, ...vis])) };
+  }
+  if (actionType === ACTION_TYPES.TRANSMUTATION) {
+    const cards = [
+      ...(sv.hand_slots || []),
+      ...(sv.body_slot ? [sv.body_slot] : []),
+      ...(sv.backpack_slots || []),
+    ].filter(Boolean);
+    return { cards };
+  }
+  return {};
+}
+
 // =========================================================================
 // BROWSER RUNTIME CONTROLLER (Auto-mounts only when DOM exists)
 // =========================================================================
@@ -593,6 +684,147 @@ export async function mountFantasyApp() {
               card_instance_id: act.food_cards[0].instance_id,
             })
           );
+          return;
+        }
+        if (act.type === ACTION_TYPES.TRADE && sv) {
+          const { partners } = buildActionIntentCandidates(adapter, ACTION_TYPES.TRADE, activeId);
+          modals.renderTradeModal({
+            activeSurvivor: sv,
+            partners,
+            onConfirm: (intent) => safeRun(() => { modals.close(); adapter.performAction(intent); }),
+            onCancel: () => modals.close(),
+          });
+          return;
+        }
+        if (act.type === ACTION_TYPES.RELOAD && sv) {
+          const { weapons } = buildActionIntentCandidates(adapter, ACTION_TYPES.RELOAD, activeId);
+          modals.renderReloadModal({
+            weapons,
+            onConfirm: (intent) => safeRun(() => { modals.close(); adapter.performAction(intent); }),
+            onCancel: () => modals.close(),
+          });
+          return;
+        }
+        if (act.type === ACTION_TYPES.SPRINT && sv) {
+          const { candidateZones } = buildActionIntentCandidates(adapter, ACTION_TYPES.SPRINT, activeId);
+          modals.renderZoneSkillModal({
+            title: '🏃 衝刺 · SPRINT',
+            description: '選擇 2–3 格內可直達之無喪屍合法落點區域：',
+            actionType: ACTION_TYPES.SPRINT,
+            candidateZones,
+            onConfirm: (intent) => safeRun(() => { modals.close(); adapter.performAction(intent); }),
+            onCancel: () => modals.close(),
+          });
+          return;
+        }
+        if (act.type === ACTION_TYPES.CHARGE && sv) {
+          const { candidateZones } = buildActionIntentCandidates(adapter, ACTION_TYPES.CHARGE, activeId);
+          modals.renderZoneSkillModal({
+            title: '⚔ 衝鋒 · CHARGE',
+            description: '選擇 1–2 格內含有喪屍之目標區域：',
+            actionType: ACTION_TYPES.CHARGE,
+            candidateZones,
+            onConfirm: (intent) => safeRun(() => { modals.close(); adapter.performAction(intent); }),
+            onCancel: () => modals.close(),
+          });
+          return;
+        }
+        if (act.type === ACTION_TYPES.JUMP && sv) {
+          const { candidateZones } = buildActionIntentCandidates(adapter, ACTION_TYPES.JUMP, activeId);
+          modals.renderZoneSkillModal({
+            title: '🦘 跳躍 · JUMP',
+            description: '選擇跨越 1 格後之合法落點區域（2 格距離）：',
+            actionType: ACTION_TYPES.JUMP,
+            candidateZones,
+            onConfirm: (intent) => safeRun(() => { modals.close(); adapter.performAction(intent); }),
+            onCancel: () => modals.close(),
+          });
+          return;
+        }
+        if (act.type === ACTION_TYPES.SHOVE && sv) {
+          const { candidateZones } = buildActionIntentCandidates(adapter, ACTION_TYPES.SHOVE, activeId);
+          modals.renderZoneSkillModal({
+            title: '🛡 推擊 · SHOVE',
+            description: '選擇將同區所有喪屍推開之相鄰開放區域：',
+            actionType: ACTION_TYPES.SHOVE,
+            candidateZones,
+            onConfirm: (intent) => safeRun(() => { modals.close(); adapter.performAction(intent); }),
+            onCancel: () => modals.close(),
+          });
+          return;
+        }
+        if (act.type === ACTION_TYPES.BORN_LEADER && sv) {
+          const { candidates } = buildActionIntentCandidates(adapter, ACTION_TYPES.BORN_LEADER, activeId);
+          modals.renderSurvivorSkillModal({
+            title: '🎖 天生領袖 · BORN LEADER',
+            description: '選擇獲贈 1 次免費行動的隊友：',
+            actionType: ACTION_TYPES.BORN_LEADER,
+            candidates,
+            onConfirm: (intent) => safeRun(() => { modals.close(); adapter.performAction(intent); }),
+            onCancel: () => modals.close(),
+          });
+          return;
+        }
+        if (act.type === ACTION_TYPES.LIFESAVER && sv) {
+          const { candidateZones } = buildActionIntentCandidates(adapter, ACTION_TYPES.LIFESAVER, activeId);
+          modals.renderZoneSkillModal({
+            title: '🪢 救星 · LIFESAVER',
+            description: '選擇要將隊友拉回目前區域的相鄰危險區域：',
+            actionType: ACTION_TYPES.LIFESAVER,
+            candidateZones,
+            payloadField: 'source_zone_id',
+            extraPayload: (zId) => ({ target_zone_id: zId }),
+            onConfirm: (intent) => safeRun(() => { modals.close(); adapter.performAction(intent); }),
+            onCancel: () => modals.close(),
+          });
+          return;
+        }
+        if (act.type === ACTION_TYPES.MANA_BLAST && sv) {
+          const { candidateZones } = buildActionIntentCandidates(adapter, ACTION_TYPES.MANA_BLAST, activeId);
+          modals.renderZoneSkillModal({
+            title: '🔮 魔力爆破 · MANA BLAST',
+            description: '選擇視線內發動魔力爆破的目標區域：',
+            actionType: ACTION_TYPES.MANA_BLAST,
+            candidateZones,
+            onConfirm: (intent) => safeRun(() => { modals.close(); adapter.performAction(intent); }),
+            onCancel: () => modals.close(),
+          });
+          return;
+        }
+        if (act.type === ACTION_TYPES.TAUNT && sv) {
+          const { candidateZones } = buildActionIntentCandidates(adapter, ACTION_TYPES.TAUNT, activeId);
+          modals.renderZoneSkillModal({
+            title: '📢 嘲諷 · TAUNT',
+            description: '選擇視線內欲吸引喪屍前來的目標區域：',
+            actionType: ACTION_TYPES.TAUNT,
+            candidateZones,
+            onConfirm: (intent) => safeRun(() => { modals.close(); adapter.performAction(intent); }),
+            onCancel: () => modals.close(),
+          });
+          return;
+        }
+        if (act.type === ACTION_TYPES.LOUD && sv) {
+          const { candidateZones } = buildActionIntentCandidates(adapter, ACTION_TYPES.LOUD, activeId);
+          modals.renderZoneSkillModal({
+            title: '🔔 製造巨響 · LOUD',
+            description: '選擇放置噪音標記的區域：',
+            actionType: ACTION_TYPES.LOUD,
+            candidateZones,
+            onConfirm: (intent) => safeRun(() => { modals.close(); adapter.performAction(intent); }),
+            onCancel: () => modals.close(),
+          });
+          return;
+        }
+        if (act.type === ACTION_TYPES.TRANSMUTATION && sv) {
+          const { cards } = buildActionIntentCandidates(adapter, ACTION_TYPES.TRANSMUTATION, activeId);
+          modals.renderCardSkillModal({
+            title: '⚗ 鍊金轉換 · TRANSMUTATION',
+            description: '選擇 1 張欲棄置並立即重抽的裝備卡：',
+            actionType: ACTION_TYPES.TRANSMUTATION,
+            cards,
+            onConfirm: (intent) => safeRun(() => { modals.close(); adapter.performAction(intent); }),
+            onCancel: () => modals.close(),
+          });
           return;
         }
         safeRun(() => adapter.performAction({ type: act.type }));

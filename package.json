@@ -4,6 +4,6 @@
   "description": "Zombicide V4: Fantasy (Black Plague) Production Core Engine",
   "type": "module",
   "scripts": {
-    "test": "node --test tests/m1_1_*.test.js tests/m1_2_*.test.js tests/m1_3_*.test.js tests/m1_4_*.test.js"
+    "test": "node --test tests/m1_*.test.js tests/m2_*.test.js"
   }
 }

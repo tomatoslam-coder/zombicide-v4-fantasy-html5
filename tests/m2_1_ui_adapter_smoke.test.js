@@ -41,7 +41,7 @@ describe('M2-1 UI Adapter, AssetRegistry Fallback & Quest 4 Door Smoke Tests', (
     // Valid Fantasy assets
     const necro = AssetRegistry.getZombieAsset('necromancer');
     assert.equal(necro.isRealAsset, true);
-    assert.match(necro.src, /Sprite\/zombie\/necromancer\.png/);
+    assert.match(necro.src, /Sprite\/Spwarm\/NECROMANCER #9540\.png/);
 
     const clovis = AssetRegistry.getSurvivorAsset('clovis');
     assert.equal(clovis.isRealAsset, true);
@@ -53,7 +53,7 @@ describe('M2-1 UI Adapter, AssetRegistry Fallback & Quest 4 Door Smoke Tests', (
 
     const tile1R = AssetRegistry.getTileAsset('1R');
     assert.equal(tile1R.isRealAsset, true);
-    assert.equal(tile1R.src, './fan_bp_framed/1R.png');
+    assert.equal(tile1R.src, './fan_bp_framed/1R_BP.jpg');
 
     const bileToken = AssetRegistry.getTokenAsset('dragon_bile');
     assert.equal(bileToken.isRealAsset, true);

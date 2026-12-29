@@ -487,6 +487,9 @@ button {
 .reorg-item-btns { display: flex; gap: 4px; }
 .btn-secondary-sm.is-selected { border-color: var(--accent-gold); background: rgba(184, 138, 68, 0.28); color: var(--text-main); }
 .gameover-kills { padding: 8px; border-radius: 8px; background: rgba(20, 18, 16, 0.55); border: 1px solid var(--border-subtle); }
+.wound-stepper-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 8px; background: rgba(20, 18, 16, 0.55); border: 1px solid var(--border-subtle); }
+.wound-stepper-controls { display: flex; align-items: center; gap: 8px; }
+.wound-stepper-count { min-width: 24px; text-align: center; font-weight: 800; font-size: 14px; color: var(--text-main); }
 
 /* =========================================================================
  * RESPONSIVE TOUCH LAYOUTS: iPad (4:3) & Mobile Landscape (20:9, height <= 450px)

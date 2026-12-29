@@ -105,6 +105,37 @@ export function draftToReorganizeLayout(draft) {
   };
 }
 
+// =========================================================================
+// PURE MULTI-SURVIVOR WOUND_ALLOC STEPPER HELPERS (M2-4, Headless-Testable)
+// =========================================================================
+
+export function createWoundAllocState(targetIds = [], totalWounds = 1) {
+  const allocations = {};
+  for (const id of targetIds) allocations[id] = 0;
+  return {
+    total: Math.max(1, Number(totalWounds) || 1),
+    allocations,
+  };
+}
+
+export function adjustWoundAlloc(state, svId, delta) {
+  if (!(svId in state.allocations)) return state;
+  const allocated = Object.values(state.allocations).reduce((a, b) => a + b, 0);
+  const current = state.allocations[svId] || 0;
+  const nextVal = current + delta;
+  if (nextVal < 0) return state;
+  if (delta > 0 && allocated + delta > state.total) return state;
+  return {
+    total: state.total,
+    allocations: { ...state.allocations, [svId]: nextVal },
+  };
+}
+
+export function isWoundAllocComplete(state) {
+  const allocated = Object.values(state.allocations).reduce((a, b) => a + b, 0);
+  return allocated === state.total;
+}
+
 export class ModalController {
   constructor({ backdropEl, containerEl, charIdOverlayEl = null, gameOverOverlayEl = null }) {
     this.backdropEl = backdropEl;
@@ -457,6 +488,261 @@ export class ModalController {
   }
 
   // =========================================================================
+  // 3B. M2-4 PARAMETERIZED ACTION & SKILL TARGET PICKERS (Trade, Reload, 7+ Skills)
+  // =========================================================================
+
+  renderTradeModal({ activeSurvivor, partners = [], onConfirm, onCancel }) {
+    if (!this.backdropEl || !this.containerEl || !activeSurvivor) return;
+    this.containerEl.innerHTML = '';
+
+    let selectedPartnerId = partners[0]?.id || null;
+    const giveSet = new Set();
+    const receiveSet = new Set();
+
+    const card = el('div', 'modal-card modal-wide');
+    const body = el('div', 'modal-btn-list');
+
+    const getOwnedCards = (sv) =>
+      sv ? [...(sv.hand_slots || []), ...(sv.body_slot ? [sv.body_slot] : []), ...(sv.backpack_slots || [])] : [];
+
+    const rerender = () => {
+      body.innerHTML = '';
+      if (partners.length === 0) {
+        body.appendChild(el('p', 'modal-desc', '同區域內目前沒有其他可交易的倖存者。'));
+        return;
+      }
+
+      const partnerRow = el('div', 'modal-btn-row');
+      for (const p of partners) {
+        const b = el('button', `btn-secondary-sm ${selectedPartnerId === p.id ? 'is-selected' : ''}`, `🤝 ${p.name || p.id}`);
+        b.type = 'button';
+        b.addEventListener('click', () => {
+          selectedPartnerId = p.id;
+          receiveSet.clear();
+          rerender();
+        });
+        partnerRow.appendChild(b);
+      }
+      body.appendChild(partnerRow);
+
+      const partner = partners.find((p) => p.id === selectedPartnerId);
+      const myCards = getOwnedCards(activeSurvivor);
+      const partnerCards = getOwnedCards(partner);
+
+      const giveSec = el('div', 'reorg-section');
+      giveSec.appendChild(el('div', 'sb-section-title', `給予 ${partner?.name || ''} 的裝備（可多選）`));
+      const giveList = el('div', 'modal-btn-row');
+      for (const c of myCards) {
+        const picked = giveSet.has(c.instance_id);
+        const btn = el('button', `btn-xs btn-secondary-sm ${picked ? 'is-selected' : ''}`, `${picked ? '✓ ' : ''}${c.name || c.id}`);
+        btn.type = 'button';
+        btn.addEventListener('click', () => {
+          if (giveSet.has(c.instance_id)) giveSet.delete(c.instance_id);
+          else giveSet.add(c.instance_id);
+          rerender();
+        });
+        giveList.appendChild(btn);
+      }
+      giveSec.appendChild(giveList);
+
+      const recvSec = el('div', 'reorg-section');
+      recvSec.appendChild(el('div', 'sb-section-title', `向 ${partner?.name || ''} 索取的裝備（可多選）`));
+      const recvList = el('div', 'modal-btn-row');
+      for (const c of partnerCards) {
+        const picked = receiveSet.has(c.instance_id);
+        const btn = el('button', `btn-xs btn-secondary-sm ${picked ? 'is-selected' : ''}`, `${picked ? '✓ ' : ''}${c.name || c.id}`);
+        btn.type = 'button';
+        btn.addEventListener('click', () => {
+          if (receiveSet.has(c.instance_id)) receiveSet.delete(c.instance_id);
+          else receiveSet.add(c.instance_id);
+          rerender();
+        });
+        recvList.appendChild(btn);
+      }
+      recvSec.appendChild(recvList);
+      body.append(giveSec, recvSec);
+    };
+
+    card.append(
+      el('h3', 'modal-title', `🤝 交易裝備 · ${activeSurvivor.name || activeSurvivor.id}`),
+      el('p', 'modal-desc', '選擇同區隊友並勾選欲交收的裝備（確認後執行 TRADE）。'),
+      body
+    );
+
+    const footer = el('div', 'modal-footer-row');
+    const cancelBtn = el('button', 'btn-secondary-sm', '取消');
+    cancelBtn.type = 'button';
+    cancelBtn.addEventListener('click', () => {
+      this.close();
+      onCancel?.();
+    });
+    const confirmBtn = el('button', 'btn-primary-sm', '✓ 確認交易');
+    confirmBtn.type = 'button';
+    confirmBtn.disabled = partners.length === 0;
+    confirmBtn.addEventListener('click', () => {
+      if (!selectedPartnerId) return;
+      onConfirm?.({
+        type: ACTION_TYPES.TRADE,
+        target_survivor_id: selectedPartnerId,
+        give_instance_ids: [...giveSet],
+        receive_instance_ids: [...receiveSet],
+      });
+    });
+    footer.append(cancelBtn, confirmBtn);
+    card.appendChild(footer);
+
+    rerender();
+    this.containerEl.appendChild(card);
+    this.backdropEl.hidden = false;
+  }
+
+  renderReloadModal({ weapons = [], onConfirm, onCancel }) {
+    if (!this.backdropEl || !this.containerEl) return;
+    this.containerEl.innerHTML = '';
+    const card = el('div', 'modal-card');
+    card.append(
+      el('h3', 'modal-title', '🔄 裝填武器 · RELOAD'),
+      el('p', 'modal-desc', '請選擇需要重新裝填的手持武器：')
+    );
+    const list = el('div', 'modal-btn-list');
+    if (weapons.length === 0) {
+      list.appendChild(el('p', 'modal-desc', '目前沒有需要裝填的手持武器。'));
+    } else {
+      for (const w of weapons) {
+        const b = el('button', 'btn-primary-sm', `🔄 裝填 ${w.name || w.id}`);
+        b.type = 'button';
+        b.dataset.weaponInstanceId = w.instance_id;
+        b.addEventListener('click', () =>
+          onConfirm?.({
+            type: ACTION_TYPES.RELOAD,
+            weapon_instance_id: w.instance_id,
+          })
+        );
+        list.appendChild(b);
+      }
+    }
+    const cancelBtn = el('button', 'btn-secondary-sm', '取消');
+    cancelBtn.type = 'button';
+    cancelBtn.addEventListener('click', () => {
+      this.close();
+      onCancel?.();
+    });
+    card.append(list, cancelBtn);
+    this.containerEl.appendChild(card);
+    this.backdropEl.hidden = false;
+  }
+
+  renderZoneSkillModal({
+    title,
+    description,
+    actionType,
+    candidateZones = [],
+    payloadField = 'target_zone_id',
+    extraPayload = null,
+    onConfirm,
+    onCancel,
+  }) {
+    if (!this.backdropEl || !this.containerEl) return;
+    this.containerEl.innerHTML = '';
+    const card = el('div', 'modal-card');
+    card.append(el('h3', 'modal-title', title), el('p', 'modal-desc', description));
+    const list = el('div', 'modal-btn-list');
+    if (candidateZones.length === 0) {
+      list.appendChild(el('p', 'modal-desc', '目前沒有合法的目標區域。'));
+    } else {
+      for (const zId of candidateZones) {
+        const b = el('button', 'btn-primary-sm', `📍 區域 ${zId}`);
+        b.type = 'button';
+        b.dataset.zoneId = zId;
+        b.addEventListener('click', () => {
+          const intent = {
+            type: actionType,
+            [payloadField]: zId,
+            ...(extraPayload ? extraPayload(zId) : {}),
+          };
+          onConfirm?.(intent);
+        });
+        list.appendChild(b);
+      }
+    }
+    const cancelBtn = el('button', 'btn-secondary-sm', '取消');
+    cancelBtn.type = 'button';
+    cancelBtn.addEventListener('click', () => {
+      this.close();
+      onCancel?.();
+    });
+    card.append(list, cancelBtn);
+    this.containerEl.appendChild(card);
+    this.backdropEl.hidden = false;
+  }
+
+  renderSurvivorSkillModal({ title, description, actionType, candidates = [], onConfirm, onCancel }) {
+    if (!this.backdropEl || !this.containerEl) return;
+    this.containerEl.innerHTML = '';
+    const card = el('div', 'modal-card');
+    card.append(el('h3', 'modal-title', title), el('p', 'modal-desc', description));
+    const list = el('div', 'modal-btn-list');
+    if (candidates.length === 0) {
+      list.appendChild(el('p', 'modal-desc', '目前沒有可選擇的目標隊友。'));
+    } else {
+      for (const sv of candidates) {
+        const b = el('button', 'btn-primary-sm', `🎖 ${sv.name || sv.id} (區域 ${sv.zone_id})`);
+        b.type = 'button';
+        b.dataset.survivorId = sv.id;
+        b.addEventListener('click', () =>
+          onConfirm?.({
+            type: actionType,
+            target_survivor_id: sv.id,
+          })
+        );
+        list.appendChild(b);
+      }
+    }
+    const cancelBtn = el('button', 'btn-secondary-sm', '取消');
+    cancelBtn.type = 'button';
+    cancelBtn.addEventListener('click', () => {
+      this.close();
+      onCancel?.();
+    });
+    card.append(list, cancelBtn);
+    this.containerEl.appendChild(card);
+    this.backdropEl.hidden = false;
+  }
+
+  renderCardSkillModal({ title, description, actionType, cards = [], onConfirm, onCancel }) {
+    if (!this.backdropEl || !this.containerEl) return;
+    this.containerEl.innerHTML = '';
+    const card = el('div', 'modal-card');
+    card.append(el('h3', 'modal-title', title), el('p', 'modal-desc', description));
+    const list = el('div', 'modal-btn-list');
+    if (cards.length === 0) {
+      list.appendChild(el('p', 'modal-desc', '目前沒有可選擇的裝備卡。'));
+    } else {
+      for (const c of cards) {
+        const b = el('button', 'btn-primary-sm', `✨ 棄置 ${c.name || c.id} 並重抽`);
+        b.type = 'button';
+        b.dataset.cardInstanceId = c.instance_id;
+        b.addEventListener('click', () =>
+          onConfirm?.({
+            type: actionType,
+            card_instance_id: c.instance_id,
+          })
+        );
+        list.appendChild(b);
+      }
+    }
+    const cancelBtn = el('button', 'btn-secondary-sm', '取消');
+    cancelBtn.type = 'button';
+    cancelBtn.addEventListener('click', () => {
+      this.close();
+      onCancel?.();
+    });
+    card.append(list, cancelBtn);
+    this.containerEl.appendChild(card);
+    this.backdropEl.hidden = false;
+  }
+
+  // =========================================================================
   // 4. COMPLETE PENDING_INPUT MODALS (All Fantasy Interrupt Choices)
   // =========================================================================
 
@@ -560,17 +846,94 @@ export class ModalController {
       }
       card.appendChild(list);
     } else if (pending.type === PENDING_INPUT_TYPES.WOUND_ALLOC) {
-      const total = payload.total_wounds || 1;
-      const targets = payload.target_survivor_ids || [];
-      card.appendChild(el('p', 'modal-desc', `🩸 請分配 ${total} 點傷害給同區倖存者：`));
+      const total = payload.total_hits ?? payload.total_wounds ?? 1;
+      const targets = payload.eligible_survivor_ids || payload.target_survivor_ids || [];
+      let allocState = createWoundAllocState(targets, total);
+
+      const descEl = el('p', 'modal-desc', '');
+      const listEl = el('div', 'modal-btn-list');
+      const confirmBtn = el('button', 'btn-primary-sm', '✓ 確認分配傷害');
+      confirmBtn.type = 'button';
+
+      const rerenderWounds = () => {
+        const used = Object.values(allocState.allocations).reduce((a, b) => a + b, 0);
+        const rem = allocState.total - used;
+        descEl.textContent = `🩸 請分配 ${allocState.total} 點傷害給同區倖存者（尚餘待分配：${rem}）：`;
+        listEl.innerHTML = '';
+
+        for (const svId of targets) {
+          const sv = snap.survivors?.[svId];
+          const curHp = Math.max(0, 3 - (sv?.wounds || 0));
+          const armorVal = sv?.body_slot?.armor_value ? `護甲 ${sv.body_slot.armor_value}+` : '無護甲';
+          const assigned = allocState.allocations[svId] || 0;
+
+          const row = el('div', 'wound-stepper-row');
+          const info = el('div', 'wound-stepper-info');
+          info.append(
+            el('div', 'reorg-item-name', `${sv?.name || svId}`),
+            el('div', 'sb-meta-line', `HP ${curHp}/3 · ${armorVal}`)
+          );
+          const ctrl = el('div', 'wound-stepper-controls');
+          const minusBtn = el('button', 'btn-xs btn-secondary-sm', '−');
+          minusBtn.type = 'button';
+          minusBtn.disabled = assigned <= 0;
+          minusBtn.addEventListener('click', () => {
+            allocState = adjustWoundAlloc(allocState, svId, -1);
+            rerenderWounds();
+          });
+          const countEl = el('span', 'wound-stepper-count', String(assigned));
+          const plusBtn = el('button', 'btn-xs btn-secondary-sm', '+');
+          plusBtn.type = 'button';
+          plusBtn.disabled = rem <= 0;
+          plusBtn.addEventListener('click', () => {
+            allocState = adjustWoundAlloc(allocState, svId, 1);
+            rerenderWounds();
+          });
+          ctrl.append(minusBtn, countEl, plusBtn);
+          row.append(info, ctrl);
+          listEl.appendChild(row);
+        }
+        confirmBtn.disabled = !isWoundAllocComplete(allocState);
+      };
+
+      confirmBtn.addEventListener('click', () => {
+        if (!isWoundAllocComplete(allocState)) return;
+        onSubmit({
+          type: PENDING_INPUT_TYPES.WOUND_ALLOC,
+          allocations: { ...allocState.allocations },
+        });
+      });
+
+      rerenderWounds();
+      card.append(descEl, listEl, confirmBtn);
+    } else if (
+      pending.type === PENDING_INPUT_TYPES.COMBAT_TACTIC_CHOICE &&
+      payload.subtype === 'PRIORITY_2_TARGET_CHOICE'
+    ) {
+      const options = payload.options || ['fatty', 'abomination'];
+      card.appendChild(
+        el(
+          'p',
+          'modal-desc',
+          `🎯 目標優先序第 2 層並列（區域 ${payload.target_zone_id || ''} · 傷害 ${payload.damage ?? 2} · 剩餘命中 ${payload.remaining_hits ?? 1}）：請選擇優先擊中目標：`
+        )
+      );
       const row = el('div', 'modal-btn-list');
-      for (const svId of targets) {
-        const sv = snap.survivors?.[svId];
-        const armorInfo = sv?.body_slot?.armor_value ? ` (護甲 ${sv.body_slot.armor_value}+)` : '';
-        const b = el('button', 'btn-secondary-sm', `全額分配給 ${sv?.name || svId}${armorInfo} (${total} 傷)`);
+      for (const opt of options) {
+        const label =
+          opt === 'abomination'
+            ? '👹 優先擊中 Abomination（憎惡 · 3 HP）'
+            : opt === 'fatty'
+              ? '🧟 優先擊中 Fatty（肥屍 · 2 HP）'
+              : `🎯 優先擊中 ${opt}`;
+        const b = el('button', 'btn-primary-sm', label);
         b.type = 'button';
+        b.dataset.targetType = opt;
         b.addEventListener('click', () =>
-          onSubmit({ type: PENDING_INPUT_TYPES.WOUND_ALLOC, allocations: { [svId]: total } })
+          onSubmit({
+            type: PENDING_INPUT_TYPES.COMBAT_TACTIC_CHOICE,
+            target_type: opt,
+          })
         );
         row.appendChild(b);
       }
