@@ -721,7 +721,18 @@ export async function mountFantasyApp() {
       });
     },
     onSurvivorClick: (svId) => {
+      const snap = adapter.getSnapshot();
+      const sv = snap.survivors?.[svId];
       uiState.inspectedSurvivorId = svId;
+      if (
+        snap.current_phase === PHASES.F_STATE_02_PLAYERS_PHASE &&
+        !snap.pending_input &&
+        sv?.is_alive &&
+        !sv.has_activated_this_round
+      ) {
+        safeRun(() => adapter.activateSurvivor(svId));
+        return;
+      }
       refreshMatchView();
     },
   });
@@ -742,6 +753,14 @@ export async function mountFantasyApp() {
       onInspectSurvivor: (svId) => {
         uiState.inspectedSurvivorId = svId;
         refreshMatchView();
+      },
+      onFocusRadialMenu: () => {
+        if (dom.radialMenu) {
+          dom.radialMenu.hidden = false;
+          dom.radialMenu.classList.remove('is-pulsing');
+          void dom.radialMenu.offsetWidth;
+          dom.radialMenu.classList.add('is-pulsing');
+        }
       },
       onOpenCharId: (svId) => {
         const snap = adapter.getSnapshot();

@@ -240,6 +240,8 @@ export class MapRenderer {
     this.worldEl.style.transform =
       `translate(${panX}px, ${panY}px) ${tilt} scale(${zoom}) rotate(${rotationDeg}deg)`;
     this.worldEl.style.setProperty('--cam-inv-rot', `${-rotationDeg}deg`);
+    this.worldEl.style.setProperty('--cam-tilt-inv', tiltEnabled ? '-24deg' : '0deg');
+    this.worldEl.classList.toggle('is-tilted', Boolean(tiltEnabled));
     if (this.zoomReadoutEl) {
       this.zoomReadoutEl.textContent = `${Math.round(zoom * 100)}%`;
     }
@@ -562,15 +564,22 @@ export class MapRenderer {
     for (const [zoneId, group] of actorsByZone.entries()) {
       const c = zoneCenters.get(zoneId);
 
-      // Survivors
+      // Survivors — non-overlapping grid spacing (52px X × 54px Y) so 6 standees & nameplates never collide
+      const svCols = Math.min(3, Math.max(1, group.survivors.length));
+      const svRows = Math.ceil(group.survivors.length / svCols);
+      const svStepX = 52;
+      const svStepY = 54;
       group.survivors.forEach((sv, idx) => {
-        const sx = c.x - 24 + (idx % 3) * 24;
-        const sy = c.y + 8 + Math.floor(idx / 3) * 20;
+        const col = idx % svCols;
+        const row = Math.floor(idx / svCols);
+        const sx = c.x + (col - (svCols - 1) / 2) * svStepX;
+        const sy = c.y + (row - (svRows - 1) / 2) * svStepY;
         const node = el('button', 'survivor-standee');
         node.type = 'button';
         node.dataset.survivorId = sv.id;
         node.style.left = `${sx}px`;
         node.style.top = `${sy}px`;
+        node.style.zIndex = String(10 + Math.round(sy));
         node.style.setProperty('--sv-accent', AssetRegistry.getSurvivorAccentColor(sv.id));
         if (sv.id === activeSurvivorId) node.classList.add('is-active');
         if (sv.id === inspectedSurvivorId) node.classList.add('is-inspected');
@@ -582,7 +591,8 @@ export class MapRenderer {
         const nameTag = el('span', 'standee-label', sv.name || sv.id);
         node.append(img, nameTag);
         if (sv.wounds > 0) {
-          node.appendChild(el('span', 'standee-wound-pip', `♥${sv.max_wounds - sv.wounds}`));
+          const maxHp = sv.max_wounds ?? 3;
+          node.appendChild(el('span', 'standee-wound-pip', `♥${Math.max(0, maxHp - sv.wounds)}`));
         }
         node.addEventListener('click', (ev) => {
           ev.stopPropagation();
@@ -615,15 +625,20 @@ export class MapRenderer {
         }
       }
 
+      const zCols = Math.min(3, Math.max(1, renderEntries.length));
+      const zOffsetY = group.survivors.length > 0 ? 44 : 0;
       renderEntries.forEach((entry, idx) => {
-        const zx = c.x + 18 + (idx % 3) * 20;
-        const zy = c.y + 12 + Math.floor(idx / 3) * 18;
+        const col = idx % zCols;
+        const row = Math.floor(idx / zCols);
+        const zx = c.x + (col - (zCols - 1) / 2) * 48;
+        const zy = c.y + zOffsetY + row * 50;
         const node = el(
           'div',
           `zombie-standee zombie-${entry.type}${entry.isBig ? ' is-big-group' : ''}${entry.hasBoss ? ' is-boss' : ''}`
         );
         node.style.left = `${zx}px`;
         node.style.top = `${zy}px`;
+        node.style.zIndex = String(10 + Math.round(zy));
         const img = el('img', 'standee-img');
         img.alt = entry.type;
         applyImageAsset(img, AssetRegistry.getZombieAsset(entry.type));

@@ -313,6 +313,38 @@ export class SidebarRenderer {
       );
       dashCard.appendChild(dashHead);
 
+      // M2-6: Prominent Start Turn / Open Action Menu CTA + Pre-Activation Hint
+      const canStartThisTurn = Boolean(
+        snap.current_phase === PHASES.F_STATE_02_PLAYERS_PHASE &&
+          !snap.pending_input &&
+          inspected.is_alive &&
+          !inspected.has_activated_this_round
+      );
+      if (canStartThisTurn) {
+        const startTurnBtn = el('button', 'btn-primary-sm sb-turn-cta', '▶ 啟動回合 / 開啟行動選單');
+        startTurnBtn.type = 'button';
+        startTurnBtn.dataset.cta = 'start-turn';
+        startTurnBtn.addEventListener('click', () => this.handlers.onActivateSurvivor?.(inspected.id));
+        dashCard.append(
+          startTurnBtn,
+          el('div', 'sb-turn-hint', '💡 點擊上方「啟動回合」或地圖上角色以開始行動')
+        );
+      } else if (
+        availableActions?.is_active_turn &&
+        inspected.id === snap.active_survivor_id &&
+        !snap.pending_input
+      ) {
+        const focusRadialBtn = el('button', 'btn-secondary-sm sb-turn-cta', '🎯 開啟 / 聚焦行動選單');
+        focusRadialBtn.type = 'button';
+        focusRadialBtn.dataset.cta = 'focus-radial';
+        focusRadialBtn.addEventListener('click', () => this.handlers.onFocusRadialMenu?.());
+        dashCard.appendChild(focusRadialBtn);
+      } else if (!availableActions?.is_active_turn && !snap.pending_input && snap.current_phase === PHASES.F_STATE_02_PLAYERS_PHASE) {
+        dashCard.appendChild(
+          el('div', 'sb-turn-hint', '💡 點擊右欄「啟動回合」或地圖上角色以開始行動')
+        );
+      }
+
       // Independent 3-HP Health Bar (Wounds NEVER occupy equipment slots)
       const hpMax = inspected.max_wounds ?? 3;
       const hpCur = Math.max(0, hpMax - (inspected.wounds || 0));

@@ -181,6 +181,19 @@ export class ModalController {
     this.containerEl = containerEl;
     this.charIdOverlayEl = charIdOverlayEl;
     this.gameOverOverlayEl = gameOverOverlayEl;
+
+    if (this.charIdOverlayEl) {
+      this.charIdOverlayEl.addEventListener('click', (ev) => {
+        if (ev.target === this.charIdOverlayEl) this.closeCharId();
+      });
+    }
+    if (typeof window !== 'undefined') {
+      window.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Escape' && this.charIdOverlayEl && !this.charIdOverlayEl.hidden) {
+          this.closeCharId();
+        }
+      });
+    }
   }
 
   close() {
@@ -1260,7 +1273,7 @@ export class ModalController {
     if (!this.charIdOverlayEl || !survivor) return;
     this.charIdOverlayEl.innerHTML = '';
     const card = el('div', 'modal-card char-id-card');
-    const head = el('div', 'sb-row-between');
+    const head = el('div', 'sb-row-between char-id-header');
     head.append(
       el('h3', 'modal-title', `${survivor.name} · ${survivor.danger_level} (${survivor.xp} XP)`),
       (() => {

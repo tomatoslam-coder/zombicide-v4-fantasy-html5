@@ -293,8 +293,9 @@ button {
   width: 100%; height: 100%; position: relative; overflow: hidden;
   cursor: grab; touch-action: none;
 }
-.board-world { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
+.board-world { position: absolute; top: 0; left: 0; transform-origin: 0 0; transform-style: preserve-3d; }
 .tiles-layer, .board-overlay, .map-layer { position: absolute; inset: 0; }
+.board-overlay, .map-actors-layer { transform-style: preserve-3d; }
 .map-zones-layer { pointer-events: auto; }
 .map-doors-layer, .map-tokens-layer, .map-actors-layer, .map-vfx-layer { pointer-events: none; }
 .map-door-btn, .survivor-standee { pointer-events: auto; }
@@ -320,7 +321,7 @@ button {
   background: rgba(20, 18, 16, 0.82); color: #f6e05e; border-radius: 8px 8px 0 0;
 }
 
-/* Doors, Tokens, Standees */
+/* Doors, Tokens, Standees (2.5D Upright Billboards) */
 .map-door-btn {
   position: absolute; transform: translate(-50%, -50%);
   width: 38px; height: 38px; padding: 0; border-radius: 50%;
@@ -343,19 +344,27 @@ button {
 }
 
 .survivor-standee, .zombie-standee {
-  position: absolute; transform: translate(-50%, -50%);
+  position: absolute;
   width: 40px; height: 56px; padding: 0; border: none; background: transparent;
+  transform-origin: 50% 90%;
+  transform: translate(-50%, -88%) rotate(var(--cam-inv-rot, 0deg)) rotateX(var(--cam-tilt-inv, 0deg));
+  filter: drop-shadow(0 8px 6px rgba(0, 0, 0, 0.72));
+  backface-visibility: visible;
+  min-width: 40px; min-height: 44px;
 }
-.survivor-standee.is-active { filter: drop-shadow(0 0 8px var(--sv-accent, #b88a44)); }
+.survivor-standee.is-active {
+  filter: drop-shadow(0 0 10px var(--sv-accent, #b88a44)) drop-shadow(0 8px 6px rgba(0, 0, 0, 0.8));
+}
 .survivor-standee.is-rotten { opacity: 0.72; }
 .zombie-standee.is-big-group { width: 48px; height: 66px; }
-.standee-img { width: 100%; height: 100%; object-fit: contain; }
+.standee-img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .standee-label, .zombie-group-badge, .standee-wound-pip {
   position: absolute; left: 50%; transform: translateX(-50%);
-  font-size: 9px; font-weight: 800; padding: 1px 4px; border-radius: 4px;
-  background: rgba(20, 18, 16, 0.9); color: var(--text-main); white-space: nowrap;
+  font-size: 11px; font-weight: 800; padding: 2px 5px; border-radius: 4px;
+  background: rgba(20, 18, 16, 0.92); color: var(--text-main); white-space: nowrap;
+  border: 1px solid rgba(184, 138, 68, 0.4);
 }
-.standee-label { bottom: -8px; }
+.standee-label { bottom: -12px; }
 .zombie-group-badge { top: -8px; background: var(--danger-red); color: #fff; }
 .zombie-group-badge.is-boss-badge { background: var(--accent-necro); color: #fff; }
 .standee-wound-pip { top: -8px; background: var(--accent-plague); color: #fff; }
@@ -363,8 +372,14 @@ button {
 /* HUD Toolbars & Drawers */
 .camera-toolbar { position: absolute; top: 10px; left: 10px; z-index: 20; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .hud-top-right { position: absolute; top: 10px; right: 10px; z-index: 20; display: flex; gap: 6px; }
-.cam-btn, .hud-btn { background: rgba(30, 26, 22, 0.9); border-color: var(--border-bronze); }
-.cam-btn.is-active { border-color: var(--accent-gold); color: var(--accent-gold); background: rgba(184, 138, 68, 0.16); }
+.cam-btn, .hud-btn { background: rgba(30, 26, 22, 0.94); border-color: var(--border-bronze); color: var(--text-main); }
+.cam-btn.is-active {
+  background: rgba(30, 26, 22, 0.96);
+  border-color: var(--accent-gold);
+  color: var(--accent-gold);
+  box-shadow: 0 0 0 1px var(--accent-gold), inset 0 0 10px rgba(184, 138, 68, 0.22);
+  font-weight: 800;
+}
 .cam-readout { font-size: 12px; color: var(--text-muted); padding: 0 6px; background: rgba(20, 18, 16, 0.72); border-radius: 6px; }
 
 .floating-drawer {
@@ -659,6 +674,92 @@ button {
 .sb-slot-name { font-size: 12px; }
 .sb-slot-empty { font-size: 12px; }
 .sb-action-btn { font-size: 13px; min-height: 44px; min-width: 44px; padding: 8px 10px; }
+
+/* M2-6: P0 Character ID / Skill Tree Modal (left standee + right skills, sticky header, bounded viewport) */
+.char-id-card {
+  display: grid;
+  grid-template-columns: minmax(140px, 220px) 1fr;
+  gap: 14px;
+  align-items: start;
+  width: min(680px, 92vw);
+  max-height: 86vh;
+  overflow-y: auto;
+  padding: 14px 18px 18px;
+  border-radius: 12px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-gold);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.85);
+}
+.char-id-header {
+  grid-column: 1 / -1;
+  position: sticky;
+  top: -14px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: -14px -18px 0;
+  padding: 10px 18px;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.char-id-standee {
+  width: 100%;
+  max-width: 220px;
+  max-height: 60vh;
+  object-fit: contain;
+  display: block;
+  margin: 0 auto;
+  border-radius: 8px;
+  background: rgba(14, 12, 10, 0.6);
+  border: 1px solid var(--border-subtle);
+}
+.char-id-skills {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.char-id-skills h4 {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--accent-gold-bright);
+  letter-spacing: 0.04em;
+}
+.char-id-skills ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+/* M2-6: P1 Sidebar Start-Turn / Radial-Menu CTA & Pre-Activation Hint */
+.sb-turn-cta {
+  width: 100%;
+  margin: 8px 0 4px;
+  font-weight: 800;
+  font-size: 13px;
+  min-height: 44px;
+}
+.sb-turn-hint {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--accent-gold-bright);
+  margin: 4px 0 6px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: rgba(184, 138, 68, 0.14);
+  border: 1px solid var(--border-subtle);
+}
+@keyframes radialFocusPulse {
+  0% { box-shadow: 0 0 0 0 rgba(212, 168, 92, 0.85), 0 10px 28px rgba(0, 0, 0, 0.72); }
+  50% { box-shadow: 0 0 0 8px rgba(212, 168, 92, 0.25), 0 10px 28px rgba(0, 0, 0, 0.72); }
+  100% { box-shadow: 0 0 0 0 rgba(212, 168, 92, 0), 0 10px 28px rgba(0, 0, 0, 0.72); }
+}
+.radial-menu.is-pulsing {
+  animation: radialFocusPulse 0.65s ease-out;
+}
 
 /* =========================================================================
  * RESPONSIVE TOUCH LAYOUTS: iPad (4:3) & Mobile Landscape (20:9, height <= 450px)
