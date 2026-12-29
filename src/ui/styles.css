@@ -1,14 +1,15 @@
-/* Zombicide: Black Plague (V4 Fantasy) — M2-3 Medieval Dark Theme + Touch RWD Stylesheet */
+/* Zombicide: Black Plague (V4 Fantasy) — M2-5 Medieval Dark Theme + Touch RWD Stylesheet */
 :root {
   /* Black Plague Medieval Stone, Parchment & Forged Bronze Palette */
   --bg-deep: #141210;
   --bg-panel: #1e1a16;
   --bg-card: #26201a;
-  --border-subtle: rgba(184, 138, 68, 0.26);
+  --border-subtle: rgba(184, 138, 68, 0.28);
   --border-bronze: #8a6228;
   --text-main: #ece0c8;
   --text-muted: #c9b896;
   --accent-gold: #b88a44;
+  --sv-accent: #b88a44;
   --accent-bronze: #8a6228;
   --accent-plague: #9e2a2b;
   --accent-arcane: #3a7ca5;
@@ -36,6 +37,10 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 html, body {
   width: 100%;
   height: 100%;
@@ -53,8 +58,8 @@ h1, h2, h3, .title-logo, .wizard-logo-mini, .sb-quest-toggle, .gameover-title {
 /* Unified Medieval Inline SVG Icon */
 .bp-icon {
   display: inline-block;
-  width: 15px;
-  height: 15px;
+  width: 16px;
+  height: 16px;
   vertical-align: -2px;
   flex-shrink: 0;
   fill: none;
@@ -73,6 +78,26 @@ h1, h2, h3, .title-logo, .wizard-logo-mini, .sb-quest-toggle, .gameover-title {
   align-items: center;
   justify-content: center;
   text-align: center;
+}
+.portrait-lock-card {
+  width: min(360px, 88vw);
+  padding: 28px 24px;
+  border-radius: 14px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-bronze);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.portrait-lock-icon {
+  font-size: 44px;
+  color: var(--accent-gold);
+}
+.portrait-lock-sub {
+  font-size: 13px;
+  color: var(--text-muted);
 }
 
 @media (orientation: portrait) and (max-width: 760px) {
@@ -97,27 +122,66 @@ h1, h2, h3, .title-logo, .wizard-logo-mini, .sb-quest-toggle, .gameover-title {
 }
 .global-banner.is-error { border-color: var(--accent-plague); background: #2d1414; }
 
+.banner-dismiss-btn,
+.drawer-close-btn {
+  background: transparent;
+  border: 1px solid var(--border-bronze);
+  border-radius: 8px;
+  color: var(--accent-gold);
+  font-size: 16px;
+  font-weight: 800;
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 10px;
+}
+.banner-dismiss-btn:hover,
+.drawer-close-btn:hover {
+  background: rgba(184, 138, 68, 0.16);
+}
+
 .app-screen { width: 100%; height: 100%; }
 .app-screen[hidden] { display: none !important; }
 
-/* Title Screen with UI/start page.jpeg + Medieval Dark Vignette Fallback */
+/* Title Screen with UI/start%20page.jpeg + Medieval Dark Vignette Fallback */
 #screen-title {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
   background-color: var(--bg-deep);
   background-image:
     radial-gradient(circle at 50% 38%, rgba(20, 18, 16, 0.35) 0%, rgba(20, 18, 16, 0.88) 72%, rgba(20, 18, 16, 0.98) 100%),
-    url('../../UI/start page.jpeg'),
+    url('../../UI/start%20page.jpeg'),
     radial-gradient(circle at 50% 30%, #2c1e16 0%, #141210 75%);
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
 }
+.title-backdrop-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(184, 138, 68, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(184, 138, 68, 0.06) 1px, transparent 1px);
+  background-size: 48px 48px;
+  opacity: 0.45;
+}
+.title-backdrop-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 35%, rgba(158, 42, 43, 0.22), transparent 62%);
+}
 .title-card {
+  position: relative;
+  z-index: 2;
   width: min(620px, 92vw);
-  padding: 40px 36px;
+  padding: 36px 34px;
   border-radius: 16px;
   background: rgba(20, 18, 16, 0.88);
   border: 1px solid var(--border-bronze);
@@ -125,7 +189,7 @@ h1, h2, h3, .title-logo, .wizard-logo-mini, .sb-quest-toggle, .gameover-title {
   box-shadow: 0 28px 70px rgba(0, 0, 0, 0.78), inset 0 0 0 1px rgba(184, 138, 68, 0.22);
   backdrop-filter: blur(6px);
 }
-.title-kicker { color: var(--accent-gold); font-size: 12px; letter-spacing: 0.2em; font-weight: 700; }
+.title-kicker { color: var(--accent-gold); font-size: 13px; letter-spacing: 0.2em; font-weight: 700; }
 .title-logo {
   font-size: clamp(34px, 5vw, 52px);
   font-weight: 900;
@@ -134,22 +198,24 @@ h1, h2, h3, .title-logo, .wizard-logo-mini, .sb-quest-toggle, .gameover-title {
   color: var(--text-main);
   text-shadow: 0 4px 18px rgba(158, 42, 43, 0.55);
 }
-.title-subtitle { color: var(--text-muted); font-size: 14px; margin-bottom: 28px; }
+.title-subtitle { color: var(--text-muted); font-size: 14px; margin-bottom: 24px; }
 .title-actions { display: flex; flex-direction: column; gap: 12px; }
-.title-boot-status { margin-top: 20px; font-size: 12px; color: #a7d7a9; }
+.title-boot-status { margin-top: 18px; font-size: 13px; color: #a7d7a9; }
+.btn-main-label { font-size: 16px; font-weight: 800; letter-spacing: 0.03em; }
 
-/* Buttons & Touch Targets */
+/* Buttons & Touch Targets (>= 44px) */
 button {
   cursor: pointer;
   font: inherit;
   color: inherit;
   touch-action: manipulation;
-  min-height: 36px;
-  min-width: 36px;
+  min-height: 44px;
+  min-width: 44px;
 }
 .btn-primary-lg, .btn-secondary-lg {
   display: flex; flex-direction: column; align-items: center; gap: 4px;
   padding: 14px 20px; border-radius: 10px; border: 1px solid var(--border-bronze);
+  min-height: 54px;
   transition: transform 120ms ease, filter 120ms ease;
 }
 .btn-primary-lg:active, .btn-secondary-lg:active, .sb-action-btn:active, .cam-btn:active {
@@ -169,6 +235,7 @@ button {
   padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border-subtle);
   background: var(--bg-card); font-size: 13px; color: var(--text-main);
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 44px; min-width: 44px;
 }
 .btn-primary-sm {
   background: linear-gradient(135deg, var(--accent-bronze), var(--accent-gold));
@@ -176,18 +243,32 @@ button {
   color: #141210;
   font-weight: 800;
 }
-.btn-xs { padding: 4px 10px; font-size: 12px; min-height: 32px; }
+.btn-xs { padding: 6px 10px; font-size: 12px; min-height: 44px; min-width: 44px; }
 .sys-action-btn.is-danger { border-color: var(--accent-plague); color: #f5b7b1; background: rgba(158, 42, 43, 0.22); }
 
 /* Setup Wizard */
 #screen-wizard { display: flex; flex-direction: column; background: var(--bg-deep); }
 .wizard-topbar, .wizard-footer {
-  display: flex; align-items: center; justify-content: space-between;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: 12px 20px; background: var(--bg-panel); border-bottom: 1px solid var(--border-subtle);
 }
 .wizard-footer { border-top: 1px solid var(--border-subtle); border-bottom: none; }
-.wizard-stepper { display: flex; gap: 18px; list-style: none; font-size: 13px; color: var(--text-muted); }
+.wizard-brand { display: flex; flex-direction: column; gap: 2px; }
+.wizard-logo-mini { font-size: 16px; font-weight: 900; color: var(--accent-gold); letter-spacing: 0.08em; }
+.wizard-title-sub { font-size: 12px; color: var(--text-muted); }
+.wizard-footer-hint { font-size: 13px; color: var(--text-muted); text-align: center; flex: 1; }
+.wizard-footer-right { display: flex; align-items: center; gap: 8px; }
+.wizard-stepper { display: flex; gap: 18px; list-style: none; font-size: 13px; color: var(--text-muted); align-items: center; }
+.wizard-stepper li { display: flex; align-items: center; gap: 6px; }
 .wizard-stepper li.is-current { color: var(--accent-gold); font-weight: 800; }
+.step-num {
+  display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
+  border: 1px solid var(--border-bronze); font-size: 12px; font-weight: 800;
+  background: var(--bg-card); color: var(--text-main);
+}
+.wizard-stepper li.is-current .step-num {
+  background: var(--accent-gold); color: #141210; border-color: var(--accent-gold);
+}
 .wizard-body { flex: 1; overflow-y: auto; padding: 20px; }
 .wizard-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
 .wizard-count-row { display: flex; gap: 12px; justify-content: center; margin-top: 32px; }
@@ -491,6 +572,94 @@ button {
 .wound-stepper-controls { display: flex; align-items: center; gap: 8px; }
 .wound-stepper-count { min-width: 24px; text-align: center; font-weight: 800; font-size: 14px; color: var(--text-main); }
 
+/* M2-5: Modal Container, System Menu Scroll Cap, Tactical Bars & Steel-Blue Half-Fan Radial Menu */
+.modal-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 96vw;
+  max-height: 92vh;
+}
+.system-menu-modal {
+  max-height: 86vh;
+  overflow-y: auto;
+}
+.radial-menu {
+  position: absolute;
+  bottom: 66px;
+  left: 14px;
+  z-index: 45;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: min(360px, 60vw);
+  padding: 10px 12px;
+  border-radius: 999px 999px 18px 18px;
+  background: linear-gradient(160deg, rgba(24, 44, 62, 0.94), rgba(20, 18, 16, 0.95));
+  border: 1px solid var(--accent-arcane);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(125, 196, 232, 0.25);
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+.popover-card,
+.more-submenu {
+  position: absolute;
+  bottom: 132px;
+  left: 14px;
+  z-index: 48;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 210px;
+  max-height: 55vh;
+  overflow-y: auto;
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(30, 26, 22, 0.96);
+  border: 1px solid var(--border-bronze);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.78);
+  pointer-events: auto;
+}
+.combat-bar {
+  position: absolute;
+  bottom: 12px;
+  left: 14px;
+  z-index: 44;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgba(20, 18, 16, 0.92);
+  border: 1px solid var(--border-bronze);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+  pointer-events: auto;
+}
+.building-order-bar {
+  position: absolute;
+  top: 62px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 46;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: rgba(30, 26, 22, 0.95);
+  border: 1px solid var(--accent-gold);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.72);
+  pointer-events: auto;
+}
+
+/* M2-5: Legible Typography Upgrades (eliminate 9-11px tiny labels) */
+.standee-label, .zombie-group-badge, .standee-wound-pip { font-size: 11px; padding: 2px 5px; }
+.sb-cond-list { font-size: 13px; gap: 5px; }
+.sb-slot-label { font-size: 11px; }
+.sb-slot-name { font-size: 12px; }
+.sb-slot-empty { font-size: 12px; }
+.sb-action-btn { font-size: 13px; min-height: 44px; min-width: 44px; padding: 8px 10px; }
+
 /* =========================================================================
  * RESPONSIVE TOUCH LAYOUTS: iPad (4:3) & Mobile Landscape (20:9, height <= 450px)
  * ========================================================================= */
@@ -503,26 +672,29 @@ button {
   .sidebar-scroll-body { padding: 10px; gap: 8px; }
 }
 
-/* Mobile Landscape (20:9, height <= 450px): Compact HUD + Tabbed Sidebar + 36x36px Touch Targets */
+/* Mobile Landscape (20:9, height <= 450px): Compact HUD + Tabbed Sidebar + 44x44px Touch Targets */
 @media (max-height: 450px), (max-width: 900px) and (orientation: landscape) {
   .match-layout {
-    grid-template-columns: minmax(0, 1fr) clamp(260px, 34vw, 320px);
+    grid-template-columns: minmax(0, 1fr) clamp(268px, 34vw, 330px);
   }
   .camera-toolbar { top: 6px; left: 6px; gap: 4px; }
   .hud-top-right { top: 6px; right: 6px; gap: 4px; }
-  .cam-btn, .hud-btn { padding: 4px 8px; font-size: 11px; min-width: 36px; min-height: 36px; }
+  .cam-btn, .hud-btn { padding: 4px 8px; font-size: 12px; min-width: 44px; min-height: 44px; }
   .cam-readout { display: none; }
 
   .sb-mobile-tabs { display: flex; }
+  .sb-mobile-tab-btn { min-height: 44px; font-size: 13px; }
   .mission-sidebar[data-mobile-tab="dashboard"] .sb-tab-squad { display: none; }
   .mission-sidebar[data-mobile-tab="squad"] .sb-tab-dashboard { display: none; }
 
   .sidebar-scroll-body { padding: 8px; gap: 8px; }
   .sidebar-pinned-footer { padding: 6px 8px; }
   .sb-card { padding: 8px; }
-  .sb-action-btn { min-height: 36px; min-width: 36px; padding: 6px 4px; font-size: 11px; }
-  .btn-xs { min-height: 36px; min-width: 36px; }
-  .title-card { padding: 20px 24px; }
+  .sb-action-btn { min-height: 44px; min-width: 44px; padding: 6px 8px; font-size: 12px; }
+  .btn-xs { min-height: 44px; min-width: 44px; }
+  .title-card { padding: 18px 22px; }
   .title-logo { font-size: 30px; }
-  .title-subtitle { margin-bottom: 14px; font-size: 12px; }
+  .title-subtitle { margin-bottom: 12px; font-size: 13px; }
+  .radial-menu { bottom: 60px; left: 8px; max-width: 56vw; padding: 8px; }
+  .combat-bar { bottom: 6px; left: 8px; padding: 4px 8px; }
 }

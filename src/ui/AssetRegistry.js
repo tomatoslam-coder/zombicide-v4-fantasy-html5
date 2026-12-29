@@ -56,14 +56,21 @@ const ZOMBIE_SPRITE_FILES = Object.freeze({
 });
 
 const KNOWN_EQUIPMENT_IDS = new Set([
-  'aaahh', 'apples', 'axe', 'broad_sword', 'chainmail_armor', 'crossbow',
-  'dagger', 'death_strike', 'disintegrate', 'dragon_bile', 'fireball', 'great_sword', 'hammer',
+  'aaahh', 'apples', 'axe', 'chainmail_armor', 'crossbow',
+  'dagger', 'death_strike', 'dragon_bile', 'fireball', 'great_sword', 'hammer',
   'hand_crossbow', 'healing', 'inferno', 'invisibility', 'leather_armor',
-  'lightning_bolt', 'longbow', 'mana_blast', 'mana_rain', 'orcish_crossbow', 'plate_armor',
+  'lightning_bolt', 'longbow', 'mana_blast', 'orcish_crossbow', 'plate_armor',
   'plenty_of_arrows', 'plenty_of_bolts', 'repeating_crossbow', 'repulse',
   'salted_meat', 'shield', 'short_bow', 'short_sword', 'speed', 'sword',
-  'torch', 'vampire_crossbow', 'water', 'wounded',
+  'torch', 'water', 'wounded',
 ]);
+
+export function encodeAssetPath(rawPath) {
+  return String(rawPath || '')
+    .split('/')
+    .map((seg, i) => (i === 0 && seg === '.' ? '.' : encodeURIComponent(seg)))
+    .join('/');
+}
 
 function svgToDataUri(svg) {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg.trim())}`;
@@ -189,7 +196,7 @@ export function getTileAsset(tileIdOrFile) {
   const fallback = makeTileFallbackSvg(baseId || 'TILE');
   if (OFFICIAL_BP_TILES.has(baseId)) {
     const file = /\.(png|jpg|jpeg|webp)$/i.test(raw) ? raw : `${baseId}_BP.jpg`;
-    return { src: `./fan_bp_framed/${file}`, fallback, isRealAsset: true, tileId: baseId };
+    return { src: encodeAssetPath(`./fan_bp_framed/${file}`), fallback, isRealAsset: true, tileId: baseId };
   }
   warnMissing('tile', tileIdOrFile);
   return { src: fallback, fallback, isRealAsset: false, tileId: baseId || 'UNKNOWN' };
@@ -207,11 +214,12 @@ export function getSurvivorAsset(survivor) {
 
   const customSprite = typeof survivor === 'object' ? survivor?.sprite_asset || survivor?.portrait_asset : null;
   if (customSprite && typeof customSprite === 'string' && customSprite.trim().length > 0) {
-    return { src: customSprite, fallback, isRealAsset: true };
+    const src = customSprite.startsWith('data:') ? customSprite : encodeAssetPath(customSprite);
+    return { src, fallback, isRealAsset: true };
   }
   const file = SURVIVOR_STANDEE_FILES[key];
   if (file) {
-    return { src: `./standtee/${file}`, fallback, isRealAsset: true };
+    return { src: encodeAssetPath(`./standtee/${file}`), fallback, isRealAsset: true };
   }
   warnMissing('survivor', id);
   return { src: fallback, fallback, isRealAsset: false };
@@ -227,7 +235,7 @@ export function getSurvivorPortraitAsset(survivor) {
   const base = getSurvivorAsset(survivor);
   const file = SURVIVOR_HEAD_FILES[key];
   if (file) {
-    return { src: `./Sprite/head/${file}`, fallback: base.fallback, isRealAsset: true };
+    return { src: encodeAssetPath(`./Sprite/head/${file}`), fallback: base.fallback, isRealAsset: true };
   }
   return base;
 }
@@ -237,7 +245,7 @@ export function getZombieAsset(zombieType) {
   const fallback = makeZombieFallbackSvg(key || 'walker');
   const file = ZOMBIE_SPRITE_FILES[key];
   if (file) {
-    return { src: `./Sprite/Spwarm/${file}`, fallback, isRealAsset: true };
+    return { src: encodeAssetPath(`./Sprite/Spwarm/${file}`), fallback, isRealAsset: true };
   }
   warnMissing('zombie', zombieType);
   return { src: fallback, fallback, isRealAsset: false };
@@ -251,17 +259,22 @@ export function getCardAsset(cardId, label = null) {
   const key = String(cardId || '').toLowerCase().trim();
   const fallback = makeCardFallbackSvg(key || 'card', label);
   if (key === 'aaahh') {
-    return { src: './Card/aaahh.png', fallback, isRealAsset: true };
+    return { src: encodeAssetPath('./Card/aaahh.png'), fallback, isRealAsset: true };
   }
   if (key === 'wounded') {
-    return { src: './Card/wounded.png', fallback, isRealAsset: true };
+    return { src: encodeAssetPath('./Card/wounded.png'), fallback, isRealAsset: true };
   }
-  if (key.startsWith('spawn_')) {
-    return { src: `./Card/Zombic deck/${key}.png`, fallback, isRealAsset: true };
+  const spawnMatch = key.match(/^(?:bp_)?spawn[_-]?(\d+)$/) || key.match(/^(\d{1,2})$/);
+  if (spawnMatch) {
+    const num = Number(spawnMatch[1]);
+    if (Number.isInteger(num) && num >= 1 && num <= 54) {
+      const padded = String(num).padStart(2, '0');
+      return { src: encodeAssetPath(`./Card/Zombic deck/${padded}.png`), fallback, isRealAsset: true };
+    }
   }
   if (KNOWN_EQUIPMENT_IDS.has(key)) {
     const fileName = `${key.toUpperCase().replace(/_/g, ' ')}.png`;
-    return { src: `./Card/equipment/${fileName}`, fallback, isRealAsset: true };
+    return { src: encodeAssetPath(`./Card/equipment/${fileName}`), fallback, isRealAsset: true };
   }
   warnMissing('card', cardId);
   return { src: fallback, fallback, isRealAsset: false };
@@ -289,7 +302,7 @@ export function getTokenAsset(tokenType) {
   const entry = realTokenMap[key];
   if (entry) {
     return {
-      src: entry.src,
+      src: encodeAssetPath(entry.src),
       fallback: makeTokenFallbackSvg(entry.label, entry.accent),
       isRealAsset: true,
     };
@@ -329,7 +342,7 @@ export function getDoorAsset({ isOpen = false, colorLock = null, isVault = false
   const label = isOpen ? 'OPEN' : color === 'blue' ? 'B-DOOR' : color === 'green' ? 'G-DOOR' : 'DOOR';
   const fallback = makeTokenFallbackSvg(label, accent);
   return {
-    src: './Sprite/card/Open_Door_Button.png',
+    src: encodeAssetPath('./Sprite/card/Open_Door_Button.png'),
     fallback,
     isRealAsset: true,
   };
@@ -346,14 +359,14 @@ export function getUiAsset(uiKey) {
   const key = String(uiKey || '').toLowerCase();
   if (key === 'start_page' || key === 'cover') {
     return {
-      src: './UI/start page.jpeg',
+      src: encodeAssetPath('./UI/start page.jpeg'),
       fallback: makeTileFallbackSvg('BLACK PLAGUE'),
       isRealAsset: true,
     };
   }
   if (key === 'dashboard') {
     return {
-      src: './Sprite/Dashboard/dashboard.png',
+      src: encodeAssetPath('./Sprite/Dashboard/Background.png'),
       fallback: makeTokenFallbackSvg('DASH', '#d97706'),
       isRealAsset: true,
     };
@@ -378,6 +391,7 @@ export function applyImageAsset(imgEl, asset) {
 }
 
 export const AssetRegistry = Object.freeze({
+  encodeAssetPath,
   // M2-1 unified API
   getZombieAsset,
   getSurvivorAsset,

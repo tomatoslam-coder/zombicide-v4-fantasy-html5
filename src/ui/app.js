@@ -48,6 +48,9 @@ export class FantasyUiAdapter {
       EVENTS.DOOR_OPENED,
       EVENTS.SEARCH_RESOLVED,
       EVENTS.COMBAT_ATTACK_RESOLVED,
+      EVENTS.ENCHANTMENT_CAST,
+      EVENTS.ARMOR_ROLL_RESOLVED,
+      EVENTS.SURVIVOR_LEVELED_UP,
       EVENTS.DRAGON_FIRE_IGNITED,
       EVENTS.QUEST_OBJECTIVE_TAKEN,
       EVENTS.QUEST_DOOR_UNLOCKED,
@@ -336,7 +339,17 @@ export async function mountFantasyApp() {
     diceStage: document.getElementById('dice-stage'),
     spawnFlash: document.getElementById('spawn-flash-slot'),
     deathCutin: document.getElementById('death-cutin'),
+    radialMenu: document.getElementById('radial-menu'),
+    moreSubmenu: document.getElementById('more-submenu'),
+    combatBar: document.getElementById('combat-bar'),
+    buildingOrderBar: document.getElementById('building-order-bar'),
   };
+
+  // Prevent touch/pointer bleed-through on floating tactical HUD overlays
+  for (const hudEl of [dom.radialMenu, dom.moreSubmenu, dom.combatBar, dom.buildingOrderBar]) {
+    hudEl?.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+    hudEl?.addEventListener('click', (ev) => ev.stopPropagation());
+  }
 
   const showBanner = (msg, isError = false) => {
     if (!dom.banner || !dom.bannerText) return;
@@ -372,9 +385,31 @@ export async function mountFantasyApp() {
   let vfx = null;
   let sidebar = null;
 
-  const safeRun = (fn) => {
+  const syncUiStateFromSnapshot = () => {
+    const snap = adapter.getSnapshot();
+    if (snap?.quest_id) uiState.selectedQuestId = snap.quest_id;
+    if (Array.isArray(snap?.survivor_order) && snap.survivor_order.length > 0) {
+      uiState.selectedSurvivors = [...snap.survivor_order];
+      uiState.survivorCount = snap.survivor_order.length;
+    }
+  };
+
+  const persistAutosave = () => {
+    try {
+      const snap = adapter.getSnapshot();
+      if (snap && snap.quest_id && snap.current_phase) {
+        SaveManager.save(adapter.exportSavePayload());
+        refreshLoadButton();
+      }
+    } catch {
+      // ignore storage quota errors
+    }
+  };
+
+  const safeRun = (fn, { autosave = true } = {}) => {
     try {
       fn();
+      if (autosave) persistAutosave();
       refreshMatchView();
     } catch (err) {
       showBanner(err?.message || String(err), true);
@@ -399,6 +434,137 @@ export async function mountFantasyApp() {
     } else {
       dom.btnLoadGame.disabled = true;
       dom.btnLoadGameHint.textContent = '尚無存檔 / No Save Found';
+    }
+  };
+
+  const renderTacticalBars = (snap, availableActions) => {
+    const activeId = snap.active_survivor_id;
+    const isActTurn = Boolean(
+      activeId && snap.current_phase === PHASES.ACT_LOOP && availableActions?.is_active_turn && !snap.pending_input
+    );
+
+    if (dom.buildingOrderBar) {
+      if (snap.pending_input?.type === PENDING_INPUT_TYPES.ROOM_ORDER_CHOICE) {
+        const rooms = snap.pending_input.payload?.room_zone_ids || [];
+        dom.buildingOrderBar.innerHTML = '';
+        dom.buildingOrderBar.appendChild(
+          el('span', 'sb-meta-line', `🚪 多房間開門排序（${rooms.length} 房）`)
+        );
+        const btn = el('button', 'btn-xs btn-primary-sm', '開啟排序視窗');
+        btn.type = 'button';
+        btn.addEventListener('click', () => refreshMatchView());
+        dom.buildingOrderBar.appendChild(btn);
+        dom.buildingOrderBar.hidden = false;
+      } else {
+        dom.buildingOrderBar.hidden = true;
+        dom.buildingOrderBar.innerHTML = '';
+      }
+    }
+
+    if (!isActTurn) {
+      if (dom.radialMenu) dom.radialMenu.hidden = true;
+      if (dom.moreSubmenu) dom.moreSubmenu.hidden = true;
+      if (dom.combatBar) dom.combatBar.hidden = true;
+      return;
+    }
+
+    const actions = availableActions.actions || [];
+    const byType = new Map(actions.map((a) => [a.type, a]));
+
+    // 1. Half-Fan Steel-Blue Radial Menu (Primary Tactical Actions + More Toggle)
+    if (dom.radialMenu) {
+      dom.radialMenu.innerHTML = '';
+      const primarySpecs = [
+        { type: ACTION_TYPES.MOVE, label: '移動' },
+        { type: ACTION_TYPES.SEARCH, label: '搜索' },
+        { type: ACTION_TYPES.OPEN_DOOR, label: '開門' },
+        { type: ACTION_TYPES.TRADE, label: '交易' },
+        { type: ACTION_TYPES.REORGANIZE, label: '整理' },
+      ];
+      for (const spec of primarySpecs) {
+        const act = byType.get(spec.type);
+        if (!act) continue;
+        const btn = el('button', 'btn-xs btn-secondary-sm', `${spec.label} (${act.ap_cost ?? 0} AP)`);
+        btn.type = 'button';
+        btn.addEventListener('click', () => {
+          if (dom.moreSubmenu) dom.moreSubmenu.hidden = true;
+          if (spec.type === ACTION_TYPES.REORGANIZE) {
+            sidebar?.handlers?.onOpenReorganize?.(activeId);
+          } else {
+            sidebar?.handlers?.onActionIntent?.(act);
+          }
+        });
+        dom.radialMenu.appendChild(btn);
+      }
+
+      const moreBtn = el('button', 'btn-xs btn-secondary-sm', '更多 ▾');
+      moreBtn.type = 'button';
+      moreBtn.addEventListener('click', () => {
+        if (dom.moreSubmenu) dom.moreSubmenu.hidden = !dom.moreSubmenu.hidden;
+      });
+      dom.radialMenu.appendChild(moreBtn);
+      dom.radialMenu.hidden = false;
+    }
+
+    // 2. More Submenu (Secondary Actions)
+    if (dom.moreSubmenu) {
+      dom.moreSubmenu.innerHTML = '';
+      const secondarySpecs = [
+        { type: ACTION_TYPES.TAKE_OBJECTIVE, label: '拾取目標' },
+        { type: ACTION_TYPES.TAKE_VAULT_ITEM, label: '拿取密室寶物' },
+        { type: ACTION_TYPES.RELOAD, label: '裝填武器' },
+        { type: ACTION_TYPES.MAKE_NOISE, label: '製造噪音' },
+        { type: ACTION_TYPES.CONSUME_FOOD, label: '食用食物 (0 AP)' },
+        { type: ACTION_TYPES.ESCAPE, label: '撤離逃脫' },
+      ];
+      for (const spec of secondarySpecs) {
+        const act = byType.get(spec.type);
+        if (!act) continue;
+        const btn = el('button', 'btn-xs btn-secondary-sm', spec.label);
+        btn.type = 'button';
+        btn.addEventListener('click', () => {
+          dom.moreSubmenu.hidden = true;
+          sidebar?.handlers?.onActionIntent?.(act);
+        });
+        dom.moreSubmenu.appendChild(btn);
+      }
+      const endBtn = el('button', 'btn-xs btn-primary-sm', '結束此角色回合');
+      endBtn.type = 'button';
+      endBtn.addEventListener('click', () => {
+        dom.moreSubmenu.hidden = true;
+        sidebar?.handlers?.onEndSurvivorActivation?.();
+      });
+      dom.moreSubmenu.appendChild(endBtn);
+    }
+
+    // 3. Floating Combat Bar (Bottom-Left)
+    if (dom.combatBar) {
+      dom.combatBar.innerHTML = '';
+      const combatSpecs = [
+        { type: ACTION_TYPES.ATTACK_MELEE, label: '⚔ 近戰' },
+        { type: ACTION_TYPES.ATTACK_RANGED, label: '🏹 遠程' },
+        { type: ACTION_TYPES.ATTACK_MAGIC, label: '✨ 魔法' },
+        { type: ACTION_TYPES.THROW_DRAGON_BILE, label: '🧪 龍膽' },
+        { type: ACTION_TYPES.IGNITE_DRAGON_FIRE, label: '🔥 龍火' },
+        { type: ACTION_TYPES.BLOODLUST, label: '🩸 嗜血' },
+      ];
+      let count = 0;
+      for (const spec of combatSpecs) {
+        const act = byType.get(spec.type);
+        if (!act) continue;
+        const btn = el('button', 'btn-xs btn-primary-sm', `${spec.label} (${act.ap_cost ?? 0})`);
+        btn.type = 'button';
+        btn.addEventListener('click', () => {
+          if (spec.type === ACTION_TYPES.BLOODLUST) {
+            sidebar?.handlers?.onOpenBloodlust?.(act);
+          } else {
+            sidebar?.handlers?.onActionIntent?.(act);
+          }
+        });
+        dom.combatBar.appendChild(btn);
+        count += 1;
+      }
+      dom.combatBar.hidden = count === 0;
     }
   };
 
@@ -445,6 +611,8 @@ export async function mountFantasyApp() {
       availableActions,
       dashboard,
     });
+
+    renderTacticalBars(snap, availableActions);
 
     if (snap.game_over?.is_over) {
       modals.close();
@@ -854,7 +1022,7 @@ export async function mountFantasyApp() {
         const svZone = adapter.getSnapshot().survivors?.[payload.survivor_id]?.zone_id;
         if (svZone) vfx.playArmorBlockFlash(svZone, payload.blocked_wounds);
       }
-    } else if (evName === EVENTS.SURVIVOR_LEVEL_UP) {
+    } else if (evName === EVENTS.SURVIVOR_LEVELED_UP) {
       const svZone = adapter.getSnapshot().survivors?.[payload?.survivor_id]?.zone_id;
       if (svZone) vfx.playLevelUpRadiance(svZone, payload?.new_level || payload?.tier || 'YELLOW');
     } else if (evName === EVENTS.DRAGON_FIRE_IGNITED) {
@@ -911,6 +1079,8 @@ export async function mountFantasyApp() {
       const text = await file.text();
       const payload = SaveManager.parseUploadedJson(text);
       adapter.loadFromSavePayload(payload);
+      syncUiStateFromSnapshot();
+      persistAutosave();
       if (dom.systemMenuBackdrop) dom.systemMenuBackdrop.hidden = true;
       showScreen('match');
       refreshMatchView();
@@ -962,7 +1132,10 @@ export async function mountFantasyApp() {
         );
         btn.addEventListener('click', () => {
           uiState.selectedQuestId = q.quest_id;
-          if (q.required_survivor_count) uiState.survivorCount = q.required_survivor_count;
+          if (q.required_survivor_count) {
+            uiState.survivorCount = q.required_survivor_count;
+            uiState.selectedSurvivors = roster.slice(0, uiState.survivorCount).map((s) => s.id);
+          }
           renderWizard();
         });
         grid.appendChild(btn);
@@ -1007,6 +1180,7 @@ export async function mountFantasyApp() {
     }
 
     if (dom.btnWizardBack) dom.btnWizardBack.disabled = uiState.wizardStep === 1;
+    if (dom.btnWizardRandom) dom.btnWizardRandom.hidden = uiState.wizardStep !== 3;
     if (dom.btnWizardNext) dom.btnWizardNext.hidden = uiState.wizardStep === 3;
     if (dom.btnWizardStart) {
       dom.btnWizardStart.hidden = uiState.wizardStep !== 3;
@@ -1023,17 +1197,29 @@ export async function mountFantasyApp() {
     renderWizard();
   });
   dom.btnLoadGame?.addEventListener('click', () => {
-    safeRun(() => {
-      const payload = SaveManager.load();
-      if (!payload) return;
-      adapter.loadFromSavePayload(payload);
-      showScreen('match');
-      refreshMatchView();
-    });
+    safeRun(
+      () => {
+        const payload = SaveManager.load();
+        if (!payload) return;
+        adapter.loadFromSavePayload(payload);
+        syncUiStateFromSnapshot();
+        showScreen('match');
+      },
+      { autosave: false }
+    );
   });
   dom.btnWizardCancel?.addEventListener('click', () => showScreen('title'));
   dom.btnWizardBack?.addEventListener('click', () => {
     uiState.wizardStep = Math.max(1, uiState.wizardStep - 1);
+    renderWizard();
+  });
+  dom.btnWizardRandom?.addEventListener('click', () => {
+    const roster = [...(adapter.getSurvivorRoster().official || [])];
+    for (let i = roster.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [roster[i], roster[j]] = [roster[j], roster[i]];
+    }
+    uiState.selectedSurvivors = roster.slice(0, uiState.survivorCount).map((s) => s.id);
     renderWizard();
   });
   dom.btnWizardNext?.addEventListener('click', () => {
@@ -1044,27 +1230,43 @@ export async function mountFantasyApp() {
     safeRun(() => {
       adapter.startQuest(uiState.selectedQuestId, uiState.selectedSurvivors);
       showScreen('match');
-      refreshMatchView();
     });
   });
 
-  // Boot Fantasy Datasets
-  try {
-    const datasets = await BrowserDataLoader.loadAllFromBrowser('./data');
-    const bootRes = adapter.boot(datasets);
-    if (!bootRes.ok) {
-      throw new Error(`Boot failed: ${JSON.stringify(bootRes.errors)}`);
+  // Boot Fantasy Datasets (with explicit APP_ERROR recovery controls)
+  const bootDatasets = async () => {
+    try {
+      if (dom.titleBootStatus) {
+        dom.titleBootStatus.textContent = '載入 Black Plague 資料中 / Loading datasets...';
+      }
+      const datasets = await BrowserDataLoader.loadAllFromBrowser('./data');
+      const bootRes = adapter.boot(datasets);
+      if (!bootRes.ok) {
+        throw new Error(`Boot failed: ${JSON.stringify(bootRes.errors)}`);
+      }
+      if (dom.titleBootStatus) {
+        dom.titleBootStatus.textContent = `✓ Black Plague 核心就緒 · ${bootRes.hook_audit.equipment_hooks_audited} Equip Hooks · ${bootRes.hook_audit.quest_rules_audited} Quest Rules`;
+      }
+      refreshLoadButton();
+    } catch (err) {
+      const msg = err?.message || String(err);
+      if (dom.titleBootStatus) {
+        dom.titleBootStatus.innerHTML = '';
+        dom.titleBootStatus.appendChild(el('div', 'modal-alert is-danger', `✕ 載入失敗：${msg}`));
+        const recRow = el('div', 'modal-footer-row');
+        const retryBtn = el('button', 'btn-primary-sm', '🔄 重試載入 / Retry Boot');
+        retryBtn.type = 'button';
+        retryBtn.addEventListener('click', () => bootDatasets());
+        const titleBtn = el('button', 'btn-secondary-sm', '🏠 返回標題 / Title');
+        titleBtn.type = 'button';
+        titleBtn.addEventListener('click', () => showScreen('title'));
+        recRow.append(retryBtn, titleBtn);
+        dom.titleBootStatus.appendChild(recRow);
+      }
+      showBanner(msg, true);
     }
-    if (dom.titleBootStatus) {
-      dom.titleBootStatus.textContent = `✓ Black Plague 核心就緒 · ${bootRes.hook_audit.equipment_hooks_audited} Equip Hooks · ${bootRes.hook_audit.quest_rules_audited} Quest Rules`;
-    }
-    refreshLoadButton();
-  } catch (err) {
-    if (dom.titleBootStatus) {
-      dom.titleBootStatus.textContent = `✕ 載入失敗：${err?.message || err}`;
-    }
-    showBanner(err?.message || String(err), true);
-  }
+  };
+  await bootDatasets();
 
   return adapter;
 }

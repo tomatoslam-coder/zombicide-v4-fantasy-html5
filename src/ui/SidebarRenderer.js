@@ -80,6 +80,52 @@ const ACTION_ICON_MAP = Object.freeze({
   [ACTION_TYPES.CONSUME_FOOD]: 'food',
 });
 
+const ACTION_ZH_LABELS = Object.freeze({
+  [ACTION_TYPES.MOVE]: '移動',
+  [ACTION_TYPES.OPEN_DOOR]: '開門',
+  [ACTION_TYPES.SEARCH]: '搜索',
+  [ACTION_TYPES.REORGANIZE]: '整理背包',
+  [ACTION_TYPES.TRADE]: '交易',
+  [ACTION_TYPES.TAKE_OBJECTIVE]: '拾取目標',
+  [ACTION_TYPES.TAKE_VAULT_ITEM]: '拿取密室寶物',
+  [ACTION_TYPES.MAKE_NOISE]: '製造噪音',
+  [ACTION_TYPES.RELOAD]: '裝填武器',
+  [ACTION_TYPES.ATTACK_MELEE]: '近戰攻擊',
+  [ACTION_TYPES.ATTACK_RANGED]: '遠程射擊',
+  [ACTION_TYPES.ATTACK_MAGIC]: '魔法攻擊',
+  [ACTION_TYPES.THROW_DRAGON_BILE]: '投擲龍膽',
+  [ACTION_TYPES.IGNITE_DRAGON_FIRE]: '點燃龍火',
+  [ACTION_TYPES.ENCHANT]: '施放附魔',
+  [ACTION_TYPES.CONSUME_FOOD]: '食用食物',
+  [ACTION_TYPES.ESCAPE]: '撤離逃脫',
+  [ACTION_TYPES.BLOODLUST]: '嗜血突擊',
+  [ACTION_TYPES.SPRINT]: '衝刺',
+  [ACTION_TYPES.CHARGE]: '衝鋒',
+  [ACTION_TYPES.JUMP]: '跳躍',
+  [ACTION_TYPES.SHOVE]: '推擊',
+  [ACTION_TYPES.BORN_LEADER]: '天生領袖',
+  [ACTION_TYPES.LIFESAVER]: '救星',
+  [ACTION_TYPES.MANA_BLAST]: '魔力爆破',
+  [ACTION_TYPES.TAUNT]: '嘲諷',
+  [ACTION_TYPES.LOUD]: '巨響',
+  [ACTION_TYPES.TRANSMUTATION]: '鍊金轉換',
+});
+
+const CONDITION_ZH_LABELS = Object.freeze({
+  COLLECT_OBJECTIVES: '收集目標標記',
+  ALL_OBJECTIVES: '收集所有目標',
+  COLLECT_COLORED_OBJECTIVES: '收集指定顏色目標',
+  ALL_SURVIVORS_REACH_EXIT: '全體倖存者抵達出口',
+  REACH_EXIT: '抵達出口區',
+  REACH_ZONE: '抵達指定區域',
+  KILL_NECROMANCER: '擊殺死靈法師',
+  KILL_ABOMINATION: '擊殺憎惡',
+  COLLECT_VAULT_ARTIFACTS: '取得密室神器',
+  COLLECT_FOOD: '收集食物補給',
+  DANGER_LEVEL_RED: '達到紅色危險等級',
+  OPEN_DOOR: '開啟指定任務門',
+});
+
 export class SidebarRenderer {
   constructor({ scrollBodyEl, pinnedFooterEl, handlers = {} }) {
     this.scrollBodyEl = scrollBodyEl;
@@ -140,7 +186,7 @@ export class SidebarRenderer {
       titleBtn,
       el('span', `danger-badge danger-${String(snap.team_max_danger_level || 'BLUE').toLowerCase()}`, snap.team_max_danger_level || 'BLUE')
     );
-    const metaRow = el('div', 'sb-meta-line', `Round ${snap.round_number || 1} · ${PHASE_LABELS[snap.current_phase] || snap.current_phase}`);
+    const metaRow = el('div', 'sb-meta-line', `第 ${snap.round_number || 1} 回合 · ${PHASE_LABELS[snap.current_phase] || snap.current_phase}`);
     headerCard.append(titleRow, metaRow);
 
     if (this._questExpanded && questProgress) {
@@ -150,11 +196,12 @@ export class SidebarRenderer {
       if (Array.isArray(questProgress.conditions) && questProgress.conditions.length > 0) {
         const list = el('ul', 'sb-cond-list');
         for (const c of questProgress.conditions) {
-          const stepPrefix = questProgress.ordered ? `Step ${c.step} · ` : '';
+          const stepPrefix = questProgress.ordered ? `步驟 ${c.step} · ` : '';
+          const condLabel = CONDITION_ZH_LABELS[c.type] || c.description || c.type;
           const li = el(
             'li',
             `sb-cond-item ${c.satisfied ? 'is-done' : ''}`,
-            `${c.satisfied ? '✓' : '○'} ${stepPrefix}${c.type} (${c.current}/${c.target})`
+            `${c.satisfied ? '✓' : '○'} ${stepPrefix}${condLabel} (${c.current}/${c.target})`
           );
           list.appendChild(li);
         }
@@ -203,13 +250,15 @@ export class SidebarRenderer {
       applyImageAsset(avatar, AssetRegistry.getSurvivorPortraitAsset(sv));
 
       const info = el('div', 'sb-sv-info');
+      const maxHp = sv.max_wounds ?? 3;
+      const curHp = Math.max(0, maxHp - (sv.wounds || 0));
       info.append(
         el('div', 'sb-sv-name', `${sv.name || svId} · ${sv.xp} XP`),
         el(
           'div',
           'sb-sv-stats',
           sv.is_alive
-            ? `AP ${sv.ap_remaining} · HP ${sv.max_wounds - sv.wounds}/${sv.max_wounds}${sv.rotten_active ? ' · ROTTEN' : ''}${sv.has_escaped ? ' · ESCAPED' : ''}`
+            ? `AP ${sv.ap_remaining} · HP ${curHp}/${maxHp}${sv.rotten_active ? ' · ROTTEN' : ''}${sv.has_escaped ? ' · ESCAPED' : ''}`
             : 'FALLEN'
         )
       );
@@ -404,8 +453,9 @@ export class SidebarRenderer {
           continue;
         }
         const iconName = ACTION_ICON_MAP[act.type] || 'ap';
+        const zhLabel = ACTION_ZH_LABELS[act.type] || act.type;
         btnGrid.appendChild(
-          makeActionBtn('sb-action-btn', iconName, `${act.type} (${act.ap_cost ?? 0} AP)`, act.type, () =>
+          makeActionBtn('sb-action-btn', iconName, `${zhLabel} (${act.ap_cost ?? 0} AP)`, act.type, () =>
             this.handlers.onActionIntent?.(act)
           )
         );

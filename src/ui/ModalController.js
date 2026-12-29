@@ -136,6 +136,45 @@ export function isWoundAllocComplete(state) {
   return allocated === state.total;
 }
 
+// =========================================================================
+// PURE SPLIT_CHOICE BALANCED ASSIGNMENT HELPERS (M2-5, Headless-Testable)
+// =========================================================================
+
+export function createSplitChoiceState(nextSteps = [], totalZombies = 1) {
+  const k = Math.max(1, nextSteps.length);
+  const n = Math.max(1, Number(totalZombies) || 1);
+  const minPerPath = Math.floor(n / k);
+  const maxPerPath = Math.ceil(n / k);
+  const assignments = {};
+  let rem = n - minPerPath * k;
+  for (const zId of nextSteps) {
+    assignments[zId] = minPerPath + (rem > 0 ? 1 : 0);
+    if (rem > 0) rem -= 1;
+  }
+  return { total: n, nextSteps: [...nextSteps], minPerPath, maxPerPath, assignments };
+}
+
+export function adjustSplitChoice(state, zoneId, delta) {
+  if (!(zoneId in state.assignments)) return state;
+  const nextVal = state.assignments[zoneId] + delta;
+  if (nextVal < state.minPerPath || nextVal > state.maxPerPath) return state;
+  const allocated = Object.values(state.assignments).reduce((a, b) => a + b, 0);
+  if (delta > 0 && allocated + delta > state.total) return state;
+  return {
+    ...state,
+    assignments: { ...state.assignments, [zoneId]: nextVal },
+  };
+}
+
+export function isSplitChoiceValid(state) {
+  const sum = Object.values(state.assignments).reduce((a, b) => a + b, 0);
+  if (sum !== state.total) return false;
+  return state.nextSteps.every((zId) => {
+    const c = state.assignments[zId] ?? 0;
+    return c >= state.minPerPath && c <= state.maxPerPath;
+  });
+}
+
 export class ModalController {
   constructor({ backdropEl, containerEl, charIdOverlayEl = null, gameOverOverlayEl = null }) {
     this.backdropEl = backdropEl;
@@ -756,12 +795,78 @@ export class ModalController {
     const skillById = new Map((skillCatalog || []).map((sk) => [sk.id, sk]));
 
     if (pending.type === PENDING_INPUT_TYPES.START_EQUIP_ALLOC) {
-      card.appendChild(el('p', 'modal-desc', '為每位倖存者分配至少 1 張灰背起始裝備（或點擊「一鍵平均分配」快速開局）。'));
-      const autoBtn = el('button', 'btn-primary-sm', '⚡ 一鍵分配起始裝備並開始任務');
+      card.classList.add('modal-wide');
+      const cards = payload.available_cards || snap.decks?.starting_grey_pool || [];
+      const svIds = payload.survivor_ids || snap.survivor_order || [];
+      const assignment = new Map();
+      cards.forEach((c, idx) => {
+        if (svIds.length > 0) assignment.set(c.instance_id, svIds[idx % svIds.length]);
+      });
+
+      card.appendChild(
+        el('p', 'modal-desc', '為每位倖存者分配至少 1 張灰背起始裝備（可逐件指派，或點擊「一鍵平均分配」快速開局）。')
+      );
+
+      const listEl = el('div', 'modal-btn-list');
+      const statusEl = el('div', 'sb-meta-line', '');
+      const confirmManualBtn = el('button', 'btn-primary-sm', '✓ 確認手動分配並開始任務');
+      confirmManualBtn.type = 'button';
+
+      const buildAllocMap = () => {
+        const allocations = {};
+        for (const id of svIds) allocations[id] = [];
+        for (const c of cards) {
+          const owner = assignment.get(c.instance_id);
+          if (owner && allocations[owner]) allocations[owner].push(c.instance_id);
+        }
+        return allocations;
+      };
+
+      const rerenderManual = () => {
+        listEl.innerHTML = '';
+        for (const c of cards) {
+          const row = el('div', 'wound-stepper-row');
+          const left = el('div', 'sb-slot-card-row');
+          const img = el('img', 'sb-slot-thumb');
+          img.alt = c.name || c.id;
+          applyImageAsset(img, AssetRegistry.getCardAsset(c.id, c.name));
+          left.append(img, el('span', 'reorg-item-name', c.name || c.id));
+
+          const btns = el('div', 'reorg-item-btns');
+          const curOwner = assignment.get(c.instance_id);
+          for (const svId of svIds) {
+            const svName = snap.survivors?.[svId]?.name || svId;
+            const b = el('button', `btn-xs btn-secondary-sm ${curOwner === svId ? 'is-selected' : ''}`, svName);
+            b.type = 'button';
+            b.dataset.cardId = c.instance_id;
+            b.dataset.survivorId = svId;
+            b.addEventListener('click', () => {
+              assignment.set(c.instance_id, svId);
+              rerenderManual();
+            });
+            btns.appendChild(b);
+          }
+          row.append(left, btns);
+          listEl.appendChild(row);
+        }
+        const allocs = buildAllocMap();
+        const missing = svIds.filter((id) => (allocs[id] || []).length === 0);
+        if (missing.length > 0) {
+          statusEl.textContent = `尚有倖存者未獲分配裝備：${missing.join(', ')}`;
+          confirmManualBtn.disabled = true;
+        } else {
+          statusEl.textContent = '✓ 所有倖存者均已獲得至少 1 張起始裝備';
+          confirmManualBtn.disabled = false;
+        }
+      };
+
+      confirmManualBtn.addEventListener('click', () => {
+        onSubmit({ type: PENDING_INPUT_TYPES.START_EQUIP_ALLOC, allocations: buildAllocMap() });
+      });
+
+      const autoBtn = el('button', 'btn-secondary-sm', '⚡ 一鍵平均分配並開始任務');
       autoBtn.type = 'button';
       autoBtn.addEventListener('click', () => {
-        const cards = payload.available_cards || [];
-        const svIds = payload.survivor_ids || snap.survivor_order || [];
         const allocations = {};
         svIds.forEach((id, idx) => {
           const c = cards[idx];
@@ -769,7 +874,11 @@ export class ModalController {
         });
         onSubmit({ type: PENDING_INPUT_TYPES.START_EQUIP_ALLOC, allocations });
       });
-      card.appendChild(autoBtn);
+
+      const footer = el('div', 'modal-footer-row');
+      footer.append(autoBtn, confirmManualBtn);
+      rerenderManual();
+      card.append(listEl, statusEl, footer);
     } else if (pending.type === PENDING_INPUT_TYPES.LEVEL_UP_CHOICE) {
       card.appendChild(
         el('p', 'modal-desc', `🎖 倖存者 ${payload.survivor_id} 升級至 ${payload.tier}！請選擇 1 項解鎖技能：`)
@@ -988,21 +1097,140 @@ export class ModalController {
       }
       card.appendChild(row);
     } else if (pending.type === PENDING_INPUT_TYPES.ROOM_ORDER_CHOICE) {
-      const rooms = payload.room_zone_ids || [];
-      card.appendChild(el('p', 'modal-desc', `多房間建築開門生成（共 ${rooms.length} 房）：確認預設順序或反轉順序。`));
-      const row = el('div', 'modal-btn-list');
-      const forwardBtn = el('button', 'btn-primary-sm', `預設順序：${rooms.join(' → ')}`);
-      forwardBtn.type = 'button';
-      forwardBtn.addEventListener('click', () =>
-        onSubmit({ type: PENDING_INPUT_TYPES.ROOM_ORDER_CHOICE, room_order: [...rooms] })
-      );
-      const revBtn = el('button', 'btn-secondary-sm', `反轉順序：${[...rooms].reverse().join(' → ')}`);
+      let customOrder = [...(payload.room_zone_ids || [])];
+      card.appendChild(el('p', 'modal-desc', `多房間建築開門生成（共 ${customOrder.length} 房）：可自由調整開門生成順序，或套用預設／反轉順序。`));
+      const orderList = el('div', 'modal-btn-list');
+      const rerenderOrder = () => {
+        orderList.innerHTML = '';
+        customOrder.forEach((zId, idx) => {
+          const row = el('div', 'wound-stepper-row');
+          row.appendChild(el('span', 'reorg-item-name', `${idx + 1}. 房間 ${zId}`));
+          const ctrls = el('div', 'wound-stepper-controls');
+          const upBtn = el('button', 'btn-xs btn-secondary-sm', '↑');
+          upBtn.type = 'button';
+          upBtn.disabled = idx === 0;
+          upBtn.addEventListener('click', () => {
+            [customOrder[idx - 1], customOrder[idx]] = [customOrder[idx], customOrder[idx - 1]];
+            rerenderOrder();
+          });
+          const downBtn = el('button', 'btn-xs btn-secondary-sm', '↓');
+          downBtn.type = 'button';
+          downBtn.disabled = idx === customOrder.length - 1;
+          downBtn.addEventListener('click', () => {
+            [customOrder[idx + 1], customOrder[idx]] = [customOrder[idx], customOrder[idx + 1]];
+            rerenderOrder();
+          });
+          ctrls.append(upBtn, downBtn);
+          row.appendChild(ctrls);
+          orderList.appendChild(row);
+        });
+      };
+      rerenderOrder();
+      const actionRow = el('div', 'modal-footer-row');
+      const revBtn = el('button', 'btn-secondary-sm', '⇄ 反轉順序');
       revBtn.type = 'button';
-      revBtn.addEventListener('click', () =>
-        onSubmit({ type: PENDING_INPUT_TYPES.ROOM_ORDER_CHOICE, room_order: [...rooms].reverse() })
+      revBtn.addEventListener('click', () => {
+        customOrder = [...customOrder].reverse();
+        rerenderOrder();
+      });
+      const confirmBtn = el('button', 'btn-primary-sm', '✓ 確認此順序開門');
+      confirmBtn.type = 'button';
+      confirmBtn.addEventListener('click', () =>
+        onSubmit({ type: PENDING_INPUT_TYPES.ROOM_ORDER_CHOICE, room_order: [...customOrder] })
       );
-      row.append(forwardBtn, revBtn);
+      actionRow.append(revBtn, confirmBtn);
+      card.append(orderList, actionRow);
+    } else if (pending.type === PENDING_INPUT_TYPES.PATH_CHOICE) {
+      const steps = payload.next_steps || [];
+      const count = (payload.zombie_ids || []).length;
+      card.appendChild(
+        el(
+          'p',
+          'modal-desc',
+          `🧭 喪屍等距路徑抉擇（${payload.zombie_type || 'zombie'} ×${count} · 自 ${payload.from_zone_id || ''} 出發）：請選擇前進區域：`
+        )
+      );
+      const row = el('div', 'modal-btn-list');
+      for (const zId of steps) {
+        const b = el('button', 'btn-primary-sm', `➡ 移往區域 ${zId}`);
+        b.type = 'button';
+        b.dataset.targetZoneId = zId;
+        b.addEventListener('click', () =>
+          onSubmit({ type: PENDING_INPUT_TYPES.PATH_CHOICE, target_zone_id: zId })
+        );
+        row.appendChild(b);
+      }
       card.appendChild(row);
+    } else if (pending.type === PENDING_INPUT_TYPES.SPLIT_CHOICE) {
+      const steps = payload.next_steps || [];
+      const total = (payload.zombie_ids || []).length;
+      if (payload.mode === 'SINGLE_TIE' || total <= 1) {
+        card.appendChild(
+          el(
+            'p',
+            'modal-desc',
+            `🔀 單隻喪屍等距平手（${payload.zombie_type || 'zombie'} · 自 ${payload.from_zone_id || ''}）：請選擇前進路線：`
+          )
+        );
+        const row = el('div', 'modal-btn-list');
+        for (const zId of steps) {
+          const b = el('button', 'btn-primary-sm', `➡ 前往區域 ${zId}`);
+          b.type = 'button';
+          b.dataset.targetZoneId = zId;
+          b.addEventListener('click', () =>
+            onSubmit({ type: PENDING_INPUT_TYPES.SPLIT_CHOICE, target_zone_id: zId })
+          );
+          row.appendChild(b);
+        }
+        card.appendChild(row);
+      } else {
+        let splitState = createSplitChoiceState(steps, total);
+        const descEl = el('p', 'modal-desc', '');
+        const listEl = el('div', 'modal-btn-list');
+        const confirmBtn = el('button', 'btn-primary-sm', '✓ 確認喪屍分裂分配');
+        confirmBtn.type = 'button';
+
+        const rerenderSplit = () => {
+          const used = Object.values(splitState.assignments).reduce((a, b) => a + b, 0);
+          descEl.textContent = `🔀 喪屍分裂分配（${payload.zombie_type || 'zombie'} 共 ${total} 隻，每路需 ${splitState.minPerPath}–${splitState.maxPerPath} 隻 · 已分 ${used}/${total}）：`;
+          listEl.innerHTML = '';
+          for (const zId of steps) {
+            const c = splitState.assignments[zId] ?? 0;
+            const row = el('div', 'wound-stepper-row');
+            row.appendChild(el('span', 'reorg-item-name', `路線 → 區域 ${zId}`));
+            const ctrls = el('div', 'wound-stepper-controls');
+            const minusBtn = el('button', 'btn-xs btn-secondary-sm', '−');
+            minusBtn.type = 'button';
+            minusBtn.disabled = c <= splitState.minPerPath;
+            minusBtn.addEventListener('click', () => {
+              splitState = adjustSplitChoice(splitState, zId, -1);
+              rerenderSplit();
+            });
+            const cnt = el('span', 'wound-stepper-count', String(c));
+            const plusBtn = el('button', 'btn-xs btn-secondary-sm', '+');
+            plusBtn.type = 'button';
+            plusBtn.disabled = c >= splitState.maxPerPath || used >= splitState.total;
+            plusBtn.addEventListener('click', () => {
+              splitState = adjustSplitChoice(splitState, zId, 1);
+              rerenderSplit();
+            });
+            ctrls.append(minusBtn, cnt, plusBtn);
+            row.appendChild(ctrls);
+            listEl.appendChild(row);
+          }
+          confirmBtn.disabled = !isSplitChoiceValid(splitState);
+        };
+
+        confirmBtn.addEventListener('click', () => {
+          if (!isSplitChoiceValid(splitState)) return;
+          onSubmit({
+            type: PENDING_INPUT_TYPES.SPLIT_CHOICE,
+            assignments: { ...splitState.assignments },
+          });
+        });
+        rerenderSplit();
+        card.append(descEl, listEl, confirmBtn);
+      }
     } else if (pending.type === PENDING_INPUT_TYPES.NECRO_REMOVE) {
       const tokens = payload.removable_token_ids || [];
       card.appendChild(el('p', 'modal-desc', '擊殺死靈法師！請選擇移除 1 枚生成點：'));

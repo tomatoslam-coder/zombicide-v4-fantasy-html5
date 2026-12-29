@@ -261,7 +261,7 @@ test('M2-4-04: Multi-survivor WOUND_ALLOC stepper splits 2 wounds across 2 survi
 test('M2-4-05: Zero missing static image files across AssetRegistry, manifest.json, index.html, and styles.css', () => {
   const missing = [];
   const checkRel = (relPath, source) => {
-    const clean = relPath.replace(/^\.\//, '');
+    const clean = decodeURIComponent(relPath).replace(/^\.\//, '');
     const full = path.join(ROOT, clean);
     if (!fs.existsSync(full)) missing.push(`${source}: ${relPath}`);
   };

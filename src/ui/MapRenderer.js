@@ -148,9 +148,16 @@ export class MapRenderer {
       } else if (this._activePointers.size === 2) {
         this._drag = null;
         const pts = [...this._activePointers.values()];
+        const rect = this.viewportEl.getBoundingClientRect();
+        const midX = (pts[0].x + pts[1].x) / 2 - rect.left;
+        const midY = (pts[0].y + pts[1].y) / 2 - rect.top;
         this._pinch = {
           startDist: Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y)),
           origZoom: this.camera.zoom,
+          origPanX: this.camera.panX,
+          origPanY: this.camera.panY,
+          worldX: (midX - this.camera.panX) / this.camera.zoom,
+          worldY: (midY - this.camera.panY) / this.camera.zoom,
         };
       }
     });
@@ -161,9 +168,15 @@ export class MapRenderer {
 
       if (this._activePointers.size === 2 && this._pinch) {
         const pts = [...this._activePointers.values()];
+        const rect = this.viewportEl.getBoundingClientRect();
+        const curMidX = (pts[0].x + pts[1].x) / 2 - rect.left;
+        const curMidY = (pts[0].y + pts[1].y) / 2 - rect.top;
         const curDist = Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
         const ratio = curDist / this._pinch.startDist;
-        this.camera.zoom = clamp(this._pinch.origZoom * ratio, 0.35, 2.4);
+        const nextZoom = clamp(this._pinch.origZoom * ratio, 0.35, 2.4);
+        this.camera.zoom = nextZoom;
+        this.camera.panX = curMidX - this._pinch.worldX * nextZoom;
+        this.camera.panY = curMidY - this._pinch.worldY * nextZoom;
         this.applyTransform();
         return;
       }
@@ -201,8 +214,25 @@ export class MapRenderer {
     this.viewportEl.addEventListener('lostpointercapture', endPointer);
   }
 
+  _clampPan() {
+    if (!this.viewportEl) return;
+    const rect = this.viewportEl.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const scaledW = this.boardWidth * this.camera.zoom;
+    const scaledH = this.boardHeight * this.camera.zoom;
+    const marginX = Math.max(120, rect.width * 0.25);
+    const marginY = Math.max(100, rect.height * 0.25);
+    const minPanX = rect.width - scaledW - marginX;
+    const maxPanX = marginX;
+    const minPanY = rect.height - scaledH - marginY;
+    const maxPanY = marginY;
+    this.camera.panX = clamp(this.camera.panX, Math.min(minPanX, maxPanX), Math.max(minPanX, maxPanX));
+    this.camera.panY = clamp(this.camera.panY, Math.min(minPanY, maxPanY), Math.max(minPanY, maxPanY));
+  }
+
   applyTransform() {
     if (!this.worldEl) return;
+    this._clampPan();
     const { panX, panY, zoom, rotationDeg, tiltEnabled } = this.camera;
     const tilt = tiltEnabled ? 'perspective(1200px) rotateX(24deg)' : 'none';
     this.worldEl.style.width = `${this.boardWidth}px`;

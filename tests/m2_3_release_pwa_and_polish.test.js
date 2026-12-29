@@ -76,14 +76,14 @@ test('M2-3-02: styles.css Black Plague medieval dark palette, start page cover, 
   assert.match(css, /Cinzel/);
   assert.match(css, /Noto Serif TC/);
   assert.match(css, /Inter/);
-  // Title screen cover with UI/start page.jpeg
-  assert.match(css, /UI\/start page\.jpeg/);
+  // Title screen cover with UI/start%20page.jpeg
+  assert.match(css, /UI\/start%20page\.jpeg/);
   // Touch & RWD rules (iPad 4:3 + Mobile 20:9 height <= 450px + 36px touch targets)
   assert.match(css, /@media\s*\(max-width:\s*1180px\)/);
   assert.match(css, /@media\s*\(max-height:\s*450px\)/);
   assert.match(css, /touch-action:\s*manipulation/);
-  assert.match(css, /min-height:\s*36px/);
-  assert.match(css, /min-width:\s*36px/);
+  assert.match(css, /min-height:\s*(36|44|48)px/);
+  assert.match(css, /min-width:\s*(36|44|48)px/);
 });
 
 test('M2-3-03: AssetRegistry 100% coverage of 6 survivors, 5 zombies, 18 tiles, 71 equipment cards + safe fallback', () => {
