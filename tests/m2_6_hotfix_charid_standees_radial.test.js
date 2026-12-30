@@ -52,12 +52,12 @@ test('M2-6-02: P1 2.5D upright standee billboard, widened multi-actor spacing, a
   assert.match(mapSrc, /\*\s*50\b/);
 });
 
-test('M2-6-03: P1 Sidebar Start Turn / Radial Menu CTA, pre-activation hint, map standee auto-activate & sw.js v4', () => {
+test('M2-6-03: P1 Sidebar Radial Menu CTA, map standee auto-activate & sw.js >= v4 (M2-9 aligned)', () => {
   const sbSrc = fs.readFileSync(path.join(ROOT, 'src/ui/SidebarRenderer.js'), 'utf8');
-  assert.ok(sbSrc.includes("dataset.cta = 'start-turn'"), 'Sidebar must render Start Turn CTA when survivor is ready');
   assert.ok(sbSrc.includes("dataset.cta = 'focus-radial'"), 'Sidebar must render Open/Focus Radial Menu CTA when survivor is active');
-  assert.ok(sbSrc.includes('sb-turn-hint'), 'Sidebar must show concise Chinese hint before activation');
-  assert.ok(sbSrc.includes('啟動回合'), 'CTA text must include 啟動回合');
+  assert.equal(sbSrc.includes("dataset.cta = 'start-turn'"), false, 'M2-9 removed redundant start-turn CTA');
+  assert.equal(sbSrc.includes('sb-turn-hint'), false, 'M2-9 removed redundant pre-activation hint');
+  assert.equal(sbSrc.includes('啟動回合'), false, 'M2-9 removed redundant 啟動回合 label');
 
   const appSrc = fs.readFileSync(path.join(ROOT, 'src/ui/app.js'), 'utf8');
   assert.ok(appSrc.includes('onFocusRadialMenu'), 'app.js must wire onFocusRadialMenu handler');

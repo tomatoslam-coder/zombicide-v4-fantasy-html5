@@ -84,6 +84,7 @@ export class MapRenderer {
       tilePx: TILE_PX,
     };
     this._drag = null;
+    this._suppressZoneClickUntil = 0;
 
     this._ensureLayers();
     this._bindInteractions();
@@ -144,7 +145,6 @@ export class MapRenderer {
       if (ev.pointerType === 'mouse' && ev.button !== 0) return;
       if (ev.target.closest('button, .map-door-btn, .survivor-standee')) return;
       this._activePointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
-      this.viewportEl.setPointerCapture?.(ev.pointerId);
 
       if (this._activePointers.size === 1) {
         this._pinch = null;
@@ -155,9 +155,18 @@ export class MapRenderer {
           origPanX: this.camera.panX,
           origPanY: this.camera.panY,
           moved: false,
+          captured: false,
         };
       } else if (this._activePointers.size === 2) {
         this._drag = null;
+        this._suppressZoneClickUntil = Date.now() + 300;
+        for (const pid of this._activePointers.keys()) {
+          try {
+            this.viewportEl.setPointerCapture?.(pid);
+          } catch {
+            // ignore capture error
+          }
+        }
         const pts = [...this._activePointers.values()];
         const rect = this.viewportEl.getBoundingClientRect();
         const midX = (pts[0].x + pts[1].x) / 2 - rect.left;
@@ -198,10 +207,22 @@ export class MapRenderer {
       if (this._drag && ev.pointerId === this._drag.pointerId) {
         const dx = ev.clientX - this._drag.startX;
         const dy = ev.clientY - this._drag.startY;
-        if (Math.abs(dx) > 4 || Math.abs(dy) > 4) this._drag.moved = true;
-        this.camera.panX = this._drag.origPanX + dx;
-        this.camera.panY = this._drag.origPanY + dy;
-        this.applyTransform();
+        if (!this._drag.moved && (Math.abs(dx) > 5 || Math.abs(dy) > 5)) {
+          this._drag.moved = true;
+          if (!this._drag.captured) {
+            this._drag.captured = true;
+            try {
+              this.viewportEl.setPointerCapture?.(ev.pointerId);
+            } catch {
+              // ignore capture error
+            }
+          }
+        }
+        if (this._drag.moved) {
+          this.camera.panX = this._drag.origPanX + dx;
+          this.camera.panY = this._drag.origPanY + dy;
+          this.applyTransform();
+        }
       }
     });
 
@@ -209,6 +230,16 @@ export class MapRenderer {
       this._activePointers.delete(ev.pointerId);
       if (this._activePointers.size < 2) this._pinch = null;
       if (this._drag && ev.pointerId === this._drag.pointerId) {
+        if (this._drag.moved) {
+          this._suppressZoneClickUntil = Date.now() + 250;
+        }
+        if (this._drag.captured) {
+          try {
+            this.viewportEl.releasePointerCapture?.(ev.pointerId);
+          } catch {
+            // ignore release error
+          }
+        }
         this._drag = null;
       }
       if (this._activePointers.size === 1) {
@@ -220,6 +251,7 @@ export class MapRenderer {
           origPanX: this.camera.panX,
           origPanY: this.camera.panY,
           moved: true,
+          captured: false,
         };
       }
     };
@@ -585,7 +617,7 @@ export class MapRenderer {
       }
 
       zoneEl.addEventListener('click', (ev) => {
-        if (this._drag?.moved) return;
+        if (this._drag?.moved || Date.now() < (this._suppressZoneClickUntil || 0)) return;
         ev.stopPropagation();
         this.onZoneClick?.(zone.zone_id);
       });

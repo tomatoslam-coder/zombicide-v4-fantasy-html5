@@ -10,7 +10,7 @@
  */
 
 import { AssetRegistry, applyImageAsset } from './AssetRegistry.js';
-import { DANGER_ZH, getCardNameZh } from './SkillDictionary.js';
+import { DANGER_ZH, ZOMBIE_ZH, getCardNameZh } from './SkillDictionary.js';
 
 function el(tag, className = '', text = null) {
   const node = document.createElement(tag);
@@ -20,15 +20,28 @@ function el(tag, className = '', text = null) {
 }
 
 export class VfxController {
-  constructor({ leftStageEl, diceStageEl, spawnFlashEl, deathCutinEl = null, mapRenderer }) {
+  constructor({
+    leftStageEl,
+    diceStageEl,
+    spawnFlashEl,
+    searchCardEl = null,
+    deathCutinEl = null,
+    mapRenderer,
+  }) {
     this.leftStageEl = leftStageEl;
     this.diceStageEl = diceStageEl;
     this.spawnFlashEl = spawnFlashEl;
+    this.searchCardEl = searchCardEl;
     this.deathCutinEl = deathCutinEl;
     this.mapRenderer = mapRenderer;
     this.speedMultiplier = 1;
     this._queue = Promise.resolve();
     this._activeSkipFns = [];
+  }
+
+  _removeSkipFn(fn) {
+    const idx = this._activeSkipFns.indexOf(fn);
+    if (idx !== -1) this._activeSkipFns.splice(idx, 1);
   }
 
   setSpeedMultiplier(mult) {
@@ -80,6 +93,10 @@ export class VfxController {
       this.spawnFlashEl.innerHTML = '';
       this.spawnFlashEl.hidden = true;
     }
+    if (this.searchCardEl) {
+      this.searchCardEl.innerHTML = '';
+      this.searchCardEl.hidden = true;
+    }
     if (this.deathCutinEl) {
       this.deathCutinEl.innerHTML = '';
       this.deathCutinEl.hidden = true;
@@ -121,34 +138,137 @@ export class VfxController {
     return this.enqueue(
       () =>
         new Promise((resolve) => {
-          const rolls = payload.rolls || [];
+          const rolls = Array.isArray(payload.rolls) ? payload.rolls : [];
           const accuracy = payload.accuracy ?? 4;
+          const hits = payload.hits ?? rolls.filter((val) => val >= accuracy).length;
           const weaponNames = (payload.weapon_ids || []).map((w) => getCardNameZh(w));
           const card = el('div', 'dice-stage-card');
           const header = el('div', 'dice-stage-header');
           header.append(
             el('span', 'dice-weapon-label', weaponNames.length > 0 ? weaponNames.join('＋') : '戰鬥擲骰'),
-            el('span', 'dice-meta-label', `${accuracy}+ · 命中 ${payload.hits ?? 0}`)
+            el('span', 'dice-meta-label', `${accuracy}+ · 命中 ${hits}/${rolls.length}`)
           );
           const tray = el('div', 'dice-tray');
           for (const val of rolls) {
             const die = el('span', `dice-pip ${val >= accuracy ? 'is-hit' : 'is-miss'}`, String(val));
             tray.appendChild(die);
           }
-          card.append(header, tray);
-          this.diceStageEl.innerHTML = '';
-          this.diceStageEl.appendChild(card);
-          this.diceStageEl.hidden = false;
 
+          const killedTypes = Array.isArray(payload.killed_types) ? payload.killed_types : [];
+          let summaryText = '';
+          if (killedTypes.length > 0) {
+            const counts = new Map();
+            for (const t of killedTypes) {
+              const key = String(t || 'walker').toLowerCase();
+              counts.set(key, (counts.get(key) || 0) + 1);
+            }
+            const parts = Array.from(counts.entries()).map(
+              ([t, n]) => `${ZOMBIE_ZH[t] || '喪屍'} ×${n}`
+            );
+            summaryText = `擊殺：${parts.join('、')}`;
+          } else if (hits > 0) {
+            summaryText = `命中 ${hits} 次`;
+          } else {
+            summaryText = '全部未命中';
+          }
+
+          card.append(
+            header,
+            tray,
+            el('div', 'dice-result-summary', summaryText),
+            el('div', 'vfx-click-continue-hint', '點擊任意處繼續')
+          );
+
+          let finished = false;
+          const onBackdropClick = (ev) => {
+            ev.stopPropagation();
+            finish();
+          };
+          const onCardClick = (ev) => {
+            ev.stopPropagation();
+            finish();
+          };
           const finish = () => {
-            clearTimeout(timer);
+            if (finished) return;
+            finished = true;
+            this._removeSkipFn(finish);
+            this.diceStageEl?.removeEventListener('click', onBackdropClick);
+            card.removeEventListener('click', onCardClick);
             if (this.diceStageEl) {
               this.diceStageEl.hidden = true;
               this.diceStageEl.innerHTML = '';
             }
             resolve();
           };
-          const timer = setTimeout(finish, this.getDiceHoldMs());
+
+          card.addEventListener('click', onCardClick);
+          this.diceStageEl.addEventListener('click', onBackdropClick);
+          this.diceStageEl.innerHTML = '';
+          this.diceStageEl.appendChild(card);
+          this.diceStageEl.hidden = false;
+          this._activeSkipFns.push(finish);
+        })
+    );
+  }
+
+  showSearchCardOverlay({
+    cardId = null,
+    cardNameZh = '',
+    title = '搜索獲得',
+    summaryText = '',
+    isTrap = false,
+  } = {}) {
+    if (!this.searchCardEl) return Promise.resolve();
+    return this.enqueue(
+      () =>
+        new Promise((resolve) => {
+          const displayName = cardNameZh || (cardId ? getCardNameZh(cardId) : '');
+          const box = el('div', `search-draw-card${isTrap ? ' is-trap' : ''}`);
+          const head = el('div', 'search-draw-head');
+          head.appendChild(el('span', 'search-draw-title', title));
+          box.appendChild(head);
+
+          if (cardId) {
+            const img = el('img', 'search-draw-img');
+            img.alt = displayName || title;
+            applyImageAsset(img, AssetRegistry.getCardAsset(cardId, displayName || title));
+            box.appendChild(img);
+          }
+
+          const bodyText =
+            summaryText || (displayName ? `搜索獲得：${displayName}` : '未發現可用裝備');
+          box.append(
+            el('div', 'search-draw-body', bodyText),
+            el('div', 'vfx-click-continue-hint', '點擊任意處繼續')
+          );
+
+          let finished = false;
+          const onBackdropClick = (ev) => {
+            ev.stopPropagation();
+            finish();
+          };
+          const onCardClick = (ev) => {
+            ev.stopPropagation();
+            finish();
+          };
+          const finish = () => {
+            if (finished) return;
+            finished = true;
+            this._removeSkipFn(finish);
+            this.searchCardEl?.removeEventListener('click', onBackdropClick);
+            box.removeEventListener('click', onCardClick);
+            if (this.searchCardEl) {
+              this.searchCardEl.hidden = true;
+              this.searchCardEl.innerHTML = '';
+            }
+            resolve();
+          };
+
+          box.addEventListener('click', onCardClick);
+          this.searchCardEl.addEventListener('click', onBackdropClick);
+          this.searchCardEl.innerHTML = '';
+          this.searchCardEl.appendChild(box);
+          this.searchCardEl.hidden = false;
           this._activeSkipFns.push(finish);
         })
     );
@@ -249,6 +369,7 @@ export class VfxController {
           if (bodyText) {
             box.appendChild(el('div', 'spawn-flash-body', bodyText));
           }
+          box.appendChild(el('div', 'vfx-click-continue-hint', '點擊任意處繼續'));
 
           let revealed = false;
           let finished = false;
@@ -268,11 +389,21 @@ export class VfxController {
             }
           };
 
+          const onBackdropClick = (ev) => {
+            ev.stopPropagation();
+            finish();
+          };
+          const onCardClick = (ev) => {
+            ev.stopPropagation();
+            finish();
+          };
           const finish = () => {
             if (finished) return;
             finished = true;
+            this._removeSkipFn(finish);
             clearTimeout(revealTimer);
-            clearTimeout(hideTimer);
+            this.spawnFlashEl?.removeEventListener('click', onBackdropClick);
+            box.removeEventListener('click', onCardClick);
             doReveal();
             if (this.spawnFlashEl) {
               this.spawnFlashEl.hidden = true;
@@ -281,18 +412,14 @@ export class VfxController {
             resolve();
           };
 
-          box.addEventListener('click', (ev) => {
-            ev.stopPropagation();
-            finish();
-          });
-
+          box.addEventListener('click', onCardClick);
+          this.spawnFlashEl.addEventListener('click', onBackdropClick);
           this.spawnFlashEl.innerHTML = '';
           this.spawnFlashEl.appendChild(box);
           this.spawnFlashEl.hidden = false;
 
-          const revealDelay = Math.round(300 / this.speedMultiplier);
+          const revealDelay = Math.round(220 / this.speedMultiplier);
           const revealTimer = setTimeout(doReveal, revealDelay);
-          const hideTimer = setTimeout(finish, this.getSpawnFlashMs());
           this._activeSkipFns.push(finish);
         })
     );

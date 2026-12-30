@@ -503,6 +503,7 @@ export async function mountFantasyApp() {
     gameOverOverlay: document.getElementById('game-over-overlay'),
     diceStage: document.getElementById('dice-stage'),
     spawnFlash: document.getElementById('spawn-flash-slot'),
+    searchCardOverlay: document.getElementById('search-card-overlay'),
     deathCutin: document.getElementById('death-cutin'),
     radialMenu: document.getElementById('radial-menu'),
     moreSubmenu: document.getElementById('more-submenu'),
@@ -555,6 +556,7 @@ export async function mountFantasyApp() {
   let spawnCardMap = new Map();
   let isCapturingZombieMoves = false;
   let capturedZombieMoves = [];
+  let pendingAttackDice = null;
 
   const appendTextLog = (text) => {
     if (!dom.actionLogList || !text) return;
@@ -606,12 +608,25 @@ export async function mountFantasyApp() {
   };
 
   const summarizeSpawnEventZh = (ev, dangerLevel = 'BLUE') => {
-    const zoneZh = formatZoneLabelZh(ev.zone_id, adapter.getSnapshot());
+    const snap = adapter.getSnapshot();
+    const zoneZh = formatZoneLabelZh(ev.zone_id, snap);
+    const matchingToken = (snap?.active_spawn_tokens || []).find(
+      (t) => t.zone_id === ev.zone_id && t.is_active !== false
+    );
+    const spawnPrefix = matchingToken?.is_necromancer_token
+      ? '死靈生怪點：'
+      : matchingToken?.color === 'red'
+        ? '紅點刷怪：'
+        : matchingToken?.color === 'blue'
+          ? '藍點刷怪：'
+          : matchingToken?.color === 'green'
+            ? '綠點刷怪：'
+            : `${zoneZh}刷怪：`;
     if (ev.card_type === 'DOUBLE_SPAWN') {
       return {
-        title: '雙倍生怪',
-        summaryText: `${zoneZh}：下一生怪區額外再抽 2 張牌`,
-        popText: '雙倍生怪！',
+        title: '雙倍刷怪',
+        summaryText: '雙倍刷怪！下一區連抽 2 張',
+        popText: '雙倍刷怪！',
         isCrisis: true,
       };
     }
@@ -621,7 +636,7 @@ export async function mountFantasyApp() {
         title: '額外行動',
         summaryText:
           String(dangerLevel).toUpperCase() === 'BLUE'
-            ? `藍色等級：本卡無額外行動`
+            ? '藍色等級：本卡無額外行動'
             : `全場 ${zName} 獲得額外行動！`,
         popText: `${zName} 額外行動`,
         isCrisis: String(dangerLevel).toUpperCase() !== 'BLUE',
@@ -633,7 +648,7 @@ export async function mountFantasyApp() {
         summaryText:
           ev.card_type === 'NECROMANCER_EXTRA_ACTIVATION'
             ? '死靈法師已在場上，觸發額外行動！'
-            : `${zoneZh}：死靈法師現身並新增生怪點`,
+            : `${spawnPrefix}死靈法師現身並新增生怪點`,
         popText: '死靈法師！',
         isCrisis: true,
       };
@@ -646,10 +661,10 @@ export async function mountFantasyApp() {
     const zName = zType ? ZOMBIE_ZH[zType] || '喪屍' : '';
     const summaryText =
       zType && count > 0
-        ? `${zoneZh}：${zName} ×${count}`
-        : `${zoneZh}：未生成喪屍`;
+        ? `${spawnPrefix}${zName} ×${count}`
+        : `${spawnPrefix}未生成喪屍`;
     return {
-      title: '黑死病生怪',
+      title: '黑死病刷怪',
       summaryText,
       popText: zType && count > 0 ? `+${count} ${zName}` : '',
       isCrisis: zType === 'abomination',
@@ -910,21 +925,12 @@ export async function mountFantasyApp() {
       ].join(' ');
     };
 
-    const combatActionTypes = [
-      ACTION_TYPES.ATTACK_MELEE,
-      ACTION_TYPES.ATTACK_RANGED,
-      ACTION_TYPES.ATTACK_MAGIC,
-      ACTION_TYPES.THROW_DRAGON_BILE,
-      ACTION_TYPES.IGNITE_DRAGON_FIRE,
-      ACTION_TYPES.BLOODLUST,
-    ];
-    const hasAnyCombat = combatActionTypes.some((t) => byType.has(t));
     const moveAct = byType.get(ACTION_TYPES.MOVE);
     const searchAct = byType.get(ACTION_TYPES.SEARCH);
     const doorAct = byType.get(ACTION_TYPES.OPEN_DOOR);
     const reorgAct = byType.get(ACTION_TYPES.REORGANIZE);
 
-    // 1. S1 SVG Semicircular Steel-Blue Radial Menu (Anchored beside Active Survivor)
+    // 1. S1 SVG Semicircular Steel-Blue Radial Menu (Anchored beside Active Survivor — 5 wedges)
     if (dom.radialMenu) {
       if (uiState.radialDismissedFor === activeId) {
         dom.radialMenu.hidden = true;
@@ -958,7 +964,6 @@ export async function mountFantasyApp() {
 
         const wedges = [
           { id: 'move', label: '移動', disabled: !moveAct },
-          { id: 'combat', label: '戰鬥', disabled: !hasAnyCombat },
           { id: 'search', label: '搜索', disabled: !searchAct },
           { id: 'door', label: '開門', disabled: !doorAct },
           { id: 'reorganize', label: '整理', disabled: !reorgAct },
@@ -995,27 +1000,6 @@ export async function mountFantasyApp() {
           if (wedgeId !== 'more' && dom.moreSubmenu) dom.moreSubmenu.hidden = true;
           if (wedgeId === 'move' && moveAct) {
             sidebar?.handlers?.onActionIntent?.(moveAct);
-            return;
-          }
-          if (wedgeId === 'combat') {
-            if (dom.combatBar) {
-              dom.combatBar.hidden = false;
-              dom.combatBar.classList.remove('is-pulsing');
-              void dom.combatBar.offsetWidth;
-              dom.combatBar.classList.add('is-pulsing');
-            }
-            const melee = byType.get(ACTION_TYPES.ATTACK_MELEE);
-            const ranged = byType.get(ACTION_TYPES.ATTACK_RANGED);
-            const magic = byType.get(ACTION_TYPES.ATTACK_MAGIC);
-            if (melee && !ranged && !magic) {
-              sidebar?.handlers?.onActionIntent?.(melee);
-            } else if (ranged && !melee && !magic) {
-              sidebar?.handlers?.onActionIntent?.(ranged);
-            } else if (magic && !melee && !ranged) {
-              sidebar?.handlers?.onActionIntent?.(magic);
-            } else {
-              // Combat bar is already highlighted at the bottom-left
-            }
             return;
           }
           if (wedgeId === 'search' && searchAct) {
@@ -1200,7 +1184,7 @@ export async function mountFantasyApp() {
       dom.moreSubmenu.appendChild(listWrap);
     }
 
-    // 3. Floating Combat Weapon Bar (Bottom-Left: Range / Dice / Accuracy / Damage + Dual Wield & FF hint)
+    // 3. Floating Combat Weapon Bar (Bottom-Left: Range / Dice / Accuracy / Damage + Dual Wield)
     if (dom.combatBar) {
       dom.combatBar.innerHTML = '';
       const handCards = [dashboard?.hand_left, dashboard?.hand_right].filter(Boolean);
@@ -1209,26 +1193,48 @@ export async function mountFantasyApp() {
         handCards[0].id === handCards[1].id &&
         Boolean(handCards[0].dual);
 
-      const describeWeapon = (mode) => {
-        const match = handCards.find((c) => {
-          if (mode === ACTION_TYPES.ATTACK_MELEE) return c.melee || (c.range_max === 0 && !c.magic);
-          if (mode === ACTION_TYPES.ATTACK_RANGED) return c.ranged || ((c.range_max || 0) > 0 && !c.magic);
-          if (mode === ACTION_TYPES.ATTACK_MAGIC) return Boolean(c.magic);
-          return false;
-        });
-        if (!match) return '';
-        const rMin = match.range_min ?? 0;
-        const rMax = match.range_max ?? 0;
-        const dice = match.dice ?? 1;
-        const acc = match.accuracy ?? 4;
-        const dmg = match.damage ?? 1;
+      const getWeaponProfile = (card, modeKey) => {
+        if (!card) return null;
+        if (Array.isArray(card.profiles)) {
+          return card.profiles.find((p) => p && p.mode === modeKey) || null;
+        }
+        if (modeKey === 'melee' && (card.melee || (card.range_max === 0 && !card.magic))) return card;
+        if (modeKey === 'ranged' && (card.ranged || ((card.range_max || 0) > 0 && !card.magic))) return card;
+        if (modeKey === 'magic' && Boolean(card.magic)) return card;
+        return null;
+      };
+
+      const describeWeapon = (actionType) => {
+        const modeKey =
+          actionType === ACTION_TYPES.ATTACK_MELEE
+            ? 'melee'
+            : actionType === ACTION_TYPES.ATTACK_RANGED
+              ? 'ranged'
+              : actionType === ACTION_TYPES.ATTACK_MAGIC
+                ? 'magic'
+                : null;
+        if (!modeKey) return '';
+        let matchProfile = null;
+        for (const c of handCards) {
+          const prof = getWeaponProfile(c, modeKey);
+          if (prof) {
+            matchProfile = prof;
+            break;
+          }
+        }
+        if (!matchProfile) return '';
+        const rMin = matchProfile.range_min ?? 0;
+        const rMax = matchProfile.range_max ?? 0;
+        const dice = matchProfile.dice ?? 1;
+        const acc = matchProfile.accuracy ?? 4;
+        const dmg = matchProfile.damage ?? 1;
         return ` ${rMin}-${rMax}格·${dice}骰·${acc}+·傷${dmg}`;
       };
 
       const combatSpecs = [
         { type: ACTION_TYPES.ATTACK_MELEE, label: '⚔ 近戰' },
-        { type: ACTION_TYPES.ATTACK_RANGED, label: '🏹 遠程', ff: true },
-        { type: ACTION_TYPES.ATTACK_MAGIC, label: '✨ 魔法', ff: true },
+        { type: ACTION_TYPES.ATTACK_RANGED, label: '🏹 遠程' },
+        { type: ACTION_TYPES.ATTACK_MAGIC, label: '✨ 魔法' },
         { type: ACTION_TYPES.THROW_DRAGON_BILE, label: '🧪 龍膽' },
         { type: ACTION_TYPES.IGNITE_DRAGON_FIRE, label: '🔥 龍火' },
         { type: ACTION_TYPES.BLOODLUST, label: '🩸 嗜血' },
@@ -1254,9 +1260,6 @@ export async function mountFantasyApp() {
       if (isDualWield && count > 0) {
         dom.combatBar.appendChild(el('span', 'combat-bar-pill is-dual', '雙持 ×2'));
       }
-      if ((byType.has(ACTION_TYPES.ATTACK_RANGED) || byType.has(ACTION_TYPES.ATTACK_MAGIC)) && count > 0) {
-        dom.combatBar.appendChild(el('span', 'combat-bar-pill is-ff', '⚠ 未命中誤傷友軍'));
-      }
       dom.combatBar.hidden = count === 0;
     }
   };
@@ -1265,6 +1268,9 @@ export async function mountFantasyApp() {
     const snap = adapter.getSnapshot();
     const questProgress = adapter.getQuestProgress();
     const activeId = snap.active_survivor_id;
+    if (snap.current_phase !== PHASES.ACT_LOOP) {
+      uiState.selectedActionMode = null;
+    }
     const inspectedId = activeId || uiState.inspectedSurvivorId || snap.survivor_order?.[0] || null;
     uiState.inspectedSurvivorId = inspectedId;
 
@@ -1345,24 +1351,66 @@ export async function mountFantasyApp() {
     const snap = adapter.getSnapshot();
     const activeId = snap.active_survivor_id;
     if (!activeId) return;
+    const mode =
+      actionType === ACTION_TYPES.ATTACK_MELEE
+        ? 'melee'
+        : actionType === ACTION_TYPES.ATTACK_RANGED
+          ? 'ranged'
+          : actionType === ACTION_TYPES.ATTACK_MAGIC
+            ? 'magic'
+            : null;
+    const dash = adapter.getSurvivorDashboard(activeId);
+    const handCards = [dash?.hand_left, dash?.hand_right].filter(Boolean);
+    const matching = handCards.filter((c) => {
+      if (!mode) return false;
+      if (Array.isArray(c.profiles)) {
+        return c.profiles.some((p) => p && p.mode === mode);
+      }
+      if (mode === 'melee') return c.melee || (c.range_max === 0 && !c.magic);
+      if (mode === 'ranged') return c.ranged || ((c.range_max || 0) > 0 && !c.magic);
+      if (mode === 'magic') return Boolean(c.magic);
+      return false;
+    });
+    const loadedMatching = matching.filter((c) => !c.reload || c.is_loaded !== false);
+    const pool = loadedMatching.length > 0 ? loadedMatching : matching;
+    let weaponIds = [];
+    if (
+      pool.length >= 2 &&
+      pool[0].id === pool[1].id &&
+      Boolean(pool[0].dual)
+    ) {
+      weaponIds = [pool[0].instance_id, pool[1].instance_id];
+    } else if (pool.length >= 1) {
+      weaponIds = [pool[0].instance_id];
+    }
     const preview = adapter.getCombatPreview(activeId, {
-      type: actionType,
-      target_zone_id: targetZoneId,
+      targetZoneId,
+      mode,
+      ...(weaponIds.length > 0 ? { weaponInstanceIds: weaponIds } : {}),
     });
     modals.renderCombatPreviewModal({
       preview,
-      onConfirmAttack: ({ use_ammo_reroll } = {}) => {
+      snap,
+      weaponIds,
+      onConfirmAttack: ({ weapon_instance_ids, use_ammo_reroll } = {}) => {
         safeRun(() => {
           modals.close();
+          const chosenIds =
+            Array.isArray(weapon_instance_ids) && weapon_instance_ids.length > 0
+              ? weapon_instance_ids
+              : weaponIds;
           adapter.performAction({
             type: actionType,
             target_zone_id: targetZoneId,
+            ...(chosenIds.length > 0 ? { weapon_instance_ids: chosenIds } : {}),
             use_ammo_reroll: Boolean(use_ammo_reroll),
           });
         });
       },
       onCancel: () => {
+        uiState.selectedActionMode = null;
         modals.close();
+        refreshMatchView();
       },
     });
   };
@@ -1440,6 +1488,7 @@ export async function mountFantasyApp() {
         !snap.pending_input &&
         !sv.has_activated_this_turn
       ) {
+        uiState.selectedActionMode = null;
         uiState.radialDismissedFor = null;
         uiState.radialAnchorPos = clickPos;
         safeRun(() => adapter.activateSurvivor(svId));
@@ -1453,6 +1502,7 @@ export async function mountFantasyApp() {
     leftStageEl: dom.leftStage,
     diceStageEl: dom.diceStage,
     spawnFlashEl: dom.spawnFlash,
+    searchCardEl: dom.searchCardOverlay,
     deathCutinEl: dom.deathCutin,
     mapRenderer,
   });
@@ -1469,6 +1519,7 @@ export async function mountFantasyApp() {
           refreshMatchView();
           return;
         }
+        uiState.selectedActionMode = null;
         uiState.radialDismissedFor = null;
         uiState.radialAnchorPos = null;
         safeRun(() => adapter.activateSurvivor(svId));
@@ -1566,6 +1617,8 @@ export async function mountFantasyApp() {
         const activeId = snap.active_survivor_id;
         const sv = activeId ? snap.survivors?.[activeId] : null;
         if (act.type === ACTION_TYPES.MOVE) {
+          uiState.selectedActionMode = null;
+          refreshMatchView();
           return;
         }
         if (act.type === ACTION_TYPES.ATTACK_MELEE && sv?.zone_id) {
@@ -1750,6 +1803,7 @@ export async function mountFantasyApp() {
       },
       onEndSurvivorActivation: () =>
         safeRun(() => {
+          uiState.selectedActionMode = null;
           uiState.radialDismissedFor = null;
           uiState.radialAnchorPos = null;
           adapter.endSurvivorActivation();
@@ -1761,8 +1815,14 @@ export async function mountFantasyApp() {
             uiState.inspectedSurvivorId = nextReady.id;
           }
         }),
-      onAdvanceZombiesPhase: () => runZombiePhaseWithVfx(),
-      onAdvanceEndPhase: () => safeRun(() => adapter.advanceEndPhase()),
+      onAdvanceZombiesPhase: () => {
+        uiState.selectedActionMode = null;
+        return runZombiePhaseWithVfx();
+      },
+      onAdvanceEndPhase: () => {
+        uiState.selectedActionMode = null;
+        return safeRun(() => adapter.advanceEndPhase());
+      },
       onReopenPendingModal: () => refreshMatchView(),
     },
   });
@@ -1779,25 +1839,77 @@ export async function mountFantasyApp() {
         });
       }
     } else if (evName === EVENTS.SEARCH_RESOLVED) {
-      if ((payload?.aaahh_triggered || 0) > 0) {
-        const snap = adapter.getSnapshot();
-        vfx.showSpawnFlashCard({
-          title: '伏擊！',
+      const drawn = Array.isArray(payload?.drawn_cards) ? payload.drawn_cards : [];
+      let aaahhShown = 0;
+      for (const card of drawn) {
+        const cardId = card?.id || null;
+        if (cardId === 'aaahh') {
+          aaahhShown += 1;
+          vfx.showSearchCardOverlay({
+            cardId: 'aaahh',
+            cardNameZh: '伏擊！',
+            title: '伏擊！',
+            summaryText: '伏擊！出現 1 隻行屍',
+            isTrap: true,
+          });
+        } else {
+          const nameZh = getCardNameZh(card);
+          vfx.showSearchCardOverlay({
+            cardId,
+            cardNameZh: nameZh,
+            title: '搜索獲得',
+            summaryText: `搜索獲得：${nameZh}`,
+            isTrap: false,
+          });
+        }
+      }
+      const aaahhTotal = Number(payload?.aaahh_triggered || 0);
+      for (let i = aaahhShown; i < aaahhTotal; i += 1) {
+        vfx.showSearchCardOverlay({
           cardId: 'aaahh',
-          dangerLevel: snap?.team_max_danger_level || 'BLUE',
-          zoneId: payload?.zone_id || null,
-          summaryText: '搜索翻出伏擊卡，生成 1 隻行屍！',
-          popText: '+1 行屍',
-          isCrisis: true,
+          cardNameZh: '伏擊！',
+          title: '伏擊！',
+          summaryText: '伏擊！出現 1 隻行屍',
+          isTrap: true,
+        });
+      }
+      if (drawn.length === 0 && aaahhTotal === 0 && !payload?.paused) {
+        vfx.showSearchCardOverlay({
+          cardId: null,
+          title: '搜索結果',
+          summaryText: '未發現可用裝備',
+          isTrap: false,
         });
       }
     } else if (evName === EVENTS.COMBAT_ATTACK_RESOLVED) {
-      vfx.showDiceRoll(payload);
+      if (pendingAttackDice && !pendingAttackDice.flushed) {
+        const prev = pendingAttackDice;
+        prev.flushed = true;
+        pendingAttackDice = null;
+        vfx.showDiceRoll({ ...prev.payload, killed_types: prev.killed_types });
+      }
+      const batch = { payload, killed_types: [], flushed: false };
+      pendingAttackDice = batch;
+      queueMicrotask(() => {
+        if (batch.flushed) return;
+        batch.flushed = true;
+        if (pendingAttackDice === batch) {
+          pendingAttackDice = null;
+        }
+        vfx.showDiceRoll({ ...batch.payload, killed_types: batch.killed_types });
+      });
       const snap = adapter.getSnapshot();
       const sv = payload?.survivor_id ? snap.survivors?.[payload.survivor_id] : null;
       if (sv?.zone_id && payload?.target_zone_id && sv.zone_id !== payload.target_zone_id) {
-        const variant = payload.attack_type === ACTION_TYPES.ATTACK_MAGIC ? 'magic' : 'arrow';
+        const variant =
+          (payload.action_type || payload.attack_type) === ACTION_TYPES.ATTACK_MAGIC
+            ? 'magic'
+            : 'arrow';
         vfx.playProjectileTrail(sv.zone_id, payload.target_zone_id, variant);
+      }
+    } else if (evName === EVENTS.ZOMBIE_KILLED) {
+      if (pendingAttackDice) {
+        pendingAttackDice.killed_types.push(payload?.zombie_type || 'walker');
       }
     } else if (evName === EVENTS.ENCHANTMENT_CAST) {
       const targetZone = payload?.target_zone_id || adapter.getSnapshot().survivors?.[payload?.target_survivor_id || payload?.survivor_id]?.zone_id;

@@ -5,7 +5,7 @@
  * and UI modules for offline play using a Network-First / Cache-Fallback strategy.
  */
 
-const CACHE_NAME = 'zombicide-fantasy-v7';
+const CACHE_NAME = 'zombicide-fantasy-v9';
 
 const PRECACHE_URLS = [
   './',

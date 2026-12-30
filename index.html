@@ -112,9 +112,6 @@
           <button type="button" id="btn-toggle-system" class="hud-btn" aria-expanded="false">⚙ 系統</button>
         </div>
 
-        <!-- Fast-Flash Floating Spawn Card Slot (Upper-Left, Non-Blocking) -->
-        <div id="spawn-flash-slot" class="spawn-flash-slot" hidden></div>
-
         <!-- Steel-Blue Half-Fan Radial Action Menu (Beside Active Survivor) -->
         <div id="radial-menu" class="radial-menu" hidden></div>
 
@@ -126,9 +123,6 @@
 
         <!-- Multi-Room Building Spawn Room-Ordering Bar -->
         <div id="building-order-bar" class="building-order-bar" hidden></div>
-
-        <!-- Center Dice Stage Overlay -->
-        <div id="dice-stage" class="dice-stage" hidden></div>
 
         <!-- Collapsible Action Log Drawer -->
         <aside id="action-log-drawer" class="floating-drawer" hidden>
@@ -180,6 +174,11 @@
     <div id="modal-backdrop" class="modal-backdrop" hidden>
       <div id="modal-container" class="modal-container"></div>
     </div>
+
+    <!-- Centered Click-to-Close VFX Overlays (Top-level body, z-index 950) -->
+    <div id="search-card-overlay" class="search-card-overlay vfx-center-backdrop" role="dialog" aria-modal="true" hidden></div>
+    <div id="spawn-flash-slot" class="spawn-flash-slot vfx-center-backdrop" role="dialog" aria-modal="true" hidden></div>
+    <div id="dice-stage" class="dice-stage vfx-center-backdrop" role="dialog" aria-modal="true" hidden></div>
 
     <!-- Mid-Game Survivor Death Grayscale Cut-In Overlay -->
     <div id="death-cutin" class="death-cutin-overlay" role="status" aria-live="assertive" hidden></div>

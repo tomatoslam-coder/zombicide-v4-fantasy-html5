@@ -195,8 +195,8 @@ test('M2-8-04: Pure Traditional Chinese event logs, all 15 quest conditions, ind
     assert.equal(html.includes(forbidden), false, `index.html still contains English label "${forbidden}"`);
   }
 
-  // sw.js v7 + SkillDictionary precache
+  // sw.js v7+ + SkillDictionary precache
   const swSrc = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.match(swSrc, /CACHE_NAME\s*=\s*['"]zombicide-fantasy-v7['"]/);
+  assert.match(swSrc, /CACHE_NAME\s*=\s*['"]zombicide-fantasy-v[7-9]['"]/);
   assert.ok(swSrc.includes("'./src/ui/SkillDictionary.js'"), 'sw.js must precache SkillDictionary.js');
 });

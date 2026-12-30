@@ -412,7 +412,7 @@ export class ModalController {
   // 2. COMBAT PREVIEW & AMMO REROLL MODAL (Driven by getCombatPreview())
   // =========================================================================
 
-  renderCombatPreviewModal({ preview, weaponIds = [], onConfirmAttack, onCancel }) {
+  renderCombatPreviewModal({ preview, snap = null, weaponIds = [], onConfirmAttack, onCancel }) {
     if (!this.backdropEl || !this.containerEl || !preview) return;
     let useAmmoReroll = false;
 
@@ -426,7 +426,7 @@ export class ModalController {
 
       const stats = el('div', 'combat-preview-grid');
       stats.append(
-        el('div', 'cp-stat', `目標：${formatZoneLabelZh(preview.target_zone_id)}`),
+        el('div', 'cp-stat', `目標：${formatZoneLabelZh(preview.target_zone_id, snap)}`),
         el('div', 'cp-stat', `骰數：${preview.total_dice} 顆`),
         el('div', 'cp-stat', `命中：${preview.accuracy ?? '—'}+（加成 +${preview.roll_bonus || 0}）`),
         el('div', 'cp-stat', `傷害：${preview.damage}`),
@@ -438,17 +438,6 @@ export class ModalController {
       if (!preview.can_attack) {
         const reasonZh = BLOCK_REASON_ZH[preview.block_reason] || '條件不符';
         card.appendChild(el('div', 'modal-alert is-danger', `⛔ 無法攻擊：${reasonZh}`));
-      }
-
-      if (preview.will_trigger_friendly_fire) {
-        const ffNames = (preview.friendly_fire_targets || []).map((t) => String(t).replace(/^./, (c) => c.toUpperCase()));
-        card.appendChild(
-          el(
-            'div',
-            'modal-alert is-warning',
-            `⚠ 友軍誤傷警告：未命中骰將誤傷同區隊友（${ffNames.join('、')}）`
-          )
-        );
       }
 
       if (preview.can_reroll_via_equipment && preview.reroll_equipment_id) {

@@ -276,7 +276,7 @@ export class SidebarRenderer {
       const statLine = el('div', 'sb-hero-stats');
       statLine.append(
         el('span', 'sb-stat-hp', `${'♥'.repeat(hpCur)}${'♡'.repeat(Math.max(0, hpMax - hpCur))}`),
-        el('span', 'sb-stat-ap', `◆${apCur} 行動`)
+        el('span', 'sb-stat-ap', `◆${apCur} AP`)
       );
       heroMeta.append(nameLine, statLine);
 
@@ -293,10 +293,10 @@ export class SidebarRenderer {
         this.handlers.onInspectSurvivor?.(order[nextIdx]);
       });
 
-      heroRow.append(prevBtn, avatar, heroMeta, idBtn, nextBtn);
+      heroRow.append(prevBtn, avatar, heroMeta, nextBtn);
       dashCard.appendChild(heroRow);
 
-      // Compact XP Progress Bar (7 / 19 / 43)
+      // Compact XP Progress Bar (7 / 19 / 43) + Skill Tree Button
       const xpVal = inspected.xp || 0;
       const xpPct = Math.min(100, Math.round((xpVal / DANGER_LEVEL_THRESHOLDS.RED) * 100));
       const xpWrap = el('div', 'sb-xp-wrap');
@@ -305,26 +305,11 @@ export class SidebarRenderer {
       xpFill.style.width = `${xpPct}%`;
       xpTrack.appendChild(xpFill);
       const xpCaption = el('span', 'sb-xp-inline', `經驗 ${xpVal}/43`);
-      xpWrap.append(xpTrack, xpCaption);
+      xpWrap.append(xpTrack, xpCaption, idBtn);
       dashCard.appendChild(xpWrap);
 
-      // Compact Turn CTA (Start Turn or Focus Radial Menu)
-      const canStartThisTurn = Boolean(
-        snap.current_phase === PHASES.F_STATE_02_PLAYERS_PHASE &&
-          !snap.pending_input &&
-          inspected.is_alive &&
-          !inspected.has_activated_this_turn
-      );
-      if (canStartThisTurn) {
-        const startTurnBtn = el('button', 'btn-primary-sm sb-turn-cta', '▶ 啟動回合');
-        startTurnBtn.type = 'button';
-        startTurnBtn.dataset.cta = 'start-turn';
-        startTurnBtn.addEventListener('click', () => this.handlers.onActivateSurvivor?.(inspected.id));
-        dashCard.append(
-          startTurnBtn,
-          el('div', 'sb-turn-hint', '點擊「啟動回合」或地圖立牌開始')
-        );
-      } else if (
+      // Compact Turn CTA (Focus Radial Menu when active only)
+      if (
         availableActions?.is_active_turn &&
         inspected.id === snap.active_survivor_id &&
         !snap.pending_input
@@ -486,16 +471,6 @@ export class SidebarRenderer {
       endTurnBtn.type = 'button';
       endTurnBtn.addEventListener('click', () => this.handlers.onEndSurvivorActivation?.());
       this.pinnedFooterEl.appendChild(endTurnBtn);
-    } else if (snap.current_phase === PHASES.F_STATE_02_PLAYERS_PHASE) {
-      const targetReady =
-        (inspected && inspected.is_alive && !inspected.has_activated_this_turn ? inspected : null) ||
-        order.map((id) => snap.survivors?.[id]).find((s) => s && s.is_alive && !s.has_activated_this_turn);
-      if (targetReady) {
-        const goBtn = el('button', 'btn-primary-sm sb-footer-btn is-orange-gold', `▶ 啟動：${targetReady.name}`);
-        goBtn.type = 'button';
-        goBtn.addEventListener('click', () => this.handlers.onActivateSurvivor?.(targetReady.id));
-        this.pinnedFooterEl.appendChild(goBtn);
-      }
     } else if (
       snap.current_phase === PHASES.F_STATE_03A_ZOMBIE_ACT_1 ||
       snap.current_phase === PHASES.F_STATE_03B_RUNNER_ACT_2 ||
