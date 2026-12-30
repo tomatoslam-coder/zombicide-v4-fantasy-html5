@@ -17,6 +17,59 @@
 
 import { ACTION_TYPES, PENDING_INPUT_TYPES } from '../core/Constants.js';
 import { AssetRegistry, applyImageAsset } from './AssetRegistry.js';
+import {
+  DANGER_ZH,
+  ZOMBIE_ZH,
+  bindPressHoldSkillButton,
+  dismissSkillTooltip,
+  formatZoneLabelZh,
+  getCardNameZh,
+  getSkillZh,
+} from './SkillDictionary.js';
+
+const PENDING_ZH_LABELS = Object.freeze({
+  [PENDING_INPUT_TYPES.START_EQUIP_ALLOC]: '分配起始裝備',
+  [PENDING_INPUT_TYPES.LEVEL_UP_CHOICE]: '升級技能選擇',
+  [PENDING_INPUT_TYPES.DESTINY_AAAHH_CHOICE]: '伏擊重抽抉擇',
+  [PENDING_INPUT_TYPES.BACKPACK_OVERFLOW_CHOICE]: '背包已滿處置',
+  [PENDING_INPUT_TYPES.WOUND_ALLOC]: '分配傷害',
+  [PENDING_INPUT_TYPES.COMBAT_TACTIC_CHOICE]: '攻擊目標抉擇',
+  [PENDING_INPUT_TYPES.ARMOR_DEFENSE_CHOICE]: '護甲防禦選擇',
+  [PENDING_INPUT_TYPES.ROOM_ORDER_CHOICE]: '開門房間排序',
+  [PENDING_INPUT_TYPES.PATH_CHOICE]: '喪屍路徑抉擇',
+  [PENDING_INPUT_TYPES.SPLIT_CHOICE]: '喪屍分裂分配',
+  [PENDING_INPUT_TYPES.NECRO_REMOVE]: '移除生怪點',
+});
+
+const MODE_ZH_LABELS = Object.freeze({
+  melee: '近戰',
+  ranged: '遠程',
+  magic: '魔法',
+  [ACTION_TYPES.ATTACK_MELEE]: '近戰',
+  [ACTION_TYPES.ATTACK_RANGED]: '遠程',
+  [ACTION_TYPES.ATTACK_MAGIC]: '魔法',
+});
+
+const BLOCK_REASON_ZH = Object.freeze({
+  OUT_OF_RANGE: '超出射程',
+  NO_LOS: '無視線',
+  WEAPON_UNLOADED: '武器未裝彈',
+  NO_TARGETS: '無合法目標',
+  INSUFFICIENT_AP: '行動點不足',
+  NO_WEAPON: '未裝備對應武器',
+  INVALID_TARGET_ZONE: '無效目標區域',
+});
+
+function formatReasonZh(reason) {
+  if (!reason) return '條件達成';
+  const raw = String(reason);
+  if (raw.includes('ALL_OBJECTIVES') || raw.includes('EXIT')) return '已完成所有任務目標';
+  if (raw.includes('ALL_SURVIVORS_ELIMINATED') || raw.includes('SURVIVOR_DIED')) return '倖存者陣亡';
+  if (raw.includes('NECROMANCER')) return '死靈法師逃脫達上限';
+  if (raw.includes('QUEST_COMPLETE') || raw.includes('VICTORY')) return '任務勝利';
+  if (raw.includes('DEFEAT')) return '任務失敗';
+  return '結算完成';
+}
 
 function el(tag, className = '', text = null) {
   const node = document.createElement(tag);
@@ -197,11 +250,13 @@ export class ModalController {
   }
 
   close() {
+    dismissSkillTooltip();
     if (this.backdropEl) this.backdropEl.hidden = true;
     if (this.containerEl) this.containerEl.innerHTML = '';
   }
 
   closeCharId() {
+    dismissSkillTooltip();
     if (this.charIdOverlayEl) {
       this.charIdOverlayEl.hidden = true;
       this.charIdOverlayEl.innerHTML = '';
@@ -209,6 +264,7 @@ export class ModalController {
   }
 
   closeGameOver() {
+    dismissSkillTooltip();
     if (this.gameOverOverlayEl) {
       this.gameOverOverlayEl.hidden = true;
       this.gameOverOverlayEl.innerHTML = '';
@@ -280,8 +336,8 @@ export class ModalController {
       this.containerEl.innerHTML = '';
       const card = el('div', 'modal-card modal-wide');
       card.append(
-        el('h3', 'modal-title', `🎒 整理背包 · ${survivor?.name || dashboard.survivor_id} (本地預覽 0 AP)`),
-        el('p', 'modal-desc', '可自由於手牌、護甲槽、背包與棄牌區之間調換，按下「確認」才扣除 AP。')
+        el('h3', 'modal-title', `🎒 整理背包 · ${survivor?.name || '倖存者'}（預覽免費）`),
+        el('p', 'modal-desc', '可自由於手牌、護甲槽、背包與棄牌區之間調換，按下「確認」才扣除行動點。')
       );
 
       const renderBucket = (title, cards, zoneKey) => {
@@ -293,10 +349,11 @@ export class ModalController {
         }
         for (const c of cards) {
           const item = el('div', 'reorg-item');
+          const cardZh = getCardNameZh(c);
           const img = el('img', 'sb-slot-thumb');
-          img.alt = c.name || c.id;
+          img.alt = cardZh;
           applyImageAsset(img, AssetRegistry.getCardAsset(c.id, c.name));
-          item.append(img, el('span', 'reorg-item-name', c.name || c.id));
+          item.append(img, el('span', 'reorg-item-name', cardZh));
           const btns = el('div', 'reorg-item-btns');
           for (const [dst, lbl] of [
             ['hand', '手牌'],
@@ -322,20 +379,20 @@ export class ModalController {
       };
 
       card.append(
-        renderBucket(`手牌 HAND (${draft.hand_slots.length}/2)`, draft.hand_slots, 'hand'),
-        renderBucket(`護甲槽 BODY (${draft.body_slot ? 1 : 0}/1)`, draft.body_slot ? [draft.body_slot] : [], 'body'),
-        renderBucket(`背包 BACKPACK (${draft.backpack_slots.length}/5)`, draft.backpack_slots, 'backpack'),
-        renderBucket(`棄牌區 DISCARD (${draft.discard.length})`, draft.discard, 'discard')
+        renderBucket(`手牌 (${draft.hand_slots.length}/2)`, draft.hand_slots, 'hand'),
+        renderBucket(`護甲槽 (${draft.body_slot ? 1 : 0}/1)`, draft.body_slot ? [draft.body_slot] : [], 'body'),
+        renderBucket(`背包 (${draft.backpack_slots.length}/5)`, draft.backpack_slots, 'backpack'),
+        renderBucket(`棄牌區 (${draft.discard.length})`, draft.discard, 'discard')
       );
 
       const footer = el('div', 'modal-footer-row');
-      const cancelBtn = el('button', 'btn-secondary-sm', '取消 (0 副作用)');
+      const cancelBtn = el('button', 'btn-secondary-sm', '取消');
       cancelBtn.type = 'button';
       cancelBtn.addEventListener('click', () => {
         this.close();
         onCancel?.();
       });
-      const okBtn = el('button', 'btn-primary-sm', `確認整理 (${apCost} AP)`);
+      const okBtn = el('button', 'btn-primary-sm', `確認整理（${apCost} 行動）`);
       okBtn.type = 'button';
       okBtn.addEventListener('click', () => {
         const layout = draftToReorganizeLayout(draft);
@@ -361,42 +418,45 @@ export class ModalController {
 
     const draw = () => {
       this.containerEl.innerHTML = '';
+      const modeZh = MODE_ZH_LABELS[preview.attack_mode] || MODE_ZH_LABELS[String(preview.attack_mode || '').toLowerCase()] || '戰鬥';
       const card = el('div', 'modal-card');
       card.appendChild(
-        el('h3', 'modal-title', `⚔ 戰前預覽 · ${String(preview.attack_mode || 'ATTACK').toUpperCase()}`)
+        el('h3', 'modal-title', `⚔ 戰前預覽 · ${modeZh}`)
       );
 
       const stats = el('div', 'combat-preview-grid');
       stats.append(
-        el('div', 'cp-stat', `目標區：${preview.target_zone_id}`),
-        el('div', 'cp-stat', `骰數：${preview.total_dice} 粒`),
-        el('div', 'cp-stat', `命中門檻：${preview.accuracy ?? '—'}+ (加成 +${preview.roll_bonus || 0})`),
-        el('div', 'cp-stat', `傷害值：${preview.damage}`),
+        el('div', 'cp-stat', `目標：${formatZoneLabelZh(preview.target_zone_id)}`),
+        el('div', 'cp-stat', `骰數：${preview.total_dice} 顆`),
+        el('div', 'cp-stat', `命中：${preview.accuracy ?? '—'}+（加成 +${preview.roll_bonus || 0}）`),
+        el('div', 'cp-stat', `傷害：${preview.damage}`),
         el('div', 'cp-stat', `噪音：${preview.is_noisy ? '🔊 會產生噪音' : '🔇 靜音'}`),
-        el('div', 'cp-stat', `花費：${preview.ap_cost} AP`)
+        el('div', 'cp-stat', `消耗：${preview.ap_cost} 行動`)
       );
       card.appendChild(stats);
 
       if (!preview.can_attack) {
-        card.appendChild(el('div', 'modal-alert is-danger', `⛔ 無法攻擊：${preview.block_reason || 'BLOCKED'}`));
+        const reasonZh = BLOCK_REASON_ZH[preview.block_reason] || '條件不符';
+        card.appendChild(el('div', 'modal-alert is-danger', `⛔ 無法攻擊：${reasonZh}`));
       }
 
       if (preview.will_trigger_friendly_fire) {
+        const ffNames = (preview.friendly_fire_targets || []).map((t) => String(t).replace(/^./, (c) => c.toUpperCase()));
         card.appendChild(
           el(
             'div',
             'modal-alert is-warning',
-            `⚠ 友軍誤傷警告 (PATCH-F02)：未命中骰將誤傷同區隊友 (${(preview.friendly_fire_targets || []).join(', ')})！`
+            `⚠ 友軍誤傷警告：未命中骰將誤傷同區隊友（${ffNames.join('、')}）`
           )
         );
       }
 
-      // M2-2 Part 2: Quiver / Bolt Reroll toggle driven strictly by can_reroll_via_equipment
       if (preview.can_reroll_via_equipment && preview.reroll_equipment_id) {
+        const rerollName = getCardNameZh(preview.reroll_equipment_id);
         const rerollBtn = el(
           'button',
           `btn-secondary-sm ${useAmmoReroll ? 'is-selected' : ''}`,
-          `${useAmmoReroll ? '☑' : '☐'} 啟用裝備重擲 (${preview.reroll_equipment_id})`
+          `${useAmmoReroll ? '☑' : '☐'} 啟用裝備重擲（${rerollName}）`
         );
         rerollBtn.type = 'button';
         rerollBtn.addEventListener('click', () => {
@@ -413,7 +473,7 @@ export class ModalController {
         this.close();
         onCancel?.();
       });
-      const fireBtn = el('button', 'btn-primary-sm', '⚔ 確認攻擊 / Roll Dice');
+      const fireBtn = el('button', 'btn-primary-sm', '⚔ 確認攻擊');
       fireBtn.type = 'button';
       fireBtn.disabled = !preview.can_attack;
       fireBtn.addEventListener('click', () => {
@@ -437,7 +497,7 @@ export class ModalController {
   // 3. BLOODLUST & 4 ENCHANTMENT TARGET PICKERS
   // =========================================================================
 
-  renderBloodlustModal({ actionSpec, candidateZones = [], onConfirm, onCancel }) {
+  renderBloodlustModal({ actionSpec, candidateZones = [], snap = null, onConfirm, onCancel }) {
     if (!this.backdropEl || !this.containerEl) return;
     const modes = actionSpec?.modes?.length ? actionSpec.modes : ['melee'];
     let selectedMode = modes[0];
@@ -447,13 +507,13 @@ export class ModalController {
       this.containerEl.innerHTML = '';
       const card = el('div', 'modal-card');
       card.append(
-        el('h3', 'modal-title', '🩸 BLOODLUST · 嗜血突襲'),
+        el('h3', 'modal-title', '🩸 嗜血突襲'),
         el('p', 'modal-desc', '最多移動 2 格進入有喪屍的區域並立即免費攻擊 1 次。')
       );
 
       const modeRow = el('div', 'modal-btn-row');
       for (const m of modes) {
-        const b = el('button', `btn-secondary-sm ${selectedMode === m ? 'is-selected' : ''}`, m.toUpperCase());
+        const b = el('button', `btn-secondary-sm ${selectedMode === m ? 'is-selected' : ''}`, MODE_ZH_LABELS[m] || m);
         b.type = 'button';
         b.addEventListener('click', () => {
           selectedMode = m;
@@ -464,15 +524,16 @@ export class ModalController {
       card.appendChild(modeRow);
 
       const zoneList = el('div', 'modal-btn-list');
-      for (const zId of candidateZones) {
-        const zb = el('button', `btn-secondary-sm ${selectedZone === zId ? 'is-selected' : ''}`, `突進目標區：${zId}`);
+      candidateZones.forEach((zId, idx) => {
+        const label = `目標 ${idx + 1}：${formatZoneLabelZh(zId, snap)}`;
+        const zb = el('button', `btn-secondary-sm ${selectedZone === zId ? 'is-selected' : ''}`, label);
         zb.type = 'button';
         zb.addEventListener('click', () => {
           selectedZone = zId;
           draw();
         });
         zoneList.appendChild(zb);
-      }
+      });
       card.appendChild(zoneList);
 
       const footer = el('div', 'modal-footer-row');
@@ -482,7 +543,7 @@ export class ModalController {
         this.close();
         onCancel?.();
       });
-      const goBtn = el('button', 'btn-primary-sm', '🩸 發動 Bloodlust');
+      const goBtn = el('button', 'btn-primary-sm', '🩸 發動嗜血');
       goBtn.type = 'button';
       goBtn.disabled = !selectedZone;
       goBtn.addEventListener('click', () => {
@@ -506,7 +567,7 @@ export class ModalController {
     if (!this.backdropEl || !this.containerEl || !spell) return;
     this.containerEl.innerHTML = '';
     const card = el('div', 'modal-card');
-    card.appendChild(el('h3', 'modal-title', `✨ 施放附魔法術 · ${spell.name || spell.id}`));
+    card.appendChild(el('h3', 'modal-title', `✨ 施放附魔 · ${getCardNameZh(spell)}`));
 
     const sameZoneSurvivors = Object.values(snap.survivors || {}).filter(
       (sv) => sv.is_alive && sv.is_in_play && sv.zone_id === activeSurvivor.zone_id
@@ -514,9 +575,9 @@ export class ModalController {
 
     const list = el('div', 'modal-btn-list');
     if (spell.id === 'healing') {
-      card.appendChild(el('p', 'modal-desc', '選擇同區 1 名倖存者回復 1 點傷害：'));
+      card.appendChild(el('p', 'modal-desc', '選擇同區 1 名倖存者回復 1 點生命：'));
       for (const sv of sameZoneSurvivors) {
-        const b = el('button', 'btn-primary-sm', `治癒 ${sv.name} (目前傷口 ${sv.wounds})`);
+        const b = el('button', 'btn-primary-sm', `治癒 ${sv.name}（目前傷口 ${sv.wounds}）`);
         b.type = 'button';
         b.addEventListener('click', () => {
           this.close();
@@ -529,7 +590,7 @@ export class ModalController {
         list.appendChild(b);
       }
     } else if (spell.id === 'invisibility') {
-      card.appendChild(el('p', 'modal-desc', '賦予同區指定倖存者隱身（Rotten 狀態至回合結束）：'));
+      card.appendChild(el('p', 'modal-desc', '賦予同區指定倖存者隱身至本回合結束：'));
       for (const sv of sameZoneSurvivors) {
         const b = el('button', 'btn-primary-sm', `隱身 ${sv.name}`);
         b.type = 'button';
@@ -545,8 +606,8 @@ export class ModalController {
       }
     } else if (spell.id === 'repulse') {
       card.appendChild(el('p', 'modal-desc', '選擇將同區喪屍推遠 1 格的目的區域：'));
-      for (const zId of legalMoves) {
-        const b = el('button', 'btn-primary-sm', `推至 ${zId}`);
+      legalMoves.forEach((zId, idx) => {
+        const b = el('button', 'btn-primary-sm', `推至方向 ${idx + 1}（${formatZoneLabelZh(zId, snap)}）`);
         b.type = 'button';
         b.addEventListener('click', () => {
           this.close();
@@ -558,11 +619,11 @@ export class ModalController {
           });
         });
         list.appendChild(b);
-      }
+      });
     } else if (spell.id === 'speed') {
       card.appendChild(el('p', 'modal-desc', '選擇免費加速移動的目的區域（最多 2 格）：'));
-      for (const zId of legalMoves) {
-        const b = el('button', 'btn-primary-sm', `加速移動至 ${zId}`);
+      legalMoves.forEach((zId, idx) => {
+        const b = el('button', 'btn-primary-sm', `加速至方向 ${idx + 1}（${formatZoneLabelZh(zId, snap)}）`);
         b.type = 'button';
         b.addEventListener('click', () => {
           this.close();
@@ -574,7 +635,7 @@ export class ModalController {
           });
         });
         list.appendChild(b);
-      }
+      });
     }
     card.appendChild(list);
 
@@ -589,7 +650,7 @@ export class ModalController {
   }
 
   // =========================================================================
-  // 3B. M2-4 PARAMETERIZED ACTION & SKILL TARGET PICKERS (Trade, Reload, 7+ Skills)
+  // 3B. PARAMETERIZED ACTION & SKILL TARGET PICKERS
   // =========================================================================
 
   renderTradeModal({ activeSurvivor, partners = [], onConfirm, onCancel }) {
@@ -635,7 +696,7 @@ export class ModalController {
       const giveList = el('div', 'modal-btn-row');
       for (const c of myCards) {
         const picked = giveSet.has(c.instance_id);
-        const btn = el('button', `btn-xs btn-secondary-sm ${picked ? 'is-selected' : ''}`, `${picked ? '✓ ' : ''}${c.name || c.id}`);
+        const btn = el('button', `btn-xs btn-secondary-sm ${picked ? 'is-selected' : ''}`, `${picked ? '✓ ' : ''}${getCardNameZh(c)}`);
         btn.type = 'button';
         btn.addEventListener('click', () => {
           if (giveSet.has(c.instance_id)) giveSet.delete(c.instance_id);
@@ -651,7 +712,7 @@ export class ModalController {
       const recvList = el('div', 'modal-btn-row');
       for (const c of partnerCards) {
         const picked = receiveSet.has(c.instance_id);
-        const btn = el('button', `btn-xs btn-secondary-sm ${picked ? 'is-selected' : ''}`, `${picked ? '✓ ' : ''}${c.name || c.id}`);
+        const btn = el('button', `btn-xs btn-secondary-sm ${picked ? 'is-selected' : ''}`, `${picked ? '✓ ' : ''}${getCardNameZh(c)}`);
         btn.type = 'button';
         btn.addEventListener('click', () => {
           if (receiveSet.has(c.instance_id)) receiveSet.delete(c.instance_id);
@@ -665,8 +726,8 @@ export class ModalController {
     };
 
     card.append(
-      el('h3', 'modal-title', `🤝 交易裝備 · ${activeSurvivor.name || activeSurvivor.id}`),
-      el('p', 'modal-desc', '選擇同區隊友並勾選欲交收的裝備（確認後執行 TRADE）。'),
+      el('h3', 'modal-title', `🤝 交易裝備 · ${activeSurvivor.name || '倖存者'}`),
+      el('p', 'modal-desc', '選擇同區隊友並勾選欲交收的裝備。'),
       body
     );
 
@@ -701,7 +762,7 @@ export class ModalController {
     this.containerEl.innerHTML = '';
     const card = el('div', 'modal-card');
     card.append(
-      el('h3', 'modal-title', '🔄 裝填武器 · RELOAD'),
+      el('h3', 'modal-title', '🔄 裝填武器'),
       el('p', 'modal-desc', '請選擇需要重新裝填的手持武器：')
     );
     const list = el('div', 'modal-btn-list');
@@ -709,7 +770,7 @@ export class ModalController {
       list.appendChild(el('p', 'modal-desc', '目前沒有需要裝填的手持武器。'));
     } else {
       for (const w of weapons) {
-        const b = el('button', 'btn-primary-sm', `🔄 裝填 ${w.name || w.id}`);
+        const b = el('button', 'btn-primary-sm', `🔄 裝填 ${getCardNameZh(w)}`);
         b.type = 'button';
         b.dataset.weaponInstanceId = w.instance_id;
         b.addEventListener('click', () =>
@@ -736,6 +797,7 @@ export class ModalController {
     description,
     actionType,
     candidateZones = [],
+    snap = null,
     payloadField = 'target_zone_id',
     extraPayload = null,
     onConfirm,
@@ -749,8 +811,8 @@ export class ModalController {
     if (candidateZones.length === 0) {
       list.appendChild(el('p', 'modal-desc', '目前沒有合法的目標區域。'));
     } else {
-      for (const zId of candidateZones) {
-        const b = el('button', 'btn-primary-sm', `📍 區域 ${zId}`);
+      candidateZones.forEach((zId, idx) => {
+        const b = el('button', 'btn-primary-sm', `📍 區域 ${idx + 1}（${formatZoneLabelZh(zId, snap)}）`);
         b.type = 'button';
         b.dataset.zoneId = zId;
         b.addEventListener('click', () => {
@@ -762,7 +824,7 @@ export class ModalController {
           onConfirm?.(intent);
         });
         list.appendChild(b);
-      }
+      });
     }
     const cancelBtn = el('button', 'btn-secondary-sm', '取消');
     cancelBtn.type = 'button';
@@ -774,7 +836,7 @@ export class ModalController {
     this._mountCard(card);
   }
 
-  renderSurvivorSkillModal({ title, description, actionType, candidates = [], onConfirm, onCancel }) {
+  renderSurvivorSkillModal({ title, description, actionType, candidates = [], snap = null, onConfirm, onCancel }) {
     if (!this.backdropEl || !this.containerEl) return;
     this.containerEl.innerHTML = '';
     const card = el('div', 'modal-card');
@@ -784,7 +846,7 @@ export class ModalController {
       list.appendChild(el('p', 'modal-desc', '目前沒有可選擇的目標隊友。'));
     } else {
       for (const sv of candidates) {
-        const b = el('button', 'btn-primary-sm', `🎖 ${sv.name || sv.id} (區域 ${sv.zone_id})`);
+        const b = el('button', 'btn-primary-sm', `🎖 ${sv.name || sv.id}（${formatZoneLabelZh(sv.zone_id, snap)}）`);
         b.type = 'button';
         b.dataset.survivorId = sv.id;
         b.addEventListener('click', () =>
@@ -816,7 +878,7 @@ export class ModalController {
       list.appendChild(el('p', 'modal-desc', '目前沒有可選擇的裝備卡。'));
     } else {
       for (const c of cards) {
-        const b = el('button', 'btn-primary-sm', `✨ 棄置 ${c.name || c.id} 並重抽`);
+        const b = el('button', 'btn-primary-sm', `✨ 棄置 ${getCardNameZh(c)} 並重抽`);
         b.type = 'button';
         b.dataset.cardInstanceId = c.instance_id;
         b.addEventListener('click', () =>
@@ -839,17 +901,18 @@ export class ModalController {
   }
 
   // =========================================================================
-  // 4. COMPLETE PENDING_INPUT MODALS (All Fantasy Interrupt Choices)
+  // 4. COMPLETE PENDING_INPUT MODALS (Pure Traditional Chinese)
   // =========================================================================
 
   renderPendingInput(pending, snap, onSubmit, { skillCatalog = [] } = {}) {
     if (!this.backdropEl || !this.containerEl || !pending) return;
     this.containerEl.innerHTML = '';
 
+    const pendingTitle = PENDING_ZH_LABELS[pending.type] || '決策確認';
     const card = el('div', 'modal-card');
-    card.appendChild(el('h3', 'modal-title', `決策請求 · ${pending.type}`));
+    card.appendChild(el('h3', 'modal-title', pendingTitle));
     const payload = pending.payload || {};
-    const skillById = new Map((skillCatalog || []).map((sk) => [sk.id, sk]));
+    void skillCatalog;
 
     if (pending.type === PENDING_INPUT_TYPES.START_EQUIP_ALLOC) {
       card.classList.add('modal-wide');
@@ -861,12 +924,12 @@ export class ModalController {
       });
 
       card.appendChild(
-        el('p', 'modal-desc', '為每位倖存者分配至少 1 張灰背起始裝備（可逐件指派，或點擊「一鍵平均分配」快速開局）。')
+        el('p', 'modal-desc', '為每位倖存者分配至少 1 張起始裝備，可逐件指派或一鍵平均分配。')
       );
 
       const listEl = el('div', 'modal-btn-list');
       const statusEl = el('div', 'sb-meta-line', '');
-      const confirmManualBtn = el('button', 'btn-primary-sm', '✓ 確認手動分配並開始任務');
+      const confirmManualBtn = el('button', 'btn-primary-sm', '✓ 確認分配並開始');
       confirmManualBtn.type = 'button';
 
       const buildAllocMap = () => {
@@ -884,10 +947,11 @@ export class ModalController {
         for (const c of cards) {
           const row = el('div', 'wound-stepper-row');
           const left = el('div', 'sb-slot-card-row');
+          const cardZh = getCardNameZh(c);
           const img = el('img', 'sb-slot-thumb');
-          img.alt = c.name || c.id;
+          img.alt = cardZh;
           applyImageAsset(img, AssetRegistry.getCardAsset(c.id, c.name));
-          left.append(img, el('span', 'reorg-item-name', c.name || c.id));
+          left.append(img, el('span', 'reorg-item-name', cardZh));
 
           const btns = el('div', 'reorg-item-btns');
           const curOwner = assignment.get(c.instance_id);
@@ -907,9 +971,11 @@ export class ModalController {
           listEl.appendChild(row);
         }
         const allocs = buildAllocMap();
-        const missing = svIds.filter((id) => (allocs[id] || []).length === 0);
+        const missing = svIds
+          .filter((id) => (allocs[id] || []).length === 0)
+          .map((id) => snap.survivors?.[id]?.name || id);
         if (missing.length > 0) {
-          statusEl.textContent = `尚有倖存者未獲分配裝備：${missing.join(', ')}`;
+          statusEl.textContent = `尚有倖存者未獲分配裝備：${missing.join('、')}`;
           confirmManualBtn.disabled = true;
         } else {
           statusEl.textContent = '✓ 所有倖存者均已獲得至少 1 張起始裝備';
@@ -921,7 +987,7 @@ export class ModalController {
         onSubmit({ type: PENDING_INPUT_TYPES.START_EQUIP_ALLOC, allocations: buildAllocMap() });
       });
 
-      const autoBtn = el('button', 'btn-secondary-sm', '⚡ 一鍵平均分配並開始任務');
+      const autoBtn = el('button', 'btn-secondary-sm', '⚡ 一鍵平均分配');
       autoBtn.type = 'button';
       autoBtn.addEventListener('click', () => {
         const allocations = {};
@@ -937,14 +1003,15 @@ export class ModalController {
       rerenderManual();
       card.append(listEl, statusEl, footer);
     } else if (pending.type === PENDING_INPUT_TYPES.LEVEL_UP_CHOICE) {
+      const svName = snap.survivors?.[payload.survivor_id]?.name || '倖存者';
+      const tierZh = DANGER_ZH[String(payload.tier || 'YELLOW').toLowerCase()] || '黃';
       card.appendChild(
-        el('p', 'modal-desc', `🎖 倖存者 ${payload.survivor_id} 升級至 ${payload.tier}！請選擇 1 項解鎖技能：`)
+        el('p', 'modal-desc', `🎖 ${svName} 升級至${tierZh}級，請選擇 1 項解鎖技能：`)
       );
       const btnRow = el('div', 'modal-btn-list');
       for (const skId of payload.options || []) {
-        const skMeta = skillById.get(skId);
-        const label = skMeta ? `${skMeta.name} — ${skMeta.description}` : skId;
-        const b = el('button', 'btn-secondary-sm modal-skill-btn', label);
+        const meta = getSkillZh(skId);
+        const b = el('button', 'btn-secondary-sm modal-skill-btn', `${meta.zhName} — ${meta.zhDesc}`);
         b.type = 'button';
         b.addEventListener('click', () =>
           onSubmit({ type: PENDING_INPUT_TYPES.LEVEL_UP_CHOICE, skill_id: skId })
@@ -954,19 +1021,19 @@ export class ModalController {
       card.appendChild(btnRow);
     } else if (pending.type === PENDING_INPUT_TYPES.DESTINY_AAAHH_CHOICE) {
       const img = el('img', 'modal-card-preview');
-      img.alt = 'Aaahh!!';
-      applyImageAsset(img, AssetRegistry.getCardAsset('aaahh', 'Aaahh!!'));
+      img.alt = '伏擊卡';
+      applyImageAsset(img, AssetRegistry.getCardAsset('aaahh', '伏擊卡'));
       card.append(
         img,
-        el('p', 'modal-desc', '翻出 Aaahh!! 喪屍伏擊卡！是否發動 Destiny 棄牌重抽？')
+        el('p', 'modal-desc', '翻出伏擊卡！是否發動「命運」棄牌重抽？')
       );
       const row = el('div', 'modal-btn-list');
-      const yes = el('button', 'btn-primary-sm', '✨ 發動 Destiny 棄牌重抽（免生怪）');
+      const yes = el('button', 'btn-primary-sm', '✨ 棄牌重抽（免生怪）');
       yes.type = 'button';
       yes.addEventListener('click', () =>
         onSubmit({ type: PENDING_INPUT_TYPES.DESTINY_AAAHH_CHOICE, discard_and_redraw: true })
       );
-      const no = el('button', 'btn-secondary-sm', '💀 承受伏擊（立即生成 1 隻 Walker）');
+      const no = el('button', 'btn-secondary-sm', '💀 承受伏擊（生成 1 隻行屍）');
       no.type = 'button';
       no.addEventListener('click', () =>
         onSubmit({ type: PENDING_INPUT_TYPES.DESTINY_AAAHH_CHOICE, discard_and_redraw: false })
@@ -975,15 +1042,16 @@ export class ModalController {
       card.appendChild(row);
     } else if (pending.type === PENDING_INPUT_TYPES.BACKPACK_OVERFLOW_CHOICE) {
       const incoming = payload.incoming_card;
+      const incomingZh = getCardNameZh(incoming);
       const img = el('img', 'modal-card-preview');
-      img.alt = incoming?.name || incoming?.id || 'Card';
+      img.alt = incomingZh;
       applyImageAsset(img, AssetRegistry.getCardAsset(incoming?.id, incoming?.name));
       card.append(
         img,
-        el('p', 'modal-desc', `🎒 8 格裝備槽已滿！新獲得：${incoming?.name || incoming?.id}。請選擇棄新或置換舊卡：`)
+        el('p', 'modal-desc', `🎒 8 格裝備槽已滿！新獲得：${incomingZh}。請選擇棄新或置換舊卡：`)
       );
       const list = el('div', 'modal-btn-list');
-      const discardNew = el('button', 'btn-secondary-sm', `🗑 直接棄掉新卡 (${incoming?.name || incoming?.id})`);
+      const discardNew = el('button', 'btn-secondary-sm', `🗑 棄置新卡（${incomingZh}）`);
       discardNew.type = 'button';
       discardNew.addEventListener('click', () =>
         onSubmit({ type: PENDING_INPUT_TYPES.BACKPACK_OVERFLOW_CHOICE, action: 'DISCARD_NEW' })
@@ -998,7 +1066,7 @@ export class ModalController {
         const repBtn = el(
           'button',
           'btn-primary-sm',
-          `🔄 置換舊卡：棄置 ${oldCard.name || oldCard.id} 並保留新卡`
+          `🔄 置換舊卡：棄置 ${getCardNameZh(oldCard)}`
         );
         repBtn.type = 'button';
         repBtn.addEventListener('click', () =>
@@ -1024,7 +1092,7 @@ export class ModalController {
       const rerenderWounds = () => {
         const used = Object.values(allocState.allocations).reduce((a, b) => a + b, 0);
         const rem = allocState.total - used;
-        descEl.textContent = `🩸 請分配 ${allocState.total} 點傷害給同區倖存者（尚餘待分配：${rem}）：`;
+        descEl.textContent = `🩸 請分配 ${allocState.total} 點傷害給同區倖存者（尚餘：${rem}）：`;
         listEl.innerHTML = '';
 
         for (const svId of targets) {
@@ -1037,7 +1105,7 @@ export class ModalController {
           const info = el('div', 'wound-stepper-info');
           info.append(
             el('div', 'reorg-item-name', `${sv?.name || svId}`),
-            el('div', 'sb-meta-line', `HP ${curHp}/3 · ${armorVal}`)
+            el('div', 'sb-meta-line', `生命 ${curHp}/3 · ${armorVal}`)
           );
           const ctrl = el('div', 'wound-stepper-controls');
           const minusBtn = el('button', 'btn-xs btn-secondary-sm', '−');
@@ -1081,17 +1149,17 @@ export class ModalController {
         el(
           'p',
           'modal-desc',
-          `🎯 目標優先序第 2 層並列（區域 ${payload.target_zone_id || ''} · 傷害 ${payload.damage ?? 2} · 剩餘命中 ${payload.remaining_hits ?? 1}）：請選擇優先擊中目標：`
+          `🎯 同順位目標並列（傷害 ${payload.damage ?? 2} · 剩餘命中 ${payload.remaining_hits ?? 1}），請選擇優先目標：`
         )
       );
       const row = el('div', 'modal-btn-list');
       for (const opt of options) {
         const label =
           opt === 'abomination'
-            ? '👹 優先擊中 Abomination（憎惡 · 3 HP）'
+            ? '👹 優先擊中 憎惡（3 生命）'
             : opt === 'fatty'
-              ? '🧟 優先擊中 Fatty（肥屍 · 2 HP）'
-              : `🎯 優先擊中 ${opt}`;
+              ? '🧟 優先擊中 肥屍（2 生命）'
+              : `🎯 優先擊中 ${ZOMBIE_ZH[opt] || '喪屍'}`;
         const b = el('button', 'btn-primary-sm', label);
         b.type = 'button';
         b.dataset.targetType = opt;
@@ -1106,23 +1174,25 @@ export class ModalController {
       card.appendChild(row);
     } else if (pending.type === PENDING_INPUT_TYPES.ARMOR_DEFENSE_CHOICE) {
       const stage = payload.stage;
+      const sv = snap.survivors?.[payload.survivor_id];
+      const svName = sv?.name || '倖存者';
       const armorVal = payload.body_armor_value ? `${payload.body_armor_value}+` : '無';
       const shieldVal = payload.shield_value ? `${payload.shield_value}+` : '無';
+      const stageZh = stage === 'DISCARD_EQUIP_FOR_WOUNDS' ? '棄裝抵傷' : '護甲與盾牌二選一';
       card.appendChild(
         el(
           'p',
           'modal-desc',
-          `🛡 護甲防禦選擇 (${stage || 'ARMOR'}) · 倖存者 ${payload.survivor_id} · 護甲 ${armorVal} / 盾牌 ${shieldVal}`
+          `🛡 ${svName} · ${stageZh}（護甲 ${armorVal}／盾牌 ${shieldVal}）`
         )
       );
       const row = el('div', 'modal-btn-list');
       if (stage === 'DISCARD_EQUIP_FOR_WOUNDS') {
-        const sv = snap.survivors?.[payload.survivor_id];
         const owned = sv
           ? [...(sv.hand_slots || []), ...(sv.body_slot ? [sv.body_slot] : []), ...(sv.backpack_slots || [])]
           : [];
         for (const c of owned) {
-          const b = el('button', 'btn-primary-sm', `棄置 ${c.name || c.id} 抵銷 1 點傷害`);
+          const b = el('button', 'btn-primary-sm', `棄置 ${getCardNameZh(c)} 抵銷 1 點傷害`);
           b.type = 'button';
           b.addEventListener('click', () =>
             onSubmit({
@@ -1142,8 +1212,8 @@ export class ModalController {
         for (const opt of payload.options || ['BODY_ARMOR_WITH_REROLL', 'SHIELD_VALUE_NO_REROLL']) {
           const label =
             opt === 'BODY_ARMOR_WITH_REROLL'
-              ? `🛡 使用護甲 (${armorVal}) ＋ 盾牌重擲 1 次`
-              : `🛡 直接使用盾牌防禦 (${shieldVal}，不重擲)`;
+              ? `🛡 使用護甲（${armorVal}）並以盾牌重擲 1 次`
+              : `🛡 直接使用盾牌防禦（${shieldVal}，不重擲）`;
           const b = el('button', 'btn-primary-sm', label);
           b.type = 'button';
           b.addEventListener('click', () =>
@@ -1155,13 +1225,14 @@ export class ModalController {
       card.appendChild(row);
     } else if (pending.type === PENDING_INPUT_TYPES.ROOM_ORDER_CHOICE) {
       let customOrder = [...(payload.room_zone_ids || [])];
-      card.appendChild(el('p', 'modal-desc', `多房間建築開門生成（共 ${customOrder.length} 房）：可自由調整開門生成順序，或套用預設／反轉順序。`));
+      const origIndex = new Map(customOrder.map((id, i) => [id, i + 1]));
+      card.appendChild(el('p', 'modal-desc', `多房間建築開門生成（共 ${customOrder.length} 房），可調整生成順序：`));
       const orderList = el('div', 'modal-btn-list');
       const rerenderOrder = () => {
         orderList.innerHTML = '';
         customOrder.forEach((zId, idx) => {
           const row = el('div', 'wound-stepper-row');
-          row.appendChild(el('span', 'reorg-item-name', `${idx + 1}. 房間 ${zId}`));
+          row.appendChild(el('span', 'reorg-item-name', `第 ${idx + 1} 順位 · 房間 ${origIndex.get(zId) || idx + 1}`));
           const ctrls = el('div', 'wound-stepper-controls');
           const upBtn = el('button', 'btn-xs btn-secondary-sm', '↑');
           upBtn.type = 'button';
@@ -1190,7 +1261,7 @@ export class ModalController {
         customOrder = [...customOrder].reverse();
         rerenderOrder();
       });
-      const confirmBtn = el('button', 'btn-primary-sm', '✓ 確認此順序開門');
+      const confirmBtn = el('button', 'btn-primary-sm', '✓ 確認順序開門');
       confirmBtn.type = 'button';
       confirmBtn.addEventListener('click', () =>
         onSubmit({ type: PENDING_INPUT_TYPES.ROOM_ORDER_CHOICE, room_order: [...customOrder] })
@@ -1200,61 +1271,59 @@ export class ModalController {
     } else if (pending.type === PENDING_INPUT_TYPES.PATH_CHOICE) {
       const steps = payload.next_steps || [];
       const count = (payload.zombie_ids || []).length;
+      const zName = ZOMBIE_ZH[payload.zombie_type] || '喪屍';
       card.appendChild(
         el(
           'p',
           'modal-desc',
-          `🧭 喪屍等距路徑抉擇（${payload.zombie_type || 'zombie'} ×${count} · 自 ${payload.from_zone_id || ''} 出發）：請選擇前進區域：`
+          `🧭 喪屍等距路徑抉擇（${zName} ×${count}），請選擇前進路線：`
         )
       );
       const row = el('div', 'modal-btn-list');
-      for (const zId of steps) {
-        const b = el('button', 'btn-primary-sm', `➡ 移往區域 ${zId}`);
+      steps.forEach((zId, idx) => {
+        const b = el('button', 'btn-primary-sm', `➡ 路線 ${idx + 1}（${formatZoneLabelZh(zId, snap)}）`);
         b.type = 'button';
         b.dataset.targetZoneId = zId;
         b.addEventListener('click', () =>
           onSubmit({ type: PENDING_INPUT_TYPES.PATH_CHOICE, target_zone_id: zId })
         );
         row.appendChild(b);
-      }
+      });
       card.appendChild(row);
     } else if (pending.type === PENDING_INPUT_TYPES.SPLIT_CHOICE) {
       const steps = payload.next_steps || [];
       const total = (payload.zombie_ids || []).length;
+      const zName = ZOMBIE_ZH[payload.zombie_type] || '喪屍';
       if (payload.mode === 'SINGLE_TIE' || total <= 1) {
         card.appendChild(
-          el(
-            'p',
-            'modal-desc',
-            `🔀 單隻喪屍等距平手（${payload.zombie_type || 'zombie'} · 自 ${payload.from_zone_id || ''}）：請選擇前進路線：`
-          )
+          el('p', 'modal-desc', `🔀 單隻喪屍等距平手（${zName}），請選擇前進路線：`)
         );
         const row = el('div', 'modal-btn-list');
-        for (const zId of steps) {
-          const b = el('button', 'btn-primary-sm', `➡ 前往區域 ${zId}`);
+        steps.forEach((zId, idx) => {
+          const b = el('button', 'btn-primary-sm', `➡ 路線 ${idx + 1}（${formatZoneLabelZh(zId, snap)}）`);
           b.type = 'button';
           b.dataset.targetZoneId = zId;
           b.addEventListener('click', () =>
             onSubmit({ type: PENDING_INPUT_TYPES.SPLIT_CHOICE, target_zone_id: zId })
           );
           row.appendChild(b);
-        }
+        });
         card.appendChild(row);
       } else {
         let splitState = createSplitChoiceState(steps, total);
         const descEl = el('p', 'modal-desc', '');
         const listEl = el('div', 'modal-btn-list');
-        const confirmBtn = el('button', 'btn-primary-sm', '✓ 確認喪屍分裂分配');
+        const confirmBtn = el('button', 'btn-primary-sm', '✓ 確認分裂分配');
         confirmBtn.type = 'button';
 
         const rerenderSplit = () => {
           const used = Object.values(splitState.assignments).reduce((a, b) => a + b, 0);
-          descEl.textContent = `🔀 喪屍分裂分配（${payload.zombie_type || 'zombie'} 共 ${total} 隻，每路需 ${splitState.minPerPath}–${splitState.maxPerPath} 隻 · 已分 ${used}/${total}）：`;
+          descEl.textContent = `🔀 喪屍分裂分配（${zName} 共 ${total} 隻，每路 ${splitState.minPerPath}–${splitState.maxPerPath} 隻 · 已分 ${used}/${total}）：`;
           listEl.innerHTML = '';
-          for (const zId of steps) {
+          steps.forEach((zId, idx) => {
             const c = splitState.assignments[zId] ?? 0;
             const row = el('div', 'wound-stepper-row');
-            row.appendChild(el('span', 'reorg-item-name', `路線 → 區域 ${zId}`));
+            row.appendChild(el('span', 'reorg-item-name', `路線 ${idx + 1}（${formatZoneLabelZh(zId, snap)}）`));
             const ctrls = el('div', 'wound-stepper-controls');
             const minusBtn = el('button', 'btn-xs btn-secondary-sm', '−');
             minusBtn.type = 'button';
@@ -1274,7 +1343,7 @@ export class ModalController {
             ctrls.append(minusBtn, cnt, plusBtn);
             row.appendChild(ctrls);
             listEl.appendChild(row);
-          }
+          });
           confirmBtn.disabled = !isSplitChoiceValid(splitState);
         };
 
@@ -1290,20 +1359,22 @@ export class ModalController {
       }
     } else if (pending.type === PENDING_INPUT_TYPES.NECRO_REMOVE) {
       const tokens = payload.removable_token_ids || [];
-      card.appendChild(el('p', 'modal-desc', '擊殺死靈法師！請選擇移除 1 枚生成點：'));
+      card.appendChild(el('p', 'modal-desc', '擊殺死靈法師！請選擇移除 1 枚生怪點：'));
       const row = el('div', 'modal-btn-list');
-      for (const tid of tokens) {
-        const b = el('button', 'btn-primary-sm', tid);
+      tokens.forEach((tid, idx) => {
+        const sp = (snap.active_spawn_tokens || []).find((t) => t.token_id === tid || t.id === tid);
+        const zoneDesc = sp?.zone_id ? `（${formatZoneLabelZh(sp.zone_id, snap)}）` : '';
+        const b = el('button', 'btn-primary-sm', `移除生怪點 ${idx + 1}${zoneDesc}`);
         b.type = 'button';
         b.addEventListener('click', () =>
           onSubmit({ type: PENDING_INPUT_TYPES.NECRO_REMOVE, token_id: tid })
         );
         row.appendChild(b);
-      }
+      });
       card.appendChild(row);
     } else {
-      card.appendChild(el('p', 'modal-desc', `等待確認：${pending.type}`));
-      const okBtn = el('button', 'btn-primary-sm', '確認 / Confirm');
+      card.appendChild(el('p', 'modal-desc', `等待確認：${pendingTitle}`));
+      const okBtn = el('button', 'btn-primary-sm', '確認');
       okBtn.type = 'button';
       okBtn.addEventListener('click', () => onSubmit({ type: pending.type }));
       card.appendChild(okBtn);
@@ -1314,11 +1385,15 @@ export class ModalController {
 
   renderCharId(survivor, skillState) {
     if (!this.charIdOverlayEl || !survivor) return;
+    dismissSkillTooltip();
     this.charIdOverlayEl.innerHTML = '';
     const card = el('div', 'modal-card char-id-card');
+    const dangerKey = String(survivor.danger_level || 'BLUE').toLowerCase();
+    const dangerZh = DANGER_ZH[dangerKey] || '藍';
+
     const head = el('div', 'sb-row-between char-id-header');
     head.append(
-      el('h3', 'modal-title', `${survivor.name} · ${survivor.danger_level} (${survivor.xp} XP)`),
+      el('h3', 'modal-title', `${survivor.name} · ${dangerZh}（經驗 ${survivor.xp ?? 0}）`),
       (() => {
         const closeBtn = el('button', 'drawer-close-btn', '✕');
         closeBtn.type = 'button';
@@ -1332,14 +1407,53 @@ export class ModalController {
     applyImageAsset(img, AssetRegistry.getSurvivorAsset(survivor));
 
     const skillsWrap = el('div', 'char-id-skills');
+    const unlockedArr = skillState?.unlocked_skills || survivor.unlocked_skills || [];
+    const unlockedSet = new Set(unlockedArr);
     skillsWrap.appendChild(
-      el('div', 'sb-section-title', `已解鎖技能 (${(skillState?.unlocked_skills || survivor.unlocked_skills || []).length})`)
+      el('div', 'sb-section-title', `技能樹（已解鎖 ${unlockedArr.length} · 按住看說明）`)
     );
-    const ul = el('ul', 'sb-cond-list');
-    for (const sk of skillState?.unlocked_skills || survivor.unlocked_skills || []) {
-      ul.appendChild(el('li', 'sb-cond-item is-done', `★ ${sk}`));
+
+    const skillsTree = survivor.skills_tree || survivor.skills || {};
+    const hasTree = ['blue', 'yellow', 'orange', 'red'].some(
+      (tk) => Array.isArray(skillsTree[tk]) && skillsTree[tk].length > 0
+    );
+
+    if (hasTree) {
+      for (const tierKey of ['blue', 'yellow', 'orange', 'red']) {
+        const ids = Array.isArray(skillsTree[tierKey]) ? skillsTree[tierKey] : [];
+        if (ids.length === 0) continue;
+        const group = el('div', `char-id-tier-group tier-${tierKey}`);
+        const prefix = el('span', `skill-tier-prefix tier-${tierKey}`, `${DANGER_ZH[tierKey]}級`);
+        const chips = el('div', 'char-id-tier-chips');
+        for (const skId of ids) {
+          const meta = getSkillZh(skId);
+          const isUnlocked = unlockedSet.has(skId);
+          const btn = el(
+            'button',
+            `skill-tier-name-btn tier-${tierKey}${isUnlocked ? ' is-unlocked' : ' is-locked'}`,
+            meta.zhName
+          );
+          btn.type = 'button';
+          btn.dataset.skillId = skId;
+          bindPressHoldSkillButton(btn, { skillId: skId, tierKey, isUnlocked });
+          chips.appendChild(btn);
+        }
+        group.append(prefix, chips);
+        skillsWrap.appendChild(group);
+      }
+    } else {
+      const chips = el('div', 'char-id-tier-chips');
+      for (const skId of unlockedArr) {
+        const meta = getSkillZh(skId);
+        const btn = el('button', 'skill-tier-name-btn tier-blue is-unlocked', meta.zhName);
+        btn.type = 'button';
+        btn.dataset.skillId = skId;
+        bindPressHoldSkillButton(btn, { skillId: skId, tierKey: 'blue', isUnlocked: true });
+        chips.appendChild(btn);
+      }
+      skillsWrap.appendChild(chips);
     }
-    skillsWrap.appendChild(ul);
+
     card.append(head, img, skillsWrap);
     this.charIdOverlayEl.appendChild(card);
     this.charIdOverlayEl.hidden = false;
@@ -1351,9 +1465,9 @@ export class ModalController {
     const isWin = gameOver.result === 'WIN';
     const card = el('div', `modal-card gameover-card ${isWin ? 'is-win' : 'is-loss'}`);
     card.append(
-      el('div', 'gameover-kicker', isWin ? 'QUEST COMPLETE' : 'DEFEAT'),
-      el('h2', 'gameover-title', isWin ? '🏆 勝利 · VICTORY' : '💀 任務失敗 · DEFEAT'),
-      el('p', 'modal-desc', `結算原因：${gameOver.reason || ''}`)
+      el('div', 'gameover-kicker', isWin ? '任務完成' : '任務失敗'),
+      el('h2', 'gameover-title', isWin ? '🏆 勝利' : '💀 戰敗'),
+      el('p', 'modal-desc', `結算原因：${formatReasonZh(gameOver.reason)}`)
     );
 
     if (killCounts) {
@@ -1362,17 +1476,17 @@ export class ModalController {
         el(
           'div',
           'sb-meta-line',
-          `擊殺統計：Walker ${killCounts.walker || 0} · Runner ${killCounts.runner || 0} · Fatty ${killCounts.fatty || 0} · Abomination ${killCounts.abomination || 0} · Necromancer ${killCounts.necromancer || 0}`
+          `擊殺統計：行屍 ${killCounts.walker || 0} · 奔跑者 ${killCounts.runner || 0} · 肥屍 ${killCounts.fatty || 0} · 憎惡 ${killCounts.abomination || 0} · 死靈法師 ${killCounts.necromancer || 0}`
         )
       );
       card.appendChild(kc);
     }
 
     const actions = el('div', 'modal-btn-list');
-    const restartBtn = el('button', 'btn-primary-sm', '🔄 重新開始 / Restart Quest');
+    const restartBtn = el('button', 'btn-primary-sm', '🔄 重新開始');
     restartBtn.type = 'button';
     restartBtn.addEventListener('click', () => onRestart?.());
-    const titleBtn = el('button', 'btn-secondary-sm', '🏠 返回主選單 / Return to Title');
+    const titleBtn = el('button', 'btn-secondary-sm', '🏠 返回主畫面');
     titleBtn.type = 'button';
     titleBtn.addEventListener('click', () => onReturnTitle?.());
     actions.append(restartBtn, titleBtn);

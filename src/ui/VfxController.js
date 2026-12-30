@@ -10,6 +10,7 @@
  */
 
 import { AssetRegistry, applyImageAsset } from './AssetRegistry.js';
+import { DANGER_ZH, getCardNameZh } from './SkillDictionary.js';
 
 function el(tag, className = '', text = null) {
   const node = document.createElement(tag);
@@ -40,7 +41,7 @@ export class VfxController {
   }
 
   getSpawnFlashMs() {
-    return Math.round(1150 / this.speedMultiplier);
+    return Math.round(1250 / this.speedMultiplier);
   }
 
   getDiceHoldMs() {
@@ -122,11 +123,12 @@ export class VfxController {
         new Promise((resolve) => {
           const rolls = payload.rolls || [];
           const accuracy = payload.accuracy ?? 4;
+          const weaponNames = (payload.weapon_ids || []).map((w) => getCardNameZh(w));
           const card = el('div', 'dice-stage-card');
           const header = el('div', 'dice-stage-header');
           header.append(
-            el('span', 'dice-weapon-label', (payload.weapon_ids || ['ATTACK']).join(' + ').toUpperCase()),
-            el('span', 'dice-meta-label', `${accuracy}+ · ${payload.hits ?? 0} HIT`)
+            el('span', 'dice-weapon-label', weaponNames.length > 0 ? weaponNames.join('＋') : '戰鬥擲骰'),
+            el('span', 'dice-meta-label', `${accuracy}+ · 命中 ${payload.hits ?? 0}`)
           );
           const tray = el('div', 'dice-tray');
           for (const val of rolls) {
@@ -155,7 +157,7 @@ export class VfxController {
   playDragonFireExplosion(zoneId, killsCount = 0) {
     this.triggerScreenShake();
     this.playZonePulse(zoneId, 'dragon-fire');
-    this.spawnZonePopText(zoneId, `🔥 DRAGON FIRE (${killsCount} KILLS)`, 'fire');
+    this.spawnZonePopText(zoneId, `🔥 龍火爆燃（擊殺 ${killsCount}）`, 'fire');
     return Promise.resolve();
   }
 
@@ -183,38 +185,59 @@ export class VfxController {
   playSpellAura(zoneId, spellId = 'healing') {
     const key = String(spellId || 'healing').toLowerCase();
     const labels = {
-      healing: '✨ HEALING +1 HP',
-      invisibility: '👻 INVISIBILITY',
-      repulse: '💨 REPULSE!',
-      speed: '⚡ SPEED!',
+      healing: '✨ 治癒 +1 生命',
+      invisibility: '👻 隱身',
+      repulse: '💨 擊退',
+      speed: '⚡ 加速',
     };
     this.playZonePulse(zoneId, `spell-${key}`);
-    this.spawnZonePopText(zoneId, labels[key] || `✨ ${key.toUpperCase()}`, key === 'healing' ? 'heal' : 'hit');
+    this.spawnZonePopText(zoneId, labels[key] || '✨ 附魔法術', key === 'healing' ? 'heal' : 'hit');
     return Promise.resolve();
   }
 
   playArmorBlockFlash(zoneId, blockedCount = 1) {
     this.playZonePulse(zoneId, 'armor-block');
-    this.spawnZonePopText(zoneId, `🛡 ARMOR BLOCK ×${blockedCount}`, 'shield');
+    this.spawnZonePopText(zoneId, `🛡 護甲抵銷 ×${blockedCount}`, 'shield');
     return Promise.resolve();
   }
 
   playLevelUpRadiance(zoneId, tier = 'YELLOW') {
+    const tKey = String(tier || 'YELLOW').toLowerCase();
+    const tierZh = DANGER_ZH[tKey] || '黃';
     this.playZonePulse(zoneId, 'level-up');
-    this.spawnZonePopText(zoneId, `★ LEVEL UP · ${String(tier).toUpperCase()}!`, 'level');
+    this.spawnZonePopText(zoneId, `★ 升級 · ${tierZh}級`, 'level');
     return Promise.resolve();
   }
 
-  showSpawnFlashCard({ title = 'ZOMBIE SPAWN', cardId = null, dangerLevel = 'BLUE', text = '' } = {}) {
-    if (!this.spawnFlashEl) return Promise.resolve();
+  showSpawnFlashCard({
+    title = '喪屍生成',
+    cardId = null,
+    dangerLevel = 'BLUE',
+    zoneId = null,
+    text = '',
+    summaryText = '',
+    popText = '',
+    isCrisis = false,
+    onReveal = null,
+  } = {}) {
+    if (!this.spawnFlashEl) {
+      onReveal?.();
+      return Promise.resolve();
+    }
     return this.enqueue(
       () =>
         new Promise((resolve) => {
-          const box = el('div', 'spawn-flash-card');
+          if (zoneId) this.mapRenderer?.panToZone?.(zoneId);
+
+          const levelKey = String(dangerLevel || 'BLUE').toLowerCase();
+          const levelZh = DANGER_ZH[levelKey] || '藍';
+          const bodyText = summaryText || text || '';
+
+          const box = el('div', `spawn-flash-card${isCrisis ? ' is-crisis' : ''}`);
           const head = el('div', 'spawn-flash-head');
           head.append(
             el('span', 'spawn-flash-title', title),
-            el('span', `danger-badge danger-${String(dangerLevel).toLowerCase()}`, String(dangerLevel).toUpperCase())
+            el('span', `danger-badge danger-${levelKey}`, levelZh)
           );
           box.appendChild(head);
           if (cardId) {
@@ -223,28 +246,59 @@ export class VfxController {
             applyImageAsset(img, AssetRegistry.getCardAsset(cardId, title));
             box.appendChild(img);
           }
-          if (text) {
-            box.appendChild(el('div', 'spawn-flash-body', text));
+          if (bodyText) {
+            box.appendChild(el('div', 'spawn-flash-body', bodyText));
           }
-          this.spawnFlashEl.innerHTML = '';
-          this.spawnFlashEl.appendChild(box);
-          this.spawnFlashEl.hidden = false;
+
+          let revealed = false;
+          let finished = false;
+          const doReveal = () => {
+            if (revealed) return;
+            revealed = true;
+            try {
+              onReveal?.();
+            } catch {
+              // non-fatal reveal error
+            }
+            if (zoneId) {
+              this.playZonePulse(zoneId, isCrisis ? 'dragon-fire' : 'spawn');
+              if (popText) {
+                this.spawnZonePopText(zoneId, popText, isCrisis ? 'fire' : 'spawn');
+              }
+            }
+          };
 
           const finish = () => {
-            clearTimeout(timer);
+            if (finished) return;
+            finished = true;
+            clearTimeout(revealTimer);
+            clearTimeout(hideTimer);
+            doReveal();
             if (this.spawnFlashEl) {
               this.spawnFlashEl.hidden = true;
               this.spawnFlashEl.innerHTML = '';
             }
             resolve();
           };
-          const timer = setTimeout(finish, this.getSpawnFlashMs());
+
+          box.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            finish();
+          });
+
+          this.spawnFlashEl.innerHTML = '';
+          this.spawnFlashEl.appendChild(box);
+          this.spawnFlashEl.hidden = false;
+
+          const revealDelay = Math.round(300 / this.speedMultiplier);
+          const revealTimer = setTimeout(doReveal, revealDelay);
+          const hideTimer = setTimeout(finish, this.getSpawnFlashMs());
           this._activeSkipFns.push(finish);
         })
     );
   }
 
-  showSurvivorDeathCutin(survivorName = 'SURVIVOR') {
+  showSurvivorDeathCutin(survivorName = '倖存者') {
     if (!this.deathCutinEl) return Promise.resolve();
     return this.enqueue(
       () =>
@@ -252,7 +306,7 @@ export class VfxController {
           this.deathCutinEl.innerHTML = '';
           const card = el('div', 'death-cutin-card');
           card.append(
-            el('div', 'death-cutin-kicker', 'SURVIVOR FALLEN'),
+            el('div', 'death-cutin-kicker', '倖存者陣亡'),
             el('div', 'death-cutin-name', survivorName)
           );
           this.deathCutinEl.appendChild(card);

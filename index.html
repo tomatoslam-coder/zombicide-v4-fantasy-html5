@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#141210" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <title>Zombicide: Black Plague · Fantasy V4</title>
+    <title>無盡殺戮 · 黑死病</title>
     <link rel="manifest" href="./manifest.json" />
     <link rel="icon" href="./Sprite/card/SpawnRed.png" type="image/png" />
     <link rel="stylesheet" href="./src/ui/styles.css" />
@@ -17,15 +17,15 @@
       <div class="portrait-lock-card">
         <div class="portrait-lock-icon" aria-hidden="true">📱↻</div>
         <h2>請將裝置橫置</h2>
-        <p>Please Rotate to Landscape</p>
-        <span class="portrait-lock-sub">Zombicide: Black Plague 戰術介面僅支援橫向模式</span>
+        <p>請旋轉螢幕以使用橫向模式</p>
+        <span class="portrait-lock-sub">黑死病戰術介面僅支援橫向畫面</span>
       </div>
     </div>
 
-    <!-- Global Non-Blocking Error / PENDING_INPUT Toast Banner -->
+    <!-- Global Non-Blocking Error Banner (Boot Error Only) -->
     <div id="global-banner" class="global-banner" role="alert" aria-live="polite" hidden>
       <span id="global-banner-text"></span>
-      <button type="button" id="btn-banner-dismiss" class="banner-dismiss-btn" aria-label="Dismiss">✕</button>
+      <button type="button" id="btn-banner-dismiss" class="banner-dismiss-btn" aria-label="關閉">✕</button>
     </div>
 
     <!-- SCREEN 1: TITLE / START SCREEN -->
@@ -33,26 +33,26 @@
       <div class="title-backdrop-grid" aria-hidden="true"></div>
       <div class="title-backdrop-glow" aria-hidden="true"></div>
       <section class="title-card">
-        <div class="title-kicker">ZOMBICIDE: BLACK PLAGUE · FANTASY V4</div>
-        <h1 class="title-logo">BLACK PLAGUE</h1>
-        <p class="title-subtitle">2.5D 中世紀奇幻戰術桌遊引擎 · Headless Fantasy Core + Dumb UI</p>
+        <div class="title-kicker">無盡殺戮 · 黑死病</div>
+        <h1 class="title-logo">黑死病</h1>
+        <p class="title-subtitle">中世紀奇幻戰術桌遊 · 2.5D 雙軸沙盤</p>
         <div class="title-actions">
           <button type="button" id="btn-new-game" class="btn-primary-lg">
-            <span class="btn-main-label">▶ 開始新任務 / New Quest</span>
-            <span class="btn-sub-label">11 Official Black Plague Quests · 2–6 Survivors</span>
+            <span class="btn-main-label">▶ 開始新任務</span>
+            <span class="btn-sub-label">11 關官方劇本 · 2至6名倖存者</span>
           </button>
           <button
             type="button"
             id="btn-load-game"
             class="btn-secondary-lg"
             disabled
-            title="尚無存檔 / No Save Found"
+            title="尚無存檔"
           >
-            <span class="btn-main-label">💾 讀取進度 / Load Game</span>
-            <span id="btn-load-game-hint" class="btn-disabled-hint">尚無存檔 / No Save Found</span>
+            <span class="btn-main-label">💾 讀取進度</span>
+            <span id="btn-load-game-hint" class="btn-disabled-hint">尚無存檔</span>
           </button>
         </div>
-        <div id="title-boot-status" class="title-boot-status">載入 Black Plague 資料中 / Loading datasets...</div>
+        <div id="title-boot-status" class="title-boot-status">載入遊戲資料中…</div>
       </section>
     </main>
 
@@ -60,26 +60,26 @@
     <section id="screen-wizard" class="app-screen" hidden>
       <header class="wizard-topbar">
         <div class="wizard-brand">
-          <span class="wizard-logo-mini">BLACK PLAGUE</span>
-          <span class="wizard-title-sub">任務設定精靈 / Quest Setup</span>
+          <span class="wizard-logo-mini">黑死病</span>
+          <span class="wizard-title-sub">任務設定</span>
         </div>
         <ol class="wizard-stepper" id="wizard-stepper">
           <li data-step="1" class="is-current"><span class="step-num">1</span> 選擇任務</li>
-          <li data-step="2"><span class="step-num">2</span> 倖存者人數</li>
-          <li data-step="3"><span class="step-num">3</span> 選擇隊員</li>
+          <li data-step="2"><span class="step-num">2</span> 人數</li>
+          <li data-step="3"><span class="step-num">3</span> 隊員</li>
         </ol>
-        <button type="button" id="btn-wizard-cancel" class="btn-ghost-sm">返回主畫面 / Title</button>
+        <button type="button" id="btn-wizard-cancel" class="btn-ghost-sm">返回主畫面</button>
       </header>
 
       <div id="wizard-body" class="wizard-body"></div>
 
       <footer class="wizard-footer">
-        <button type="button" id="btn-wizard-back" class="btn-secondary-sm">◀ 上一步 / Back</button>
+        <button type="button" id="btn-wizard-back" class="btn-secondary-sm">◀ 上一步</button>
         <div id="wizard-footer-hint" class="wizard-footer-hint"></div>
         <div class="wizard-footer-right">
-          <button type="button" id="btn-wizard-random" class="btn-secondary-sm" hidden>🎲 隨機 / Random</button>
-          <button type="button" id="btn-wizard-next" class="btn-primary-sm">下一步 / Next ▶</button>
-          <button type="button" id="btn-wizard-start" class="btn-primary-sm" hidden>▶ 開始任務 / Start Quest</button>
+          <button type="button" id="btn-wizard-random" class="btn-secondary-sm" hidden>🎲 隨機選角</button>
+          <button type="button" id="btn-wizard-next" class="btn-primary-sm">下一步 ▶</button>
+          <button type="button" id="btn-wizard-start" class="btn-primary-sm" hidden>▶ 開始任務</button>
         </div>
       </footer>
     </section>
@@ -96,19 +96,19 @@
         </div>
 
         <!-- Top-Left Compact Camera Toolbar -->
-        <div class="camera-toolbar" role="toolbar" aria-label="Camera Controls">
-          <button type="button" id="btn-cam-reset" class="cam-btn" title="Reset Camera">Reset</button>
-          <button type="button" id="btn-cam-zoom-out" class="cam-btn" title="Zoom Out">−</button>
-          <button type="button" id="btn-cam-zoom-in" class="cam-btn" title="Zoom In">+</button>
-          <button type="button" id="btn-cam-rot-l" class="cam-btn" title="Rotate Left 90°">Rotate L</button>
-          <button type="button" id="btn-cam-rot-r" class="cam-btn" title="Rotate Right 90°">Rotate R</button>
-          <button type="button" id="btn-cam-tilt" class="cam-btn is-active" title="Toggle 2.5D Oblique Tilt">2.5D Tilt</button>
+        <div class="camera-toolbar" role="toolbar" aria-label="視角控制">
+          <button type="button" id="btn-cam-reset" class="cam-btn" title="重置視角">重置</button>
+          <button type="button" id="btn-cam-zoom-out" class="cam-btn" title="縮小">−</button>
+          <button type="button" id="btn-cam-zoom-in" class="cam-btn" title="放大">+</button>
+          <button type="button" id="btn-cam-rot-l" class="cam-btn" title="向左旋轉 90°">左轉</button>
+          <button type="button" id="btn-cam-rot-r" class="cam-btn" title="向右旋轉 90°">右轉</button>
+          <button type="button" id="btn-cam-tilt" class="cam-btn is-active" title="切換 2.5D 斜視">2.5D 視角</button>
           <span id="cam-zoom-readout" class="cam-readout">100%</span>
         </div>
 
         <!-- Top-Right HUD Buttons -->
         <div class="hud-top-right">
-          <button type="button" id="btn-toggle-log" class="hud-btn" aria-expanded="false">📜 記錄</button>
+          <button type="button" id="btn-toggle-log" class="hud-btn" aria-expanded="false">📜 紀錄</button>
           <button type="button" id="btn-toggle-system" class="hud-btn" aria-expanded="false">⚙ 系統</button>
         </div>
 
@@ -118,7 +118,7 @@
         <!-- Steel-Blue Half-Fan Radial Action Menu (Beside Active Survivor) -->
         <div id="radial-menu" class="radial-menu" hidden></div>
 
-        <!-- Compact "More" Submenu (Noise / Objective / Reload / Enchant / Food / Do Nothing) -->
+        <!-- Compact "More" Submenu -->
         <div id="more-submenu" class="popover-card more-submenu" hidden></div>
 
         <!-- Floating Contextual Combat Bar (Bottom-Left of #left-stage) -->
@@ -127,14 +127,14 @@
         <!-- Multi-Room Building Spawn Room-Ordering Bar -->
         <div id="building-order-bar" class="building-order-bar" hidden></div>
 
-        <!-- Center 2-Bounce Dice Stage Overlay -->
+        <!-- Center Dice Stage Overlay -->
         <div id="dice-stage" class="dice-stage" hidden></div>
 
-        <!-- Collapsible EventBus Action Log Drawer -->
+        <!-- Collapsible Action Log Drawer -->
         <aside id="action-log-drawer" class="floating-drawer" hidden>
           <div class="drawer-header">
-            <span>📜 行動記錄 / EventBus Log</span>
-            <button type="button" id="btn-close-log" class="drawer-close-btn" aria-label="Close Log">✕</button>
+            <span>📜 行動紀錄</span>
+            <button type="button" id="btn-close-log" class="drawer-close-btn" aria-label="關閉紀錄">✕</button>
           </div>
           <ol id="action-log-list" class="action-log-list"></ol>
         </aside>
@@ -143,26 +143,26 @@
         <div id="system-menu-backdrop" class="system-menu-backdrop" hidden>
           <div class="system-menu-modal" role="dialog" aria-modal="true" aria-labelledby="sys-menu-title">
             <div class="drawer-header">
-              <span id="sys-menu-title">⚙ 系統選單 / System Menu</span>
-              <button type="button" id="btn-close-system" class="drawer-close-btn" aria-label="Close System Menu">✕</button>
+              <span id="sys-menu-title">⚙ 系統選單</span>
+              <button type="button" id="btn-close-system" class="drawer-close-btn" aria-label="關閉選單">✕</button>
             </div>
             <div class="system-menu-actions">
-              <button type="button" id="btn-sys-save-now" class="sys-action-btn">💾 立即存檔 / Save Now</button>
-              <button type="button" id="btn-sys-export-save" class="sys-action-btn">📤 匯出存檔 (.json)</button>
-              <button type="button" id="btn-sys-import-save" class="sys-action-btn">📥 匯入存檔 (.json)</button>
+              <button type="button" id="btn-sys-save-now" class="sys-action-btn">💾 立即存檔</button>
+              <button type="button" id="btn-sys-export-save" class="sys-action-btn">📤 匯出存檔</button>
+              <button type="button" id="btn-sys-import-save" class="sys-action-btn">📥 匯入存檔</button>
               <input type="file" id="input-import-save" accept=".json,application/json" hidden />
-              <button type="button" id="btn-sys-speed" class="sys-action-btn">⏩ 動畫速度 / Speed: 1x</button>
-              <button type="button" id="btn-sys-restart" class="sys-action-btn">🔄 重新開始本任務 / Restart Quest</button>
-              <button type="button" id="btn-sys-title" class="sys-action-btn is-danger">🏠 返回主畫面 / Return to Title</button>
+              <button type="button" id="btn-sys-speed" class="sys-action-btn">⏩ 動畫速度：1倍</button>
+              <button type="button" id="btn-sys-restart" class="sys-action-btn">🔄 重新開始任務</button>
+              <button type="button" id="btn-sys-title" class="sys-action-btn is-danger">🏠 返回主畫面</button>
             </div>
             <div class="rules-quickref">
-              <h4>Black Plague 快速規則參考 / Quick Reference</h4>
+              <h4>快速規則參考</h4>
               <ul>
-                <li><strong>回合順序</strong>：玩家階段（自由順序啟動）→ 喪屍行動 → 奔跑者二次行動 → 喪屍生成 → 結束階段（免費裝彈與清噪音）。</li>
-                <li><strong>目標優先序（PATCH-F03）</strong>：遠程／魔法先打 行屍 → 胖屍/憎惡 → 奔跑者 → 死靈法師；未命中才觸發友軍誤傷。</li>
-                <li><strong>護甲與盾牌（PATCH-F02）</strong>：穿戴護甲可擲護甲骰抵消傷害（憎惡穿透護甲）；盾牌提供 4+ 護甲或重擲 1 次護甲骰。</li>
-                <li><strong>龍火（Dragon Fire）</strong>：投放龍膽油後以火炬點燃（0 噪音），消滅同格所有單位（含憎惡與倖存者）。</li>
-                <li><strong>死靈法師（Necromancer）</strong>：進場新增 1 枚生成點；若地圖累積達 6 枚生成點且死靈法師成功逃脫即判敗。</li>
+                <li><strong>回合順序</strong>：玩家階段 → 喪屍行動 → 奔跑者二次行動 → 喪屍生成 → 結束階段。</li>
+                <li><strong>目標優先序</strong>：遠程／魔法先打 行屍 → 肥屍／憎惡 → 奔跑者 → 死靈法師；未命中才會誤傷友軍。</li>
+                <li><strong>護甲與盾牌</strong>：穿戴護甲可擲護甲骰抵銷傷害（憎惡穿透護甲）；盾牌提供 4+ 護甲或重擲 1 次護甲骰。</li>
+                <li><strong>龍火</strong>：投擲龍膽油後以火炬點燃（0 噪音），消滅同格所有單位（含憎惡與倖存者）。</li>
+                <li><strong>死靈法師</strong>：進場新增 1 枚生怪點；地圖累積達 6 枚且死靈法師逃脫即判敗。</li>
               </ul>
             </div>
           </div>

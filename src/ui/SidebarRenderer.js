@@ -16,8 +16,15 @@
  *   6. Expandable 11-Quest Progress Tracker (ordered steps, unlocked doors & vaults)
  */
 
-import { ACTION_TYPES, DANGER_LEVEL_THRESHOLDS, PHASES } from '../core/Constants.js';
+import { ACTION_TYPES, DANGER_LEVEL_THRESHOLDS, PENDING_INPUT_TYPES, PHASES } from '../core/Constants.js';
 import { AssetRegistry, applyImageAsset } from './AssetRegistry.js';
+import {
+  DANGER_ZH,
+  QUEST_ZH_TITLES,
+  bindPressHoldSkillButton,
+  getCardNameZh,
+  getSkillZh,
+} from './SkillDictionary.js';
 
 function el(tag, className = '', text = null) {
   const node = document.createElement(tag);
@@ -48,83 +55,80 @@ export function createBpIconSvg(name) {
 }
 
 const PHASE_LABELS = Object.freeze({
-  [PHASES.F_STATE_00_SETUP]: 'SETUP · 起始裝備',
-  [PHASES.F_STATE_01_ROUND_START]: 'ROUND START',
-  [PHASES.F_STATE_02_PLAYERS_PHASE]: 'PLAYERS PHASE · 選擇倖存者',
-  [PHASES.ACT_LOOP]: 'SURVIVOR TURN · 行動中',
-  [PHASES.SURVIVOR_ACT_END]: 'ACT END',
-  [PHASES.F_STATE_03A_ZOMBIE_ACT_1]: 'ZOMBIE ACT 1',
-  [PHASES.F_STATE_03B_RUNNER_ACT_2]: 'RUNNER ACT 2',
-  [PHASES.F_STATE_03C_ZOMBIE_SPAWN]: 'ZOMBIE SPAWN',
-  [PHASES.F_STATE_04_END_PHASE]: 'END PHASE',
-  [PHASES.F_STATE_99_GAME_OVER]: 'GAME OVER',
+  [PHASES.F_STATE_00_SETUP]: '起始配置',
+  [PHASES.F_STATE_01_ROUND_START]: '回合開始',
+  [PHASES.F_STATE_02_PLAYERS_PHASE]: '玩家階段',
+  [PHASES.ACT_LOOP]: '行動中',
+  [PHASES.SURVIVOR_ACT_END]: '行動結束',
+  [PHASES.F_STATE_03A_ZOMBIE_ACT_1]: '喪屍行動',
+  [PHASES.F_STATE_03B_RUNNER_ACT_2]: '奔跑者二動',
+  [PHASES.F_STATE_03C_ZOMBIE_SPAWN]: '喪屍生成',
+  [PHASES.F_STATE_04_END_PHASE]: '結束階段',
+  [PHASES.F_STATE_99_GAME_OVER]: '遊戲結束',
 });
 
-const ENCHANT_LABELS = Object.freeze({
-  healing: '治癒 Healing',
-  invisibility: '隱身 Invisibility',
-  repulse: '擊退 Repulse',
-  speed: '加速 Speed',
+const PENDING_ZH_LABELS = Object.freeze({
+  [PENDING_INPUT_TYPES.START_EQUIP_ALLOC]: '分配起始裝備',
+  [PENDING_INPUT_TYPES.LEVEL_UP_CHOICE]: '升級技能選擇',
+  [PENDING_INPUT_TYPES.DESTINY_AAAHH_CHOICE]: '伏擊重抽抉擇',
+  [PENDING_INPUT_TYPES.BACKPACK_OVERFLOW_CHOICE]: '背包已滿處置',
+  [PENDING_INPUT_TYPES.WOUND_ALLOC]: '分配傷害',
+  [PENDING_INPUT_TYPES.COMBAT_TACTIC_CHOICE]: '攻擊目標抉擇',
+  [PENDING_INPUT_TYPES.ARMOR_DEFENSE_CHOICE]: '護甲防禦選擇',
+  [PENDING_INPUT_TYPES.ROOM_ORDER_CHOICE]: '開門房間排序',
+  [PENDING_INPUT_TYPES.PATH_CHOICE]: '喪屍路徑抉擇',
+  [PENDING_INPUT_TYPES.SPLIT_CHOICE]: '喪屍分裂分配',
+  [PENDING_INPUT_TYPES.NECRO_REMOVE]: '移除生怪點',
 });
 
-const ACTION_ICON_MAP = Object.freeze({
-  [ACTION_TYPES.ATTACK_MELEE]: 'sword',
-  [ACTION_TYPES.ATTACK_RANGED]: 'bow',
-  [ACTION_TYPES.ATTACK_MAGIC]: 'staff',
-  [ACTION_TYPES.OPEN_DOOR]: 'door',
-  [ACTION_TYPES.THROW_DRAGON_BILE]: 'fire',
-  [ACTION_TYPES.IGNITE_DRAGON_FIRE]: 'fire',
-  [ACTION_TYPES.MAKE_NOISE]: 'noise',
-  [ACTION_TYPES.BLOODLUST]: 'sword',
-  [ACTION_TYPES.ENCHANT]: 'staff',
-  [ACTION_TYPES.CONSUME_FOOD]: 'food',
+const DOOR_COLOR_ZH = Object.freeze({
+  blue: '藍門',
+  green: '綠門',
+  red: '紅門',
+  yellow: '黃門',
+  violet: '紫門',
+  purple: '紫門',
 });
 
-const ACTION_ZH_LABELS = Object.freeze({
-  [ACTION_TYPES.MOVE]: '移動',
-  [ACTION_TYPES.OPEN_DOOR]: '開門',
-  [ACTION_TYPES.SEARCH]: '搜索',
-  [ACTION_TYPES.REORGANIZE]: '整理背包',
-  [ACTION_TYPES.TRADE]: '交易',
-  [ACTION_TYPES.TAKE_OBJECTIVE]: '拾取目標',
-  [ACTION_TYPES.TAKE_VAULT_ITEM]: '拿取密室寶物',
-  [ACTION_TYPES.MAKE_NOISE]: '製造噪音',
-  [ACTION_TYPES.RELOAD]: '裝填武器',
-  [ACTION_TYPES.ATTACK_MELEE]: '近戰攻擊',
-  [ACTION_TYPES.ATTACK_RANGED]: '遠程射擊',
-  [ACTION_TYPES.ATTACK_MAGIC]: '魔法攻擊',
-  [ACTION_TYPES.THROW_DRAGON_BILE]: '投擲龍膽',
-  [ACTION_TYPES.IGNITE_DRAGON_FIRE]: '點燃龍火',
-  [ACTION_TYPES.ENCHANT]: '施放附魔',
-  [ACTION_TYPES.CONSUME_FOOD]: '食用食物',
-  [ACTION_TYPES.ESCAPE]: '撤離逃脫',
-  [ACTION_TYPES.BLOODLUST]: '嗜血突擊',
-  [ACTION_TYPES.SPRINT]: '衝刺',
-  [ACTION_TYPES.CHARGE]: '衝鋒',
-  [ACTION_TYPES.JUMP]: '跳躍',
-  [ACTION_TYPES.SHOVE]: '推擊',
-  [ACTION_TYPES.BORN_LEADER]: '天生領袖',
-  [ACTION_TYPES.LIFESAVER]: '救星',
-  [ACTION_TYPES.MANA_BLAST]: '魔力爆破',
-  [ACTION_TYPES.TAUNT]: '嘲諷',
-  [ACTION_TYPES.LOUD]: '巨響',
-  [ACTION_TYPES.TRANSMUTATION]: '鍊金轉換',
+const VAULT_COLOR_ZH = Object.freeze({
+  yellow: '黃密室',
+  violet: '紫密室',
+  purple: '紫密室',
 });
 
+// Complete mapping of all 15 lowercase condition types in data/fantasy_quests.json
 const CONDITION_ZH_LABELS = Object.freeze({
-  COLLECT_OBJECTIVES: '收集目標標記',
-  ALL_OBJECTIVES: '收集所有目標',
-  COLLECT_COLORED_OBJECTIVES: '收集指定顏色目標',
-  ALL_SURVIVORS_REACH_EXIT: '全體倖存者抵達出口',
-  REACH_EXIT: '抵達出口區',
-  REACH_ZONE: '抵達指定區域',
-  KILL_NECROMANCER: '擊殺死靈法師',
-  KILL_ABOMINATION: '擊殺憎惡',
-  COLLECT_VAULT_ARTIFACTS: '取得密室神器',
-  COLLECT_FOOD: '收集食物補給',
-  DANGER_LEVEL_RED: '達到紅色危險等級',
-  OPEN_DOOR: '開啟指定任務門',
+  all_spawn_zones_in_zone: '所有生怪點集中至目標區',
+  all_starting_survivors_in_vault_end_phase: '全員回合結束時位於密室',
+  all_survivors_eliminated: '全體倖存者陣亡',
+  all_survivors_reach_exit: '全員抵達撤離點',
+  any_survivor_eliminated: '任一倖存者陣亡',
+  any_survivor_reach_danger_level: '達成指定危險等級',
+  collect_equipment_counts: '收集指定數量裝備',
+  create_dragon_fire_in_zone: '於目標區點燃龍火',
+  kill_tagged_zombie: '擊殺指定首領',
+  kill_zombie_type: '擊殺指定類型喪屍',
+  necromancer_escape_limit_reached: '死靈法師逃脫達上限',
+  take_all_objectives: '拾取所有目標標記',
+  take_all_objectives_and_vault_artifacts: '拾取所有目標與密室神器',
+  take_all_vault_artifacts: '取得所有密室神器',
+  take_specific_objective: '取得特定任務目標',
+  collect_objectives: '收集目標標記',
+  collect_colored_objectives: '收集指定顏色目標',
+  reach_exit: '抵達撤離點',
+  reach_zone: '抵達指定區域',
+  kill_necromancer: '擊殺死靈法師',
+  kill_abomination: '擊殺憎惡',
+  collect_food: '收集食物補給',
+  danger_level_red: '達成紅色危險等級',
+  open_door: '開啟任務門',
 });
+
+export function formatConditionZh(cond) {
+  if (!cond) return '任務條件';
+  const key = String(cond.type || '').toLowerCase();
+  return CONDITION_ZH_LABELS[key] || '任務目標';
+}
 
 export class SidebarRenderer {
   constructor({ scrollBodyEl, pinnedFooterEl, handlers = {} }) {
@@ -151,7 +155,7 @@ export class SidebarRenderer {
     const legacyTabs = sidebarAside?.querySelector('.sb-mobile-tabs');
     if (legacyTabs) legacyTabs.remove();
 
-    // Compute total noise & zombie horde shorthand (W/R/F/A[/N])
+    // Compute total noise & zombie horde shorthand (純中文：行/奔/肥/憎/死)
     let totalNoise = 0;
     for (const z of Object.values(snap.zones || {})) {
       totalNoise += Number(z.noise_tokens || 0);
@@ -160,20 +164,22 @@ export class SidebarRenderer {
     for (const z of Object.values(snap.zombies || {})) {
       if (z.is_alive && zCounts[z.type] !== undefined) zCounts[z.type] += 1;
     }
-    const hordeSummary = `W${zCounts.walker} R${zCounts.runner} F${zCounts.fatty} A${zCounts.abomination}${zCounts.necromancer > 0 ? ` N${zCounts.necromancer}` : ''}`;
+    const hordeSummary = `行${zCounts.walker} 奔${zCounts.runner} 肥${zCounts.fatty} 憎${zCounts.abomination}${zCounts.necromancer > 0 ? ` 死${zCounts.necromancer}` : ''}`;
 
-    // 1. Compact Mission Header (Quest Title + Turn + Phase + Noise + Horde W/R/F/A)
+    // 1. Compact Mission Header (Quest Title + Turn + Phase + Noise + Horde)
     const headerCard = el('section', 'sb-card sb-quest-header');
     const titleRow = el('div', 'sb-row-between');
-    const titleBtn = el('button', 'sb-quest-toggle', `${this._questExpanded ? '▾' : '▸'} ${snap.quest_title || snap.quest_id || 'Black Plague'}`);
+    const questZhTitle = QUEST_ZH_TITLES[snap.quest_id] || snap.quest_title || '黑死病任務';
+    const titleBtn = el('button', 'sb-quest-toggle', `${this._questExpanded ? '▾' : '▸'} ${questZhTitle}`);
     titleBtn.type = 'button';
     titleBtn.addEventListener('click', () => {
       this._questExpanded = !this._questExpanded;
       this.render({ snap, questProgress, inspectedSurvivorId, availableActions, dashboard });
     });
+    const dangerKey = String(snap.team_max_danger_level || 'BLUE').toLowerCase();
     titleRow.append(
       titleBtn,
-      el('span', `danger-badge danger-${String(snap.team_max_danger_level || 'BLUE').toLowerCase()}`, snap.team_max_danger_level || 'BLUE')
+      el('span', `danger-badge danger-${dangerKey}`, DANGER_ZH[dangerKey] || '藍')
     );
     const phaseShort =
       snap.current_phase === PHASES.F_STATE_02_PLAYERS_PHASE || snap.current_phase === PHASES.ACT_LOOP
@@ -183,8 +189,8 @@ export class SidebarRenderer {
           : '喪屍階段';
     const metaRow = el('div', 'sb-meta-line sb-compact-telemetry');
     metaRow.append(
-      el('span', '', `T${snap.round_number || 1} · ${phaseShort}`),
-      el('span', 'sb-telemetry-pill', `🔊${totalNoise} · ${hordeSummary}`)
+      el('span', '', `第${snap.round_number || 1}回合 · ${phaseShort}`),
+      el('span', 'sb-telemetry-pill', `噪${totalNoise} · ${hordeSummary}`)
     );
     headerCard.append(titleRow, metaRow);
 
@@ -196,11 +202,15 @@ export class SidebarRenderer {
         const list = el('ul', 'sb-cond-list');
         for (const c of questProgress.conditions) {
           const stepPrefix = questProgress.ordered ? `${c.step}. ` : '';
-          const condLabel = CONDITION_ZH_LABELS[c.type] || c.description || c.type;
+          const condLabel = formatConditionZh(c);
+          const progressText =
+            typeof c.current === 'number' && typeof c.target === 'number'
+              ? ` (${c.current}/${c.target})`
+              : '';
           const li = el(
             'li',
             `sb-cond-item ${c.satisfied ? 'is-done' : ''}`,
-            `${c.satisfied ? '✓' : '○'} ${stepPrefix}${condLabel} (${c.current}/${c.target})`
+            `${c.satisfied ? '✓' : '○'} ${stepPrefix}${condLabel}${progressText}`
           );
           list.appendChild(li);
         }
@@ -210,14 +220,22 @@ export class SidebarRenderer {
       const unlockedVaults = questProgress.unlocked_vaults || [];
       if (unlockedDoors.length > 0 || unlockedVaults.length > 0) {
         const unlockRow = el('div', 'sb-unlock-tags');
-        for (const d of unlockedDoors) unlockRow.appendChild(el('span', 'sb-unlock-pill', `🔓 ${d}`));
-        for (const v of unlockedVaults) unlockRow.appendChild(el('span', `sb-unlock-pill vault-${v}`, `🗝 ${String(v).toUpperCase()}`));
+        for (const d of unlockedDoors) {
+          const doorColor = String(snap.doors?.[d]?.color_lock || '').toLowerCase();
+          const doorLabel = DOOR_COLOR_ZH[doorColor] ? `${DOOR_COLOR_ZH[doorColor]}已解鎖` : '目標門已解鎖';
+          unlockRow.appendChild(el('span', 'sb-unlock-pill', `🔓 ${doorLabel}`));
+        }
+        for (const v of unlockedVaults) {
+          const vKey = String(v || '').toLowerCase();
+          const vaultLabel = `${VAULT_COLOR_ZH[vKey] || '密室'}已解鎖`;
+          unlockRow.appendChild(el('span', `sb-unlock-pill vault-${vKey}`, `🗝 ${vaultLabel}`));
+        }
         headerCard.appendChild(unlockRow);
       }
     }
     this.scrollBodyEl.appendChild(headerCard);
 
-    // 2. Active / Inspected Survivor Card + Pure Card-Face 8-Slot Grid
+    // 2. Active / Inspected Survivor Card + Pure Card-Face 8-Slot Grid + Compact Press-and-Hold Skill List
     const order = snap.survivor_order || [];
     const inspected = inspectedSurvivorId ? snap.survivors?.[inspectedSurvivorId] : null;
     if (inspected && dashboard) {
@@ -226,7 +244,7 @@ export class SidebarRenderer {
 
       const isActive = inspected.id === snap.active_survivor_id;
       const isDone = Boolean(inspected.has_activated_this_turn) && !isActive;
-      const statusText = !inspected.is_alive ? 'FALLEN' : isActive ? '行動中' : isDone ? 'DONE' : '待命';
+      const statusText = !inspected.is_alive ? '陣亡' : isActive ? '行動中' : isDone ? '已完成' : '待命';
       const statusClass = !inspected.is_alive ? 'is-dead' : isActive ? 'is-active' : isDone ? 'is-done' : 'is-ready';
 
       // Top Hero Header: ◀ [Portrait + Name + Status] ▶ + ID Skill Tree Button
@@ -258,7 +276,7 @@ export class SidebarRenderer {
       const statLine = el('div', 'sb-hero-stats');
       statLine.append(
         el('span', 'sb-stat-hp', `${'♥'.repeat(hpCur)}${'♡'.repeat(Math.max(0, hpMax - hpCur))}`),
-        el('span', 'sb-stat-ap', `◆${apCur} AP`)
+        el('span', 'sb-stat-ap', `◆${apCur} 行動`)
       );
       heroMeta.append(nameLine, statLine);
 
@@ -286,7 +304,7 @@ export class SidebarRenderer {
       const xpFill = el('div', `sb-xp-fill danger-${String(inspected.danger_level || 'BLUE').toLowerCase()}`);
       xpFill.style.width = `${xpPct}%`;
       xpTrack.appendChild(xpFill);
-      const xpCaption = el('span', 'sb-xp-inline', `XP ${xpVal}/43`);
+      const xpCaption = el('span', 'sb-xp-inline', `經驗 ${xpVal}/43`);
       xpWrap.append(xpTrack, xpCaption);
       dashCard.appendChild(xpWrap);
 
@@ -335,9 +353,10 @@ export class SidebarRenderer {
         box.dataset.slotKey = slotKey;
 
         if (card) {
-          box.title = card.name || card.id;
+          const cardZh = getCardNameZh(card);
+          box.title = cardZh;
           const img = el('img', 'equip-art-img');
-          img.alt = card.name || card.id;
+          img.alt = cardZh;
           applyImageAsset(img, AssetRegistry.getCardAsset(card.id, card.name));
           box.appendChild(img);
 
@@ -347,7 +366,7 @@ export class SidebarRenderer {
           if (consumableFoodIds.has(card.instance_id)) {
             const eatBtn = el('button', 'equip-food-btn', '🍎');
             eatBtn.type = 'button';
-            eatBtn.title = '食用 (0 AP +1 XP)';
+            eatBtn.title = '食用（免費 +1 經驗）';
             eatBtn.addEventListener('click', (ev) => {
               ev.stopPropagation();
               this.handlers.onConsumeFood?.(card.instance_id);
@@ -392,11 +411,35 @@ export class SidebarRenderer {
       );
       bagSection.append(bagRowTop, bagRowBottom);
 
-      dashCard.append(equipSection, bagSection);
+      // Group 3: Compact 4-Tier Pure Chinese Skill List (Press-and-Hold Tooltip Popover)
+      const skillsTree = inspected.skills_tree || inspected.skills || {};
+      const unlockedSet = new Set(inspected.unlocked_skills || []);
+      const skillsSection = el('div', 'sb-skills-section');
+      skillsSection.appendChild(el('div', 'sb-slot-heading', '技能（按住看說明）'));
+      const skillsList = el('div', 'sb-skills-list');
+      for (const tierKey of ['blue', 'yellow', 'orange', 'red']) {
+        const ids = Array.isArray(skillsTree[tierKey]) ? skillsTree[tierKey] : [];
+        if (ids.length === 0) continue;
+        const row = el('div', `skill-tier-row tier-${tierKey}`);
+        row.appendChild(el('span', `skill-tier-prefix tier-${tierKey}`, `${DANGER_ZH[tierKey]}：`));
+        for (const skId of ids) {
+          const meta = getSkillZh(skId);
+          const isUnlocked = unlockedSet.has(skId);
+          const skBtn = el('button', `skill-tier-name-btn tier-${tierKey}${isUnlocked ? ' is-unlocked' : ' is-locked'}`, meta.zhName);
+          skBtn.type = 'button';
+          skBtn.dataset.skillId = skId;
+          bindPressHoldSkillButton(skBtn, { skillId: skId, tierKey, isUnlocked });
+          row.appendChild(skBtn);
+        }
+        skillsList.appendChild(row);
+      }
+      skillsSection.appendChild(skillsList);
+
+      dashCard.append(equipSection, bagSection, skillsSection);
       this.scrollBodyEl.appendChild(dashCard);
     }
 
-    // 4. Compact Squad Chips (Portrait / Remaining AP / ACTIVE / DONE — click inspects only, never errors)
+    // 4. Compact Squad Chips (Portrait / Remaining AP / Done — click inspects only, never errors)
     const squadCard = el('section', 'sb-card sb-squad-chips-card');
     const chipsWrap = el('div', 'sb-squad-chips');
     for (const svId of order) {
@@ -421,10 +464,10 @@ export class SidebarRenderer {
       const badge = el(
         'span',
         'sb-chip-meta',
-        !sv.is_alive ? '✕' : isDone ? 'DONE' : `◆${sv.ap_remaining ?? 0}`
+        !sv.is_alive ? '✕' : isDone ? '完成' : `◆${sv.ap_remaining ?? 0}`
       );
       chip.append(img, badge);
-      chip.title = `${sv.name || svId} (${!sv.is_alive ? 'FALLEN' : isDone ? 'DONE' : `AP ${sv.ap_remaining}`})`;
+      chip.title = `${sv.name || svId}（${!sv.is_alive ? '陣亡' : isDone ? '已完成' : `行動 ${sv.ap_remaining ?? 0}`}）`;
       chip.addEventListener('click', () => this.handlers.onInspectSurvivor?.(svId));
       chipsWrap.appendChild(chip);
     }
@@ -433,12 +476,13 @@ export class SidebarRenderer {
 
     // 5. Pinned Orange-Gold Footer Action Button
     if (snap.pending_input) {
-      const waitBtn = el('button', 'btn-primary-sm sb-footer-btn is-orange-gold', `⏳ 待決策: ${snap.pending_input.type}`);
+      const pLabel = PENDING_ZH_LABELS[snap.pending_input.type] || '待決策項目';
+      const waitBtn = el('button', 'btn-primary-sm sb-footer-btn is-orange-gold', `⏳ 待決策：${pLabel}`);
       waitBtn.type = 'button';
       waitBtn.addEventListener('click', () => this.handlers.onReopenPendingModal?.());
       this.pinnedFooterEl.appendChild(waitBtn);
     } else if (snap.current_phase === PHASES.ACT_LOOP && snap.active_survivor_id) {
-      const endTurnBtn = el('button', 'btn-primary-sm sb-footer-btn is-orange-gold', '✓ 結束此角色行動／下一位');
+      const endTurnBtn = el('button', 'btn-primary-sm sb-footer-btn is-orange-gold', '✓ 結束行動／下一位');
       endTurnBtn.type = 'button';
       endTurnBtn.addEventListener('click', () => this.handlers.onEndSurvivorActivation?.());
       this.pinnedFooterEl.appendChild(endTurnBtn);
@@ -457,7 +501,7 @@ export class SidebarRenderer {
       snap.current_phase === PHASES.F_STATE_03B_RUNNER_ACT_2 ||
       snap.current_phase === PHASES.F_STATE_03C_ZOMBIE_SPAWN
     ) {
-      const zBtn = el('button', 'btn-primary-sm sb-footer-btn is-orange-gold', `▶ 推進喪屍階段 (${PHASE_LABELS[snap.current_phase]})`);
+      const zBtn = el('button', 'btn-primary-sm sb-footer-btn is-orange-gold', `▶ 推進喪屍階段（${PHASE_LABELS[snap.current_phase] || '喪屍'}）`);
       zBtn.type = 'button';
       zBtn.addEventListener('click', () => this.handlers.onAdvanceZombiesPhase?.());
       this.pinnedFooterEl.appendChild(zBtn);

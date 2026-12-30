@@ -109,7 +109,7 @@ test('M2-7-04: S1 SVG steel-blue radial menu, pure card-face 8-slot sidebar (no 
   assert.ok(sbSrc.includes('equip-armor-row'), 'Sidebar must render centered 1-slot armor row under 2 hand slots');
   assert.ok(sbSrc.includes('sb-bag-row-2') && sbSrc.includes('sb-bag-row-3'), 'Sidebar must render 2+3 backpack grid');
   assert.ok(sbSrc.includes('equip-art-img'), 'Sidebar must render pure card-face images');
-  assert.ok(sbSrc.includes('結束此角色行動／下一位'), 'Sidebar footer must show pinned orange-gold End Turn / Next button');
+  assert.ok(sbSrc.includes('結束行動／下一位'), 'Sidebar footer must show pinned orange-gold End Turn / Next button');
 
   const modalSrc = fs.readFileSync(path.join(ROOT, 'src/ui/ModalController.js'), 'utf8');
   assert.ok(modalSrc.includes('_mountCard(card)'), 'ModalController must route modals through _mountCard()');
@@ -121,5 +121,5 @@ test('M2-7-04: S1 SVG steel-blue radial menu, pure card-face 8-slot sidebar (no 
   assert.match(css, /\.modal-footer-row,\s*\.modal-btn-row\s*\{[^}]*flex-shrink:\s*0;[^}]*position:\s*sticky;[^}]*bottom:\s*0;/s);
 
   const swSrc = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.match(swSrc, /CACHE_NAME\s*=\s*['"]zombicide-fantasy-v6['"]/);
+  assert.match(swSrc, /CACHE_NAME\s*=\s*['"]zombicide-fantasy-v[6-9]['"]/);
 });

@@ -7,6 +7,8 @@
  * - Fails loudly on QuotaExceededError, corrupted JSON, or missing state envelope.
  */
 
+import { QUEST_ZH_TITLES } from './SkillDictionary.js';
+
 export const STORAGE_PREFIX = 'zombicide_fantasy_';
 export const STORAGE_KEY = `${STORAGE_PREFIX}autosave`;
 
@@ -19,13 +21,13 @@ function getStorage() {
 
 function validatePayloadEnvelope(payload) {
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
-    throw new Error('存檔格式無效：必須為 JSON 物件 / Save payload must be a JSON object.');
+    throw new Error('存檔格式無效：必須為資料物件。');
   }
   if (!payload.schema_version || typeof payload.schema_version !== 'string') {
-    throw new Error('存檔損毀：缺少 schema_version 欄位 / Corrupted save: missing schema_version.');
+    throw new Error('存檔損毀：缺少版本欄位。');
   }
   if (!payload.state || typeof payload.state !== 'object') {
-    throw new Error('存檔損毀：缺少 state 欄位 / Corrupted save: missing state.');
+    throw new Error('存檔損毀：缺少遊戲狀態。');
   }
   return payload;
 }
@@ -44,12 +46,12 @@ export function save(payload) {
   try {
     serialized = JSON.stringify(payload);
   } catch (err) {
-    throw new Error(`存檔序列化失敗 / Failed to serialize save payload: ${err.message}`);
+    throw new Error(`存檔序列化失敗：${err.message}`);
   }
 
   const storage = getStorage();
   if (!storage) {
-    throw new Error('瀏覽器不支援 localStorage / localStorage is unavailable.');
+    throw new Error('瀏覽器不支援本機儲存空間。');
   }
 
   try {
@@ -61,11 +63,9 @@ export function save(payload) {
         err.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
         err.code === 22)
     ) {
-      throw new Error(
-        '瀏覽器儲存空間已滿 (QuotaExceededError)，請改用「匯出存檔 (.json)」備份進度。'
-      );
+      throw new Error('瀏覽器儲存空間已滿，請改用「匯出存檔」備份進度。');
     }
-    throw new Error(`無法寫入瀏覽器存檔 / Failed to write localStorage: ${err?.message || err}`);
+    throw new Error(`無法寫入瀏覽器存檔：${err?.message || err}`);
   }
 }
 
@@ -76,7 +76,7 @@ export function load() {
   try {
     raw = storage.getItem(STORAGE_KEY);
   } catch (err) {
-    throw new Error(`無法讀取瀏覽器存檔 / Failed to read localStorage: ${err?.message || err}`);
+    throw new Error(`無法讀取瀏覽器存檔：${err?.message || err}`);
   }
   if (!raw) return null;
   return parseUploadedJson(raw);
@@ -99,10 +99,10 @@ export function getSaveMetadata() {
     const parsed = JSON.parse(raw);
     validatePayloadEnvelope(parsed);
     const qid = parsed.state?.quest_id || 'quest_00';
-    const title = parsed.state?.quest_title || qid;
+    const title = QUEST_ZH_TITLES[qid] || parsed.state?.quest_title || qid;
     const round = parsed.state?.round_number ?? 1;
     const stamp = formatSavedTimestamp(parsed.saved_at);
-    const label = stamp ? `${title} · R${round} · ${stamp}` : `${title} · R${round}`;
+    const label = stamp ? `${title} · 第${round}回合 · ${stamp}` : `${title} · 第${round}回合`;
     return {
       quest_id: qid,
       quest_title: title,
@@ -122,7 +122,7 @@ export function clearSave() {
   try {
     storage.removeItem(STORAGE_KEY);
   } catch (err) {
-    throw new Error(`無法清除存檔 / Failed to clear localStorage: ${err?.message || err}`);
+    throw new Error(`無法清除存檔：${err?.message || err}`);
   }
 }
 
@@ -151,13 +151,13 @@ export function downloadJsonBackup(payload) {
 
 export function parseUploadedJson(fileText) {
   if (typeof fileText !== 'string' || !fileText.trim()) {
-    throw new Error('存檔檔案為空 / Uploaded save file is empty.');
+    throw new Error('上傳的存檔檔案為空。');
   }
   let parsed;
   try {
     parsed = JSON.parse(fileText);
   } catch (err) {
-    throw new Error(`JSON 解析失敗 / Invalid JSON save file: ${err.message}`);
+    throw new Error(`存檔格式解析失敗：${err.message}`);
   }
   return validatePayloadEnvelope(parsed);
 }
