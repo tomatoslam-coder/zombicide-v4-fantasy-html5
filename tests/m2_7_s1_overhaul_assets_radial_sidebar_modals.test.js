@@ -83,14 +83,21 @@ test('M2-7-03: S1 2.5D upright standee billboard, active halo, stable DOM reuse,
   assert.ok(mapSrc.includes('--tilt-deg'), 'MapRenderer must expose --tilt-deg CSS variable');
 
   const css = fs.readFileSync(path.join(ROOT, 'src/ui/styles.css'), 'utf8');
+  assert.match(css, /\.board-viewport\s*\{[^}]*perspective:\s*1550px;[^}]*perspective-origin:\s*50%\s+48%;/s);
+  assert.match(css, /\.board-world\s*\{[^}]*transform-origin:\s*center center;/s);
+  assert.equal(css.includes('transform-origin: 0 0'), false, '.board-world must not use transform-origin: 0 0');
   assert.match(css, /\.board-standee-anchor\s*\{[^}]*transform-style:\s*preserve-3d;[^}]*transition:\s*left\s+var\(--slide-ms,\s*280ms\)\s+ease-out/s);
-  assert.match(css, /\.standee-billboard\s*\{[^}]*rotateZ\(calc\(var\(--rot-deg,\s*0deg\)\s*\*\s*-1\)\)\s*rotateX\(calc\(var\(--tilt-deg,\s*24deg\)\s*\*\s*-1\)\)/s);
+  assert.match(css, /\.standee-billboard\s*\{[^}]*rotateZ\(calc\(var\(--rot-deg,\s*0deg\)\s*\*\s*-1\)\)\s*rotateX\(calc\(var\(--tilt-deg,\s*28deg\)\s*\*\s*-1\)\)/s);
+
+  assert.ok(mapSrc.includes('const DEFAULT_TILT_DEG = 28;'), 'MapRenderer must define DEFAULT_TILT_DEG = 28');
+  assert.ok(mapSrc.includes('rotateX(${tiltDeg}deg) rotateZ(${rotationDeg}deg) scale(${zoom})'), 'MapRenderer must use S1 rotateX/rotateZ/scale transform');
+  assert.equal(mapSrc.includes(": 'none'"), false, 'MapRenderer transform must never inject none');
 
   const appSrc = fs.readFileSync(path.join(ROOT, 'src/ui/app.js'), 'utf8');
   assert.ok(appSrc.includes('sv.has_activated_this_turn && sv.id !== snap.active_survivor_id'), 'Clicking DONE survivor must inspect only without re-activating');
 });
 
-test('M2-7-04: S1 SVG steel-blue radial menu, pure card-face 8-slot sidebar (no dup actions), P0 modal scroll & sw v5', () => {
+test('M2-7-04: S1 SVG steel-blue radial menu, pure card-face 8-slot sidebar (no dup actions), P0 modal scroll & sw v6', () => {
   const appSrc = fs.readFileSync(path.join(ROOT, 'src/ui/app.js'), 'utf8');
   assert.ok(appSrc.includes('steelFanGrad'), 'app.js must render S1 steel-blue SVG radial gradient');
   assert.ok(appSrc.includes('radial-svg'), 'app.js must render .radial-svg');
@@ -114,5 +121,5 @@ test('M2-7-04: S1 SVG steel-blue radial menu, pure card-face 8-slot sidebar (no 
   assert.match(css, /\.modal-footer-row,\s*\.modal-btn-row\s*\{[^}]*flex-shrink:\s*0;[^}]*position:\s*sticky;[^}]*bottom:\s*0;/s);
 
   const swSrc = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.match(swSrc, /CACHE_NAME\s*=\s*['"]zombicide-fantasy-v5['"]/);
+  assert.match(swSrc, /CACHE_NAME\s*=\s*['"]zombicide-fantasy-v6['"]/);
 });

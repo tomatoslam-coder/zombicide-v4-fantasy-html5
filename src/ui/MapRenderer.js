@@ -15,6 +15,7 @@ import { AssetRegistry, applyImageAsset } from './AssetRegistry.js';
 
 const TILE_PX = 360;
 const BIG_TOKEN_GROUP_SIZE = 5;
+const DEFAULT_TILT_DEG = 28;
 
 function clamp(val, min, max) {
   return Math.max(min, Math.min(max, val));
@@ -162,10 +163,10 @@ export class MapRenderer {
         this._pinch = {
           startDist: Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y)),
           origZoom: this.camera.zoom,
-          origPanX: this.camera.panX,
-          origPanY: this.camera.panY,
-          worldX: (midX - this.camera.panX) / this.camera.zoom,
-          worldY: (midY - this.camera.panY) / this.camera.zoom,
+          origCenterX: this.camera.panX + this.boardWidth / 2,
+          origCenterY: this.camera.panY + this.boardHeight / 2,
+          startMidX: midX,
+          startMidY: midY,
         };
       }
     });
@@ -180,11 +181,14 @@ export class MapRenderer {
         const curMidX = (pts[0].x + pts[1].x) / 2 - rect.left;
         const curMidY = (pts[0].y + pts[1].y) / 2 - rect.top;
         const curDist = Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
-        const ratio = curDist / this._pinch.startDist;
-        const nextZoom = clamp(this._pinch.origZoom * ratio, 0.35, 2.4);
+        const rawRatio = curDist / this._pinch.startDist;
+        const nextZoom = clamp(this._pinch.origZoom * rawRatio, 0.22, 2.4);
+        const effRatio = nextZoom / this._pinch.origZoom;
+        const nextCenterX = curMidX + (this._pinch.origCenterX - this._pinch.startMidX) * effRatio;
+        const nextCenterY = curMidY + (this._pinch.origCenterY - this._pinch.startMidY) * effRatio;
         this.camera.zoom = nextZoom;
-        this.camera.panX = curMidX - this._pinch.worldX * nextZoom;
-        this.camera.panY = curMidY - this._pinch.worldY * nextZoom;
+        this.camera.panX = nextCenterX - this.boardWidth / 2;
+        this.camera.panY = nextCenterY - this.boardHeight / 2;
         this.applyTransform();
         return;
       }
@@ -226,33 +230,36 @@ export class MapRenderer {
     if (!this.viewportEl) return;
     const rect = this.viewportEl.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
-    const scaledW = this.boardWidth * this.camera.zoom;
-    const scaledH = this.boardHeight * this.camera.zoom;
-    const marginX = Math.max(120, rect.width * 0.25);
-    const marginY = Math.max(100, rect.height * 0.25);
-    const minPanX = rect.width - scaledW - marginX;
-    const maxPanX = marginX;
-    const minPanY = rect.height - scaledH - marginY;
-    const maxPanY = marginY;
-    this.camera.panX = clamp(this.camera.panX, Math.min(minPanX, maxPanX), Math.max(minPanX, maxPanX));
-    this.camera.panY = clamp(this.camera.panY, Math.min(minPanY, maxPanY), Math.max(minPanY, maxPanY));
+    const rotQuarter = Math.abs((this.camera.rotationDeg / 90) % 2) === 1;
+    const effW = (rotQuarter ? this.boardHeight : this.boardWidth) * this.camera.zoom;
+    const effH = (rotQuarter ? this.boardWidth : this.boardHeight) * this.camera.zoom;
+    const marginX = Math.max(100, rect.width * 0.2);
+    const marginY = Math.max(80, rect.height * 0.2);
+    const centerX = this.camera.panX + this.boardWidth / 2;
+    const centerY = this.camera.panY + this.boardHeight / 2;
+    const minCX = marginX - effW / 2;
+    const maxCX = rect.width - marginX + effW / 2;
+    const minCY = marginY - effH / 2;
+    const maxCY = rect.height - marginY + effH / 2;
+    this.camera.panX = clamp(centerX, Math.min(minCX, maxCX), Math.max(minCX, maxCX)) - this.boardWidth / 2;
+    this.camera.panY = clamp(centerY, Math.min(minCY, maxCY), Math.max(minCY, maxCY)) - this.boardHeight / 2;
   }
 
   applyTransform() {
     if (!this.worldEl) return;
     this._clampPan();
     const { panX, panY, zoom, rotationDeg, tiltEnabled } = this.camera;
-    const tiltDeg = tiltEnabled ? 24 : 0;
-    const tilt = tiltEnabled ? `perspective(1200px) rotateX(${tiltDeg}deg)` : 'none';
+    const tiltDeg = tiltEnabled ? DEFAULT_TILT_DEG : 0;
     this.worldEl.style.width = `${this.boardWidth}px`;
     this.worldEl.style.height = `${this.boardHeight}px`;
-    this.worldEl.style.transform =
-      `translate(${panX}px, ${panY}px) ${tilt} scale(${zoom}) rotate(${rotationDeg}deg)`;
-    this.worldEl.style.setProperty('--rot-deg', `${rotationDeg}deg`);
     this.worldEl.style.setProperty('--tilt-deg', `${tiltDeg}deg`);
+    this.worldEl.style.setProperty('--rot-deg', `${rotationDeg}deg`);
     this.worldEl.style.setProperty('--slide-ms', `${this.slideDurationMs}ms`);
     this.worldEl.style.setProperty('--cam-inv-rot', `${-rotationDeg}deg`);
     this.worldEl.style.setProperty('--cam-tilt-inv', tiltEnabled ? `-${tiltDeg}deg` : '0deg');
+    this.worldEl.style.transform =
+      `translate(${panX}px, ${panY}px) ` +
+      `rotateX(${tiltDeg}deg) rotateZ(${rotationDeg}deg) scale(${zoom})`;
     this.worldEl.classList.toggle('is-tilted', Boolean(tiltEnabled));
     if (this.zoomReadoutEl) {
       this.zoomReadoutEl.textContent = `${Math.round(zoom * 100)}%`;
@@ -271,18 +278,41 @@ export class MapRenderer {
       return;
     }
     const rect = this.viewportEl.getBoundingClientRect();
-    const pad = 48;
-    const availW = Math.max(200, rect.width - pad * 2);
-    const availH = Math.max(200, rect.height - pad * 2);
-    const scale = clamp(Math.min(availW / this.boardWidth, availH / this.boardHeight), 0.35, 1.6);
+    const stageW = Math.max(240, rect.width);
+    const stageH = Math.max(200, rect.height);
+    const padX = 56;
+    const padY = 64;
+    const rotQuarter = Math.abs((this.camera.rotationDeg / 90) % 2) === 1;
+    const effW = rotQuarter ? this.boardHeight : this.boardWidth;
+    const effH = rotQuarter ? this.boardWidth : this.boardHeight;
+
+    const scale = clamp(
+      Math.min((stageW - padX) / effW, (stageH - padY) / effH, 1.25),
+      0.22,
+      1.6
+    );
     this.camera.zoom = scale;
-    this.camera.panX = (rect.width - this.boardWidth * scale) / 2;
-    this.camera.panY = (rect.height - this.boardHeight * scale) / 2;
+    this.camera.panX = (stageW - this.boardWidth) / 2;
+    this.camera.panY = (stageH - this.boardHeight) / 2;
     this.applyTransform();
   }
 
-  zoomBy(factor) {
-    this.camera.zoom = clamp(this.camera.zoom * factor, 0.35, 2.4);
+  zoomBy(factor, pivotClientX = null, pivotClientY = null) {
+    const prevScale = this.camera.zoom;
+    const nextScale = clamp(prevScale * factor, 0.22, 2.4);
+    if (Math.abs(nextScale - prevScale) < 1e-6) return;
+
+    if (this.viewportEl) {
+      const rect = this.viewportEl.getBoundingClientRect();
+      const mx = pivotClientX !== null ? pivotClientX - rect.left : rect.width / 2;
+      const my = pivotClientY !== null ? pivotClientY - rect.top : rect.height / 2;
+      const boardCenterX = this.camera.panX + this.boardWidth / 2;
+      const boardCenterY = this.camera.panY + this.boardHeight / 2;
+      const ratio = nextScale / prevScale;
+      this.camera.panX += (mx - boardCenterX) * (1 - ratio);
+      this.camera.panY += (my - boardCenterY) * (1 - ratio);
+    }
+    this.camera.zoom = nextScale;
     this.applyTransform();
   }
 
@@ -305,9 +335,33 @@ export class MapRenderer {
     const pt = this._lastSnapMeta.zoneCenters.get(zoneId);
     if (!pt || !this.viewportEl) return;
     const rect = this.viewportEl.getBoundingClientRect();
-    this.camera.panX = rect.width / 2 - pt.x * this.camera.zoom;
-    this.camera.panY = rect.height / 2 - pt.y * this.camera.zoom;
+    const curPos = this.getZoneClientPos(zoneId);
+    const margin = 20;
+    if (
+      curPos &&
+      curPos.x >= rect.left + margin &&
+      curPos.x <= rect.right - margin &&
+      curPos.y >= rect.top + margin &&
+      curPos.y <= rect.bottom - margin
+    ) {
+      return;
+    }
+    const dx = pt.x - this.boardWidth / 2;
+    const dy = pt.y - this.boardHeight / 2;
+    const rad = (this.camera.rotationDeg * Math.PI) / 180;
+    const rx = dx * Math.cos(rad) - dy * Math.sin(rad);
+    const ry = dx * Math.sin(rad) + dy * Math.cos(rad);
+    const tiltFactor = this.camera.tiltEnabled ? Math.cos((DEFAULT_TILT_DEG * Math.PI) / 180) : 1;
+
+    this.worldEl?.classList.add('is-camera-panning');
+    this.camera.panX = rect.width / 2 - this.boardWidth / 2 - rx * this.camera.zoom;
+    this.camera.panY = rect.height / 2 - this.boardHeight / 2 - ry * this.camera.zoom * tiltFactor;
     this.applyTransform();
+    if (typeof window !== 'undefined') {
+      window.setTimeout(() => {
+        this.worldEl?.classList.remove('is-camera-panning');
+      }, 360);
+    }
   }
 
   getSurvivorClientPos(survivorId) {

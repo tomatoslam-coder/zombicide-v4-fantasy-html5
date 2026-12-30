@@ -291,11 +291,21 @@ button {
 .left-stage { position: relative; overflow: hidden; background: #0e0c0a; }
 .board-viewport {
   width: 100%; height: 100%; position: relative; overflow: hidden;
+  perspective: 1550px;
+  perspective-origin: 50% 48%;
   cursor: grab; touch-action: none;
 }
-.board-world { position: absolute; top: 0; left: 0; transform-origin: 0 0; transform-style: preserve-3d; }
-.tiles-layer, .board-overlay, .map-layer { position: absolute; inset: 0; }
-.board-overlay, .map-actors-layer { transform-style: preserve-3d; }
+.board-world {
+  position: absolute; top: 0; left: 0;
+  transform-origin: center center;
+  transform-style: preserve-3d;
+  will-change: transform;
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.85);
+}
+.board-world.is-camera-panning {
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tiles-layer, .board-overlay, .map-layer { position: absolute; inset: 0; transform-style: preserve-3d; }
 .map-zones-layer { pointer-events: auto; }
 .map-doors-layer, .map-tokens-layer, .map-actors-layer, .map-vfx-layer { pointer-events: none; }
 .map-door-btn, .survivor-standee { pointer-events: auto; }
@@ -876,7 +886,7 @@ button {
   bottom: 44%;
   left: 50%;
   transform-origin: center bottom;
-  transform: translateX(-50%) rotateZ(calc(var(--rot-deg, 0deg) * -1)) rotateX(calc(var(--tilt-deg, 24deg) * -1));
+  transform: translateX(-50%) rotateZ(calc(var(--rot-deg, 0deg) * -1)) rotateX(calc(var(--tilt-deg, 28deg) * -1));
   background: transparent;
   border: none;
   padding: 0;
