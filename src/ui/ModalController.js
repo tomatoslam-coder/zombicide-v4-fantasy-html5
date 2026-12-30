@@ -215,6 +215,59 @@ export class ModalController {
     }
   }
 
+  /**
+   * M2-7 P0 Modal Scroll & Sticky Footer Guarantee:
+   * Ensures EVERY modal card has:
+   *   - fixed header (first .modal-title / .drawer-header)
+   *   - scrollable middle body (.modal-scroll-body, flex: 1 1 auto; overflow-y: auto)
+   *   - sticky bottom footer (.modal-footer-row, flex-shrink: 0; position: sticky; bottom: 0)
+   * so Confirm/Cancel buttons are NEVER clipped on 844x390 mobile landscape.
+   */
+  _mountCard(card) {
+    if (!this.containerEl || !this.backdropEl || !card) return;
+    const children = [...card.children];
+    if (children.length > 0 && !card.querySelector(':scope > .modal-scroll-body')) {
+      let headerEl = null;
+      let footerEl = null;
+      const middle = [];
+
+      children.forEach((child, idx) => {
+        if (idx === 0 && (child.classList.contains('modal-title') || child.classList.contains('drawer-header'))) {
+          headerEl = child;
+        } else if (
+          idx === children.length - 1 &&
+          (child.classList.contains('modal-footer-row') ||
+            child.classList.contains('modal-btn-row') ||
+            child.tagName === 'BUTTON')
+        ) {
+          footerEl = child;
+        } else {
+          middle.push(child);
+        }
+      });
+
+      if (middle.length > 0) {
+        const scrollBody = el('div', 'modal-scroll-body');
+        for (const m of middle) scrollBody.appendChild(m);
+        card.innerHTML = '';
+        if (headerEl) card.appendChild(headerEl);
+        card.appendChild(scrollBody);
+        if (footerEl) {
+          if (footerEl.tagName === 'BUTTON') {
+            const wrap = el('div', 'modal-footer-row');
+            wrap.appendChild(footerEl);
+            card.appendChild(wrap);
+          } else {
+            card.appendChild(footerEl);
+          }
+        }
+      }
+    }
+    this.containerEl.innerHTML = '';
+    this.containerEl.appendChild(card);
+    this.backdropEl.hidden = false;
+  }
+
   // =========================================================================
   // 1. REORGANIZE BACKPACK MODAL (0 AP Local Preview -> 1 AP Confirm / Cancel)
   // =========================================================================
@@ -292,8 +345,7 @@ export class ModalController {
       footer.append(cancelBtn, okBtn);
       card.appendChild(footer);
 
-      this.containerEl.appendChild(card);
-      this.backdropEl.hidden = false;
+      this._mountCard(card);
     };
 
     draw();
@@ -375,8 +427,7 @@ export class ModalController {
       footer.append(cancelBtn, fireBtn);
       card.appendChild(footer);
 
-      this.containerEl.appendChild(card);
-      this.backdropEl.hidden = false;
+      this._mountCard(card);
     };
 
     draw();
@@ -445,8 +496,7 @@ export class ModalController {
       });
       footer.append(cancelBtn, goBtn);
       card.appendChild(footer);
-      this.containerEl.appendChild(card);
-      this.backdropEl.hidden = false;
+      this._mountCard(card);
     };
 
     draw();
@@ -535,8 +585,7 @@ export class ModalController {
       onCancel?.();
     });
     card.appendChild(cancelBtn);
-    this.containerEl.appendChild(card);
-    this.backdropEl.hidden = false;
+    this._mountCard(card);
   }
 
   // =========================================================================
@@ -644,8 +693,7 @@ export class ModalController {
     card.appendChild(footer);
 
     rerender();
-    this.containerEl.appendChild(card);
-    this.backdropEl.hidden = false;
+    this._mountCard(card);
   }
 
   renderReloadModal({ weapons = [], onConfirm, onCancel }) {
@@ -680,8 +728,7 @@ export class ModalController {
       onCancel?.();
     });
     card.append(list, cancelBtn);
-    this.containerEl.appendChild(card);
-    this.backdropEl.hidden = false;
+    this._mountCard(card);
   }
 
   renderZoneSkillModal({
@@ -724,8 +771,7 @@ export class ModalController {
       onCancel?.();
     });
     card.append(list, cancelBtn);
-    this.containerEl.appendChild(card);
-    this.backdropEl.hidden = false;
+    this._mountCard(card);
   }
 
   renderSurvivorSkillModal({ title, description, actionType, candidates = [], onConfirm, onCancel }) {
@@ -757,8 +803,7 @@ export class ModalController {
       onCancel?.();
     });
     card.append(list, cancelBtn);
-    this.containerEl.appendChild(card);
-    this.backdropEl.hidden = false;
+    this._mountCard(card);
   }
 
   renderCardSkillModal({ title, description, actionType, cards = [], onConfirm, onCancel }) {
@@ -790,8 +835,7 @@ export class ModalController {
       onCancel?.();
     });
     card.append(list, cancelBtn);
-    this.containerEl.appendChild(card);
-    this.backdropEl.hidden = false;
+    this._mountCard(card);
   }
 
   // =========================================================================
@@ -1265,8 +1309,7 @@ export class ModalController {
       card.appendChild(okBtn);
     }
 
-    this.containerEl.appendChild(card);
-    this.backdropEl.hidden = false;
+    this._mountCard(card);
   }
 
   renderCharId(survivor, skillState) {

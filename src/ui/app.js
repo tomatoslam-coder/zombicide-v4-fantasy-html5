@@ -470,80 +470,341 @@ export async function mountFantasyApp() {
 
     const actions = availableActions.actions || [];
     const byType = new Map(actions.map((a) => [a.type, a]));
+    const activeSv = snap.survivors?.[activeId] || null;
+    const dashboard = activeId ? adapter.getSurvivorDashboard(activeId) : null;
 
-    // 1. Half-Fan Steel-Blue Radial Menu (Primary Tactical Actions + More Toggle)
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    const svgEl = (tag, attrs = {}) => {
+      const node = document.createElementNS(SVG_NS, tag);
+      for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+      return node;
+    };
+    const polarToCartesian = (cx, cy, r, angleDeg) => {
+      const rad = ((angleDeg - 90) * Math.PI) / 180;
+      return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+    };
+    const describeFanWedge = (cx, cy, rInner, rOuter, startDeg, endDeg) => {
+      const p1 = polarToCartesian(cx, cy, rOuter, startDeg);
+      const p2 = polarToCartesian(cx, cy, rOuter, endDeg);
+      const p3 = polarToCartesian(cx, cy, rInner, endDeg);
+      const p4 = polarToCartesian(cx, cy, rInner, startDeg);
+      return [
+        `M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`,
+        `A ${rOuter} ${rOuter} 0 0 1 ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`,
+        `L ${p3.x.toFixed(1)} ${p3.y.toFixed(1)}`,
+        `A ${rInner} ${rInner} 0 0 0 ${p4.x.toFixed(1)} ${p4.y.toFixed(1)}`,
+        'Z',
+      ].join(' ');
+    };
+
+    const combatActionTypes = [
+      ACTION_TYPES.ATTACK_MELEE,
+      ACTION_TYPES.ATTACK_RANGED,
+      ACTION_TYPES.ATTACK_MAGIC,
+      ACTION_TYPES.THROW_DRAGON_BILE,
+      ACTION_TYPES.IGNITE_DRAGON_FIRE,
+      ACTION_TYPES.BLOODLUST,
+    ];
+    const hasAnyCombat = combatActionTypes.some((t) => byType.has(t));
+    const moveAct = byType.get(ACTION_TYPES.MOVE);
+    const searchAct = byType.get(ACTION_TYPES.SEARCH);
+    const doorAct = byType.get(ACTION_TYPES.OPEN_DOOR);
+    const reorgAct = byType.get(ACTION_TYPES.REORGANIZE);
+
+    // 1. S1 SVG Semicircular Steel-Blue Radial Menu (Anchored beside Active Survivor)
     if (dom.radialMenu) {
-      dom.radialMenu.innerHTML = '';
-      const primarySpecs = [
-        { type: ACTION_TYPES.MOVE, label: '移動' },
-        { type: ACTION_TYPES.SEARCH, label: '搜索' },
-        { type: ACTION_TYPES.OPEN_DOOR, label: '開門' },
-        { type: ACTION_TYPES.TRADE, label: '交易' },
-        { type: ACTION_TYPES.REORGANIZE, label: '整理' },
-      ];
-      for (const spec of primarySpecs) {
-        const act = byType.get(spec.type);
-        if (!act) continue;
-        const btn = el('button', 'btn-xs btn-secondary-sm', `${spec.label} (${act.ap_cost ?? 0} AP)`);
-        btn.type = 'button';
-        btn.addEventListener('click', () => {
-          if (dom.moreSubmenu) dom.moreSubmenu.hidden = true;
-          if (spec.type === ACTION_TYPES.REORGANIZE) {
-            sidebar?.handlers?.onOpenReorganize?.(activeId);
-          } else {
-            sidebar?.handlers?.onActionIntent?.(act);
-          }
-        });
-        dom.radialMenu.appendChild(btn);
-      }
+      if (uiState.radialDismissedFor === activeId) {
+        dom.radialMenu.hidden = true;
+      } else {
+        const stageRect = dom.leftStage?.getBoundingClientRect() || { left: 0, top: 0, width: 600, height: 390 };
+        const svPos = uiState.radialAnchorPos || mapRenderer?.getSurvivorClientPos(activeId) || {
+          clientX: stageRect.left + stageRect.width * 0.45,
+          clientY: stageRect.top + stageRect.height * 0.5,
+        };
 
-      const moreBtn = el('button', 'btn-xs btn-secondary-sm', '更多 ▾');
-      moreBtn.type = 'button';
-      moreBtn.addEventListener('click', () => {
-        if (dom.moreSubmenu) dom.moreSubmenu.hidden = !dom.moreSubmenu.hidden;
-      });
-      dom.radialMenu.appendChild(moreBtn);
-      dom.radialMenu.hidden = false;
+        const fanW = 120;
+        const fanH = 188;
+        const rInner = 30;
+        const rOuter = 88;
+        const standeeOffset = 22;
+
+        const survRelX = (svPos.clientX ?? svPos.x ?? stageRect.left + 180) - stageRect.left;
+        const survRelY = (svPos.clientY ?? svPos.y ?? stageRect.top + 180) - stageRect.top;
+
+        const openRight = survRelX + standeeOffset + rOuter + 10 <= stageRect.width - 8;
+        const side = openRight ? 'right' : 'left';
+        const cx = openRight ? 20 : fanW - 20;
+        const cy = fanH / 2;
+
+        const rawLeft = openRight ? survRelX + standeeOffset - cx : survRelX - standeeOffset - cx;
+        const clampedLeft = Math.min(Math.max(8, rawLeft), Math.max(8, stageRect.width - fanW - 8));
+        const clampedTop = Math.min(
+          Math.max(48, survRelY - cy - 10),
+          Math.max(48, stageRect.height - fanH - 12)
+        );
+
+        const wedges = [
+          { id: 'move', label: '移動', disabled: !moveAct },
+          { id: 'combat', label: '戰鬥', disabled: !hasAnyCombat },
+          { id: 'search', label: '搜索', disabled: !searchAct },
+          { id: 'door', label: '開門', disabled: !doorAct },
+          { id: 'reorganize', label: '整理', disabled: !reorgAct },
+          { id: 'more', label: '其他', disabled: false },
+        ];
+
+        dom.radialMenu.innerHTML = '';
+        dom.radialMenu.className = `radial-menu side-${side}`;
+        dom.radialMenu.style.left = `${clampedLeft}px`;
+        dom.radialMenu.style.top = `${clampedTop}px`;
+        dom.radialMenu.dataset.survivorId = activeId;
+        dom.radialMenu.dataset.side = side;
+
+        const svg = svgEl('svg', { class: 'radial-svg', viewBox: `0 0 ${fanW} ${fanH}` });
+        const defs = svgEl('defs');
+        const grad = svgEl('linearGradient', { id: 'steelFanGrad', x1: '0%', y1: '0%', x2: '100%', y2: '100%' });
+        grad.append(
+          svgEl('stop', { offset: '0%', 'stop-color': '#2c3748', 'stop-opacity': '0.78' }),
+          svgEl('stop', { offset: '100%', 'stop-color': '#171e29', 'stop-opacity': '0.76' })
+        );
+        const gradHover = svgEl('linearGradient', { id: 'steelFanHoverGrad', x1: '0%', y1: '0%', x2: '100%', y2: '100%' });
+        gradHover.append(
+          svgEl('stop', { offset: '0%', 'stop-color': '#3b4d66', 'stop-opacity': '0.92' }),
+          svgEl('stop', { offset: '100%', 'stop-color': '#1e293b', 'stop-opacity': '0.90' })
+        );
+        defs.append(grad, gradHover);
+        svg.appendChild(defs);
+
+        const arcStart = 6;
+        const arcSpan = 168;
+        const pitch = arcSpan / wedges.length;
+
+        const handleWedge = (wedgeId) => {
+          if (wedgeId !== 'more' && dom.moreSubmenu) dom.moreSubmenu.hidden = true;
+          if (wedgeId === 'move' && moveAct) {
+            sidebar?.handlers?.onActionIntent?.(moveAct);
+            return;
+          }
+          if (wedgeId === 'combat') {
+            if (dom.combatBar) {
+              dom.combatBar.hidden = false;
+              dom.combatBar.classList.remove('is-pulsing');
+              void dom.combatBar.offsetWidth;
+              dom.combatBar.classList.add('is-pulsing');
+            }
+            const melee = byType.get(ACTION_TYPES.ATTACK_MELEE);
+            const ranged = byType.get(ACTION_TYPES.ATTACK_RANGED);
+            const magic = byType.get(ACTION_TYPES.ATTACK_MAGIC);
+            if (melee && !ranged && !magic) {
+              sidebar?.handlers?.onActionIntent?.(melee);
+            } else if (ranged && !melee && !magic) {
+              sidebar?.handlers?.onActionIntent?.(ranged);
+            } else if (magic && !melee && !ranged) {
+              sidebar?.handlers?.onActionIntent?.(magic);
+            } else {
+              showBanner('⚔ 請於下方戰鬥列選擇攻擊武器或直接點擊目標區域。');
+            }
+            return;
+          }
+          if (wedgeId === 'search' && searchAct) {
+            sidebar?.handlers?.onActionIntent?.(searchAct);
+            return;
+          }
+          if (wedgeId === 'door' && doorAct) {
+            showBanner('🚪 請點擊地圖上高亮的門開啟，或點選可用門按鈕。');
+            const openable = (doorAct.doors || [])[0];
+            if ((doorAct.doors || []).length === 1 && openable) {
+              safeRun(() => adapter.performAction({ type: ACTION_TYPES.OPEN_DOOR, door_id: openable }));
+            }
+            return;
+          }
+          if (wedgeId === 'reorganize' && reorgAct) {
+            sidebar?.handlers?.onOpenReorganize?.(activeId);
+            return;
+          }
+          if (wedgeId === 'more' && dom.moreSubmenu) {
+            dom.moreSubmenu.hidden = !dom.moreSubmenu.hidden;
+            if (!dom.moreSubmenu.hidden) {
+              const subLeft = openRight
+                ? Math.min(clampedLeft + fanW + 6, Math.max(8, stageRect.width - 236))
+                : Math.max(8, clampedLeft - 230);
+              const subTop = Math.min(Math.max(48, clampedTop), Math.max(48, stageRect.height - 220));
+              dom.moreSubmenu.style.left = `${subLeft}px`;
+              dom.moreSubmenu.style.top = `${subTop}px`;
+            }
+          }
+        };
+
+        wedges.forEach((w, idx) => {
+          let startDeg;
+          let endDeg;
+          let midDeg;
+          if (openRight) {
+            startDeg = arcStart + idx * pitch + 1.4;
+            endDeg = arcStart + (idx + 1) * pitch - 1.4;
+            midDeg = (startDeg + endDeg) / 2;
+          } else {
+            startDeg = 360 - (arcStart + (idx + 1) * pitch) + 1.4;
+            endDeg = 360 - (arcStart + idx * pitch) - 1.4;
+            midDeg = (startDeg + endDeg) / 2;
+          }
+
+          const g = svgEl('g', {
+            class: `radial-wedge${w.disabled ? ' is-disabled' : ''}`,
+            'data-wedge': w.id,
+            'data-disabled': w.disabled ? 'true' : 'false',
+          });
+          g.appendChild(svgEl('path', { d: describeFanWedge(cx, cy, rInner, rOuter, startDeg, endDeg) }));
+          const lblPos = polarToCartesian(cx, cy, 60, midDeg);
+          const lblEl = svgEl('text', {
+            class: 'radial-wedge-label',
+            x: lblPos.x.toFixed(1),
+            y: lblPos.y.toFixed(1),
+          });
+          lblEl.textContent = w.label;
+          g.appendChild(lblEl);
+
+          const stopBleed = (ev) => ev.stopPropagation();
+          g.addEventListener('pointerdown', stopBleed);
+          g.addEventListener('touchstart', stopBleed, { passive: true });
+          g.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            ev.preventDefault();
+            if (!w.disabled) handleWedge(w.id);
+          });
+          svg.appendChild(g);
+        });
+
+        const closeHub = svgEl('g', { class: 'radial-close-hub' });
+        closeHub.appendChild(svgEl('circle', { cx, cy, r: 12 }));
+        const closeTxt = svgEl('text', { class: 'radial-close-x', x: cx, y: cy });
+        closeTxt.textContent = '✕';
+        closeHub.appendChild(closeTxt);
+        closeHub.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+        closeHub.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          ev.preventDefault();
+          uiState.radialDismissedFor = activeId;
+          dom.radialMenu.hidden = true;
+          if (dom.moreSubmenu) dom.moreSubmenu.hidden = true;
+        });
+        svg.appendChild(closeHub);
+
+        dom.radialMenu.appendChild(svg);
+        dom.radialMenu.hidden = false;
+      }
     }
 
-    // 2. More Submenu (Secondary Actions)
+    // 2. More Submenu (Trade / Objective / Vault / Reload / Dragon Bile & Fire / Enchants / Active Skills)
     if (dom.moreSubmenu) {
       dom.moreSubmenu.innerHTML = '';
+      const head = el('div', 'popover-header');
+      head.appendChild(el('span', '', '其他行動 / More Actions'));
+      const closeMore = el('button', 'drawer-close-btn', '✕');
+      closeMore.type = 'button';
+      closeMore.addEventListener('click', () => { dom.moreSubmenu.hidden = true; });
+      head.appendChild(closeMore);
+      dom.moreSubmenu.appendChild(head);
+
+      const listWrap = el('div', 'more-submenu-list');
       const secondarySpecs = [
-        { type: ACTION_TYPES.TAKE_OBJECTIVE, label: '拾取目標' },
-        { type: ACTION_TYPES.TAKE_VAULT_ITEM, label: '拿取密室寶物' },
-        { type: ACTION_TYPES.RELOAD, label: '裝填武器' },
-        { type: ACTION_TYPES.MAKE_NOISE, label: '製造噪音' },
-        { type: ACTION_TYPES.CONSUME_FOOD, label: '食用食物 (0 AP)' },
-        { type: ACTION_TYPES.ESCAPE, label: '撤離逃脫' },
+        { type: ACTION_TYPES.TRADE, label: '🤝 交易 (1 AP)' },
+        { type: ACTION_TYPES.TAKE_OBJECTIVE, label: '🎯 拾取目標 (1 AP)' },
+        { type: ACTION_TYPES.TAKE_VAULT_ITEM, label: '🗝 拿取密室寶物 (1 AP)' },
+        { type: ACTION_TYPES.RELOAD, label: '🔄 裝填武器 (1 AP)' },
+        { type: ACTION_TYPES.THROW_DRAGON_BILE, label: '🧪 投擲龍膽 (0–1)' },
+        { type: ACTION_TYPES.IGNITE_DRAGON_FIRE, label: '🔥 點燃龍火 (0 噪)' },
+        { type: ACTION_TYPES.MAKE_NOISE, label: '🔊 製造噪音 (1 AP)' },
+        { type: ACTION_TYPES.CONSUME_FOOD, label: '🍎 食用食物 (0 AP)' },
+        { type: ACTION_TYPES.ESCAPE, label: '🚪 撤離逃脫' },
+        { type: ACTION_TYPES.SPRINT, label: '🏃 衝刺 SPRINT' },
+        { type: ACTION_TYPES.CHARGE, label: '⚔ 衝鋒 CHARGE' },
+        { type: ACTION_TYPES.JUMP, label: '🦘 跳躍 JUMP' },
+        { type: ACTION_TYPES.SHOVE, label: '🛡 推擊 SHOVE' },
+        { type: ACTION_TYPES.BORN_LEADER, label: '🎖 天生領袖' },
+        { type: ACTION_TYPES.LIFESAVER, label: '🪢 救星 LIFESAVER' },
+        { type: ACTION_TYPES.MANA_BLAST, label: '🔮 魔力爆破' },
+        { type: ACTION_TYPES.TAUNT, label: '📢 嘲諷 TAUNT' },
+        { type: ACTION_TYPES.LOUD, label: '🔔 製造巨響 LOUD' },
+        { type: ACTION_TYPES.TRANSMUTATION, label: '⚗ 鍊金轉換' },
       ];
       for (const spec of secondarySpecs) {
         const act = byType.get(spec.type);
         if (!act) continue;
         const btn = el('button', 'btn-xs btn-secondary-sm', spec.label);
         btn.type = 'button';
+        btn.dataset.actionType = spec.type;
         btn.addEventListener('click', () => {
           dom.moreSubmenu.hidden = true;
           sidebar?.handlers?.onActionIntent?.(act);
         });
-        dom.moreSubmenu.appendChild(btn);
+        listWrap.appendChild(btn);
       }
-      const endBtn = el('button', 'btn-xs btn-primary-sm', '結束此角色回合');
+
+      const bloodlustAct = byType.get(ACTION_TYPES.BLOODLUST);
+      if (bloodlustAct) {
+        const blBtn = el('button', 'btn-xs btn-secondary-sm', `🩸 嗜血 (${(bloodlustAct.modes || ['melee']).join('/')})`);
+        blBtn.type = 'button';
+        blBtn.dataset.actionType = ACTION_TYPES.BLOODLUST;
+        blBtn.addEventListener('click', () => {
+          dom.moreSubmenu.hidden = true;
+          sidebar?.handlers?.onOpenBloodlust?.(bloodlustAct);
+        });
+        listWrap.appendChild(blBtn);
+      }
+
+      const enchantAct = byType.get(ACTION_TYPES.ENCHANT);
+      if (enchantAct && Array.isArray(enchantAct.spells)) {
+        for (const sp of enchantAct.spells) {
+          const spBtn = el('button', 'btn-xs btn-secondary-sm', `✨ 附魔: ${sp.name || sp.id} (${enchantAct.ap_cost ?? 1} AP)`);
+          spBtn.type = 'button';
+          spBtn.dataset.actionType = ACTION_TYPES.ENCHANT;
+          spBtn.addEventListener('click', () => {
+            dom.moreSubmenu.hidden = true;
+            sidebar?.handlers?.onOpenEnchant?.(sp, enchantAct);
+          });
+          listWrap.appendChild(spBtn);
+        }
+      }
+
+      const endBtn = el('button', 'btn-xs btn-primary-sm', '✓ 結束此角色回合');
       endBtn.type = 'button';
       endBtn.addEventListener('click', () => {
         dom.moreSubmenu.hidden = true;
         sidebar?.handlers?.onEndSurvivorActivation?.();
       });
-      dom.moreSubmenu.appendChild(endBtn);
+      listWrap.appendChild(endBtn);
+      dom.moreSubmenu.appendChild(listWrap);
     }
 
-    // 3. Floating Combat Bar (Bottom-Left)
+    // 3. Floating Combat Weapon Bar (Bottom-Left: Range / Dice / Accuracy / Damage + Dual Wield & FF hint)
     if (dom.combatBar) {
       dom.combatBar.innerHTML = '';
+      const handCards = [dashboard?.hand_left, dashboard?.hand_right].filter(Boolean);
+      const isDualWield =
+        handCards.length === 2 &&
+        handCards[0].id === handCards[1].id &&
+        Boolean(handCards[0].dual);
+
+      const describeWeapon = (mode) => {
+        const match = handCards.find((c) => {
+          if (mode === ACTION_TYPES.ATTACK_MELEE) return c.melee || (c.range_max === 0 && !c.magic);
+          if (mode === ACTION_TYPES.ATTACK_RANGED) return c.ranged || ((c.range_max || 0) > 0 && !c.magic);
+          if (mode === ACTION_TYPES.ATTACK_MAGIC) return Boolean(c.magic);
+          return false;
+        });
+        if (!match) return '';
+        const rMin = match.range_min ?? 0;
+        const rMax = match.range_max ?? 0;
+        const dice = match.dice ?? 1;
+        const acc = match.accuracy ?? 4;
+        const dmg = match.damage ?? 1;
+        return ` ${rMin}-${rMax}格·${dice}D·${acc}+·傷${dmg}`;
+      };
+
       const combatSpecs = [
         { type: ACTION_TYPES.ATTACK_MELEE, label: '⚔ 近戰' },
-        { type: ACTION_TYPES.ATTACK_RANGED, label: '🏹 遠程' },
-        { type: ACTION_TYPES.ATTACK_MAGIC, label: '✨ 魔法' },
+        { type: ACTION_TYPES.ATTACK_RANGED, label: '🏹 遠程', ff: true },
+        { type: ACTION_TYPES.ATTACK_MAGIC, label: '✨ 魔法', ff: true },
         { type: ACTION_TYPES.THROW_DRAGON_BILE, label: '🧪 龍膽' },
         { type: ACTION_TYPES.IGNITE_DRAGON_FIRE, label: '🔥 龍火' },
         { type: ACTION_TYPES.BLOODLUST, label: '🩸 嗜血' },
@@ -552,8 +813,10 @@ export async function mountFantasyApp() {
       for (const spec of combatSpecs) {
         const act = byType.get(spec.type);
         if (!act) continue;
-        const btn = el('button', 'btn-xs btn-primary-sm', `${spec.label} (${act.ap_cost ?? 0})`);
+        const stats = describeWeapon(spec.type);
+        const btn = el('button', 'btn-xs btn-primary-sm combat-bar-btn', `${spec.label}${stats}`);
         btn.type = 'button';
+        btn.dataset.actionType = spec.type;
         btn.addEventListener('click', () => {
           if (spec.type === ACTION_TYPES.BLOODLUST) {
             sidebar?.handlers?.onOpenBloodlust?.(act);
@@ -563,6 +826,12 @@ export async function mountFantasyApp() {
         });
         dom.combatBar.appendChild(btn);
         count += 1;
+      }
+      if (isDualWield && count > 0) {
+        dom.combatBar.appendChild(el('span', 'combat-bar-pill is-dual', '雙持 ×2'));
+      }
+      if ((byType.has(ACTION_TYPES.ATTACK_RANGED) || byType.has(ACTION_TYPES.ATTACK_MAGIC)) && count > 0) {
+        dom.combatBar.appendChild(el('span', 'combat-bar-pill is-ff', '⚠ Miss誤傷友軍'));
       }
       dom.combatBar.hidden = count === 0;
     }
@@ -720,16 +989,34 @@ export async function mountFantasyApp() {
         adapter.performAction({ type: ACTION_TYPES.OPEN_DOOR, door_id: doorId });
       });
     },
-    onSurvivorClick: (svId) => {
+    onSurvivorClick: (svId, clickPos = null) => {
       const snap = adapter.getSnapshot();
       const sv = snap.survivors?.[svId];
       uiState.inspectedSurvivorId = svId;
+      if (!sv || !sv.is_alive) {
+        refreshMatchView();
+        return;
+      }
+      // If clicking an already-DONE survivor, only inspect their sidebar card (never re-activate or show error)
+      if (sv.has_activated_this_turn && sv.id !== snap.active_survivor_id) {
+        refreshMatchView();
+        return;
+      }
+      // Clicking currently active survivor re-opens & positions the SVG radial menu beside them
+      if (snap.current_phase === PHASES.ACT_LOOP && sv.id === snap.active_survivor_id) {
+        uiState.radialDismissedFor = null;
+        uiState.radialAnchorPos = clickPos;
+        refreshMatchView();
+        return;
+      }
+      // Clicking a ready survivor in Players Phase activates them & opens the radial menu beside them
       if (
         snap.current_phase === PHASES.F_STATE_02_PLAYERS_PHASE &&
         !snap.pending_input &&
-        sv?.is_alive &&
-        !sv.has_activated_this_round
+        !sv.has_activated_this_turn
       ) {
+        uiState.radialDismissedFor = null;
+        uiState.radialAnchorPos = clickPos;
         safeRun(() => adapter.activateSurvivor(svId));
         return;
       }
@@ -749,12 +1036,26 @@ export async function mountFantasyApp() {
     scrollBodyEl: dom.sidebarScrollBody,
     pinnedFooterEl: dom.sidebarPinnedFooter,
     handlers: {
-      onActivateSurvivor: (svId) => safeRun(() => adapter.activateSurvivor(svId)),
+      onActivateSurvivor: (svId) => {
+        const snap = adapter.getSnapshot();
+        const sv = snap.survivors?.[svId];
+        uiState.inspectedSurvivorId = svId;
+        if (!sv || !sv.is_alive || sv.has_activated_this_turn) {
+          refreshMatchView();
+          return;
+        }
+        uiState.radialDismissedFor = null;
+        uiState.radialAnchorPos = null;
+        safeRun(() => adapter.activateSurvivor(svId));
+      },
       onInspectSurvivor: (svId) => {
         uiState.inspectedSurvivorId = svId;
         refreshMatchView();
       },
       onFocusRadialMenu: () => {
+        uiState.radialDismissedFor = null;
+        uiState.radialAnchorPos = null;
+        refreshMatchView();
         if (dom.radialMenu) {
           dom.radialMenu.hidden = false;
           dom.radialMenu.classList.remove('is-pulsing');
@@ -1016,7 +1317,26 @@ export async function mountFantasyApp() {
         }
         safeRun(() => adapter.performAction({ type: act.type }));
       },
-      onEndSurvivorActivation: () => safeRun(() => adapter.endSurvivorActivation()),
+      onEndSurvivorActivation: () =>
+        safeRun(() => {
+          uiState.radialDismissedFor = null;
+          uiState.radialAnchorPos = null;
+          adapter.endSurvivorActivation();
+          const nextSnap = adapter.getSnapshot();
+          const nextReady = (nextSnap.survivor_order || [])
+            .map((id) => nextSnap.survivors?.[id])
+            .find((s) => s && s.is_alive && !s.has_activated_this_turn);
+          if (nextReady) {
+            uiState.inspectedSurvivorId = nextReady.id;
+            showBanner(`下一位未行動：${nextReady.name} — 點擊地圖立牌或右欄「啟動回合」開始行動。`);
+          } else if (
+            nextSnap.current_phase === PHASES.F_STATE_03A_ZOMBIE_ACT_1 ||
+            nextSnap.current_phase === PHASES.F_STATE_03B_RUNNER_ACT_2 ||
+            nextSnap.current_phase === PHASES.F_STATE_03C_ZOMBIE_SPAWN
+          ) {
+            showBanner('☠ 全體倖存者已完成行動，請按右下角推進喪屍階段！');
+          }
+        }),
       onAdvanceZombiesPhase: () => safeRun(() => adapter.advanceZombiesPhase()),
       onAdvanceEndPhase: () => safeRun(() => adapter.advanceEndPhase()),
       onReopenPendingModal: () => refreshMatchView(),

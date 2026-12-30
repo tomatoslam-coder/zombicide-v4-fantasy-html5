@@ -796,6 +796,587 @@ button {
   .title-card { padding: 18px 22px; }
   .title-logo { font-size: 30px; }
   .title-subtitle { margin-bottom: 12px; font-size: 13px; }
-  .radial-menu { bottom: 60px; left: 8px; max-width: 56vw; padding: 8px; }
   .combat-bar { bottom: 6px; left: 8px; padding: 4px 8px; }
 }
+
+/* =========================================================================
+ * M2-7: S1 2.5D UPRIGHT STANDEES, SLIDE TRANSITIONS & ACTIVE HALO
+ * ========================================================================= */
+.board-world,
+.board-overlay,
+.map-actors-layer,
+.map-survivors-layer,
+.map-zombies-layer {
+  transform-style: preserve-3d;
+}
+
+.vault-floor-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.78;
+  pointer-events: none;
+  border-radius: 6px;
+}
+
+.board-standee-anchor {
+  position: absolute;
+  transform: translate(-50%, -50%) scale(var(--standee-scale, 1));
+  transform-style: preserve-3d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  padding: 0;
+  transition: left var(--slide-ms, 280ms) ease-out, top var(--slide-ms, 280ms) ease-out;
+}
+
+.board-standee-anchor.no-slide-transition {
+  transition: none !important;
+}
+
+.survivor-anchor {
+  width: 46px;
+  height: 46px;
+  pointer-events: auto;
+}
+
+.survivor-base-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.76);
+  border: 3px solid var(--survivor-accent, var(--sv-accent, #f97316));
+  box-shadow: 0 5px 12px rgba(0, 0, 0, 0.8);
+  pointer-events: none;
+}
+
+.survivor-anchor.is-active {
+  transform: translate(-50%, -50%) translateZ(20px) scale(var(--standee-scale, 1));
+}
+
+.survivor-anchor.is-active .survivor-base-ring {
+  border-color: #facc15;
+  box-shadow: 0 0 18px rgba(250, 204, 21, 0.95), inset 0 0 8px rgba(250, 204, 21, 0.48);
+}
+
+.survivor-anchor.is-inspected:not(.is-active) .survivor-base-ring {
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.9);
+}
+
+.survivor-anchor.is-done {
+  filter: saturate(0.55) brightness(0.84);
+}
+
+.standee-billboard {
+  position: absolute;
+  bottom: 44%;
+  left: 50%;
+  transform-origin: center bottom;
+  transform: translateX(-50%) rotateZ(calc(var(--rot-deg, 0deg) * -1)) rotateX(calc(var(--tilt-deg, 24deg) * -1));
+  background: transparent;
+  border: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+}
+
+.survivor-billboard {
+  width: 52px;
+  height: 76px;
+}
+
+.standee-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.85));
+  pointer-events: none;
+}
+
+.standee-name-pill {
+  position: absolute;
+  bottom: -6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(18, 18, 22, 0.94);
+  border: 1.5px solid rgba(147, 197, 253, 0.75);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.survivor-billboard.is-active .standee-name-pill {
+  background: #facc15;
+  color: #121212;
+  border-color: #fef08a;
+}
+
+.zombie-anchor {
+  pointer-events: none;
+}
+.zombie-anchor.zombie-kind-small { width: 30px; height: 30px; }
+.zombie-anchor.zombie-kind-big { width: 42px; height: 42px; }
+.zombie-anchor.zombie-kind-abomination { width: 52px; height: 52px; }
+
+.zombie-base-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: rgba(24, 24, 27, 0.82);
+  border: 2.5px solid #71717a;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.78);
+}
+.zombie-base-ring.halo-gold {
+  border: 3.5px solid #facc15;
+  box-shadow: 0 0 16px rgba(250, 204, 21, 0.9);
+}
+.zombie-base-ring.halo-purple {
+  border: 3.5px solid #a855f7;
+  box-shadow: 0 0 16px rgba(168, 85, 247, 0.9);
+}
+.zombie-base-ring.halo-red-black {
+  background: radial-gradient(circle, #7f1d1d 20%, #09090b 85%);
+  border: 4px solid #dc2626;
+  box-shadow: 0 0 20px rgba(220, 38, 38, 0.95);
+}
+
+.zombie-billboard { pointer-events: none; }
+.zombie-billboard.zombie-kind-small { width: 36px; height: 54px; }
+.zombie-billboard.zombie-kind-big { width: 48px; height: 70px; }
+.zombie-billboard.zombie-kind-abomination { width: 64px; height: 84px; }
+
+/* =========================================================================
+ * M2-7: S1 SVG SEMICIRCULAR STEEL-BLUE RADIAL MENU + MORE SUBMENU + COMBAT BAR
+ * ========================================================================= */
+.radial-menu {
+  position: absolute;
+  z-index: 120;
+  width: 120px;
+  height: 188px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  display: block;
+  pointer-events: none;
+  touch-action: manipulation;
+  animation: radialFanPop 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.radial-menu.side-right { transform-origin: 20px 50%; }
+.radial-menu.side-left { transform-origin: calc(100% - 20px) 50%; }
+@keyframes radialFanPop {
+  0% { opacity: 0; transform: scale(0.84); }
+  100% { opacity: 1; transform: scale(1); }
+}
+.radial-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.58));
+}
+.radial-wedge {
+  pointer-events: auto;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+.radial-wedge path {
+  pointer-events: auto;
+  fill: url(#steelFanGrad);
+  stroke: rgba(125, 211, 252, 0.58);
+  stroke-width: 1.25;
+  transition: fill 0.12s ease, stroke 0.12s ease, filter 0.12s ease;
+}
+.radial-wedge:hover:not(.is-disabled) path {
+  fill: url(#steelFanHoverGrad);
+  stroke: #7dd3fc;
+  filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.5));
+}
+.radial-wedge.is-disabled {
+  pointer-events: auto;
+  cursor: not-allowed;
+}
+.radial-wedge.is-disabled path {
+  pointer-events: auto;
+  fill: rgba(17, 22, 31, 0.44);
+  stroke: rgba(148, 163, 184, 0.28);
+}
+.radial-wedge-label {
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  fill: #f8fafc;
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+  paint-order: stroke;
+  stroke: rgba(9, 13, 20, 0.75);
+  stroke-width: 2px;
+}
+.radial-wedge.is-disabled .radial-wedge-label {
+  fill: rgba(148, 163, 184, 0.56);
+  stroke: none;
+}
+.radial-close-hub {
+  pointer-events: auto;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+.radial-close-hub circle {
+  pointer-events: auto;
+  fill: rgba(23, 30, 41, 0.8);
+  stroke: rgba(125, 211, 252, 0.65);
+  stroke-width: 1.3;
+}
+.radial-close-x {
+  font-size: 9.5px;
+  font-weight: 900;
+  fill: #e0f2fe;
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}
+
+.more-submenu {
+  position: absolute;
+  z-index: 130;
+  min-width: 210px;
+  max-width: 250px;
+  max-height: 240px;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+.popover-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 800;
+  background: rgba(24, 21, 18, 0.96);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.more-submenu-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.combat-bar-pill {
+  padding: 3px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.combat-bar-pill.is-dual { background: rgba(245, 158, 11, 0.25); color: #fde68a; border: 1px solid #f59e0b; }
+.combat-bar-pill.is-ff { background: rgba(220, 38, 38, 0.25); color: #fecaca; border: 1px solid #ef4444; }
+
+/* =========================================================================
+ * M2-7: S1 COMPACT RIGHT SIDEBAR & PURE CARD-FACE 8-SLOT LAYOUT
+ * ========================================================================= */
+.sb-compact-telemetry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 11px;
+}
+.sb-telemetry-pill {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #fde68a;
+}
+
+.sb-hero-header {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 5px;
+}
+.sb-nav-arrow {
+  min-width: 24px;
+  min-height: 36px;
+  padding: 0 4px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(28, 25, 22, 0.9);
+  color: var(--accent-gold-bright);
+  font-size: 11px;
+  cursor: pointer;
+}
+.sb-hero-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--sv-accent, var(--accent-gold));
+  flex-shrink: 0;
+}
+.sb-hero-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.sb-hero-name-line {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.sb-hero-name {
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sb-status-badge {
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 1px 5px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.sb-status-badge.is-active { background: #facc15; color: #121212; }
+.sb-status-badge.is-done { background: rgba(148, 163, 184, 0.28); color: #cbd5e1; }
+.sb-status-badge.is-ready { background: rgba(34, 197, 94, 0.22); color: #86efac; }
+.sb-status-badge.is-dead { background: rgba(220, 38, 38, 0.3); color: #fca5a5; }
+.sb-hero-stats {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 800;
+}
+.sb-stat-hp { color: #f87171; letter-spacing: 1px; }
+.sb-stat-ap { color: #fbbf24; }
+.sb-id-btn {
+  padding: 4px 6px;
+  font-size: 11px;
+  min-height: 32px;
+  min-width: 42px;
+  flex-shrink: 0;
+}
+
+.sb-xp-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.sb-xp-wrap .sb-xp-track { flex: 1 1 auto; }
+.sb-xp-inline {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* Pure Card-Face 8-Slot Layout (Equip 2+1, Backpack 2+3) */
+.sb-slot-section {
+  margin-top: 6px;
+}
+.sb-slot-heading {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--accent-gold-bright);
+  margin-bottom: 4px;
+  letter-spacing: 0.04em;
+}
+.equip-slot-grid {
+  display: grid;
+  gap: 5px;
+}
+.equip-slot-grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.equip-slot-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.equip-slot-grid.is-hand-row { margin-bottom: 5px; }
+.sb-bag-row-2 { margin-bottom: 5px; }
+
+.equip-armor-row {
+  display: flex;
+  justify-content: center;
+}
+.equip-armor-row .equip-slot.is-armor-slot {
+  width: calc(50% - 2.5px);
+}
+
+.equip-slot {
+  position: relative;
+  aspect-ratio: 5 / 7;
+  border-radius: 7px;
+  overflow: hidden;
+  padding: 0;
+  background: #0d1118;
+  border: 1.5px solid #2d384c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.equip-slot.is-hand-slot {
+  border-color: rgba(249, 115, 22, 0.62);
+}
+.equip-slot.is-armor-slot {
+  border-color: rgba(56, 189, 248, 0.55);
+}
+.equip-slot.is-reserve-slot {
+  border-color: #2b3548;
+}
+.equip-slot.is-empty {
+  border-style: dashed;
+  background: rgba(11, 15, 22, 0.6);
+}
+.equip-slot.is-unloaded {
+  border: 2px solid #f59e0b;
+}
+.equip-art-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  background: #10131a;
+}
+.equip-empty-glyph {
+  font-size: 16px;
+  opacity: 0.22;
+  pointer-events: none;
+}
+.equip-badge {
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  font-size: 9px;
+  font-weight: 900;
+  z-index: 2;
+}
+.badge-unloaded { background: rgba(180, 83, 9, 0.94); color: #fef3c7; border: 1px solid #fbbf24; }
+.equip-food-btn {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid #4ade80;
+  background: rgba(20, 83, 45, 0.92);
+  color: #fff;
+  font-size: 12px;
+  cursor: pointer;
+  z-index: 3;
+}
+
+/* Compact Squad Chips */
+.sb-squad-chips {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+.sb-squad-chip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 5px;
+  border-radius: 7px;
+  background: rgba(20, 18, 16, 0.86);
+  border: 1.5px solid var(--border-subtle);
+  color: var(--text-main);
+  cursor: pointer;
+  min-height: 34px;
+}
+.sb-squad-chip.is-active { border-color: #facc15; background: rgba(250, 204, 21, 0.16); }
+.sb-squad-chip.is-inspected:not(.is-active) { border-color: #38bdf8; }
+.sb-squad-chip.is-done { opacity: 0.56; }
+.sb-squad-chip.is-dead { opacity: 0.35; filter: grayscale(1); }
+.sb-chip-avatar {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1.5px solid var(--sv-accent, var(--accent-gold));
+  flex-shrink: 0;
+}
+.sb-chip-meta {
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.sb-footer-btn.is-orange-gold {
+  width: 100%;
+  min-height: 44px;
+  background: linear-gradient(135deg, #d97706, #b45309);
+  border: 1px solid #fbbf24;
+  color: #fffbeb;
+  font-weight: 900;
+  font-size: 13px;
+}
+
+/* =========================================================================
+ * M2-7: P0 GLOBAL MODAL SCROLL & STICKY FOOTER GUARANTEE (844x390 SAFE)
+ * ========================================================================= */
+.modal-card {
+  max-height: 86vh !important;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.modal-card > .modal-title,
+.modal-card > .drawer-header {
+  flex-shrink: 0;
+}
+.modal-scroll-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-right: 2px;
+}
+.modal-footer-row,
+.modal-btn-row {
+  flex-shrink: 0;
+  position: sticky;
+  bottom: 0;
+  background: var(--bg-panel);
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+  z-index: 3;
+}
+.char-id-card {
+  display: grid !important;
+  overflow-y: auto !important;
+}
+.system-menu-modal {
+  max-height: 86vh !important;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* S1 Compact Mobile Landscape Sidebar Width (245px - 265px) */
+@media (max-height: 460px) {
+  .match-layout {
+    grid-template-columns: minmax(0, 1fr) clamp(245px, 30vw, 265px);
+  }
+  .sidebar-scroll-body { padding: 6px; gap: 6px; }
+  .sidebar-pinned-footer { padding: 5px 6px; }
+  .sb-card { padding: 6px; }
+}
+

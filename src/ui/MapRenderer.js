@@ -72,8 +72,10 @@ export class MapRenderer {
       rotationDeg: 0,
       tiltEnabled: true,
     };
-    this.slideDurationMs = 260;
+    this.slideDurationMs = 280;
     this._lastTileSig = '';
+    this._survivorNodes = new Map();
+    this._skipNextSlide = true;
     this._lastSnapMeta = {
       zoneCenters: new Map(),
       tilePx: TILE_PX,
@@ -91,6 +93,9 @@ export class MapRenderer {
     this.doorsLayer = el('div', 'map-layer map-doors-layer');
     this.tokensLayer = el('div', 'map-layer map-tokens-layer');
     this.actorsLayer = el('div', 'map-layer map-actors-layer');
+    this.zombiesLayer = el('div', 'map-layer map-zombies-layer');
+    this.survivorsLayer = el('div', 'map-layer map-survivors-layer');
+    this.actorsLayer.append(this.zombiesLayer, this.survivorsLayer);
     this.vfxLayer = el('div', 'map-layer map-vfx-layer');
     this.overlayEl.append(
       this.zonesLayer,
@@ -110,7 +115,10 @@ export class MapRenderer {
   }
 
   setSlideDurationMs(ms) {
-    this.slideDurationMs = Math.max(40, Number(ms) || 260);
+    this.slideDurationMs = Math.max(40, Number(ms) || 280);
+    if (this.worldEl) {
+      this.worldEl.style.setProperty('--slide-ms', `${this.slideDurationMs}ms`);
+    }
   }
 
   _bindInteractions() {
@@ -234,13 +242,17 @@ export class MapRenderer {
     if (!this.worldEl) return;
     this._clampPan();
     const { panX, panY, zoom, rotationDeg, tiltEnabled } = this.camera;
-    const tilt = tiltEnabled ? 'perspective(1200px) rotateX(24deg)' : 'none';
+    const tiltDeg = tiltEnabled ? 24 : 0;
+    const tilt = tiltEnabled ? `perspective(1200px) rotateX(${tiltDeg}deg)` : 'none';
     this.worldEl.style.width = `${this.boardWidth}px`;
     this.worldEl.style.height = `${this.boardHeight}px`;
     this.worldEl.style.transform =
       `translate(${panX}px, ${panY}px) ${tilt} scale(${zoom}) rotate(${rotationDeg}deg)`;
+    this.worldEl.style.setProperty('--rot-deg', `${rotationDeg}deg`);
+    this.worldEl.style.setProperty('--tilt-deg', `${tiltDeg}deg`);
+    this.worldEl.style.setProperty('--slide-ms', `${this.slideDurationMs}ms`);
     this.worldEl.style.setProperty('--cam-inv-rot', `${-rotationDeg}deg`);
-    this.worldEl.style.setProperty('--cam-tilt-inv', tiltEnabled ? '-24deg' : '0deg');
+    this.worldEl.style.setProperty('--cam-tilt-inv', tiltEnabled ? `-${tiltDeg}deg` : '0deg');
     this.worldEl.classList.toggle('is-tilted', Boolean(tiltEnabled));
     if (this.zoomReadoutEl) {
       this.zoomReadoutEl.textContent = `${Math.round(zoom * 100)}%`;
@@ -252,6 +264,7 @@ export class MapRenderer {
     if (resetOrientation) {
       this.camera.rotationDeg = 0;
       this.camera.tiltEnabled = true;
+      this._skipNextSlide = true;
     }
     if (!this.viewportEl) {
       this.applyTransform();
@@ -298,10 +311,12 @@ export class MapRenderer {
   }
 
   getSurvivorClientPos(survivorId) {
-    const node = this.actorsLayer?.querySelector(`[data-survivor-id="${survivorId}"]`);
+    const node = this._survivorNodes.get(survivorId) || this.actorsLayer?.querySelector(`[data-survivor-id="${survivorId}"]`);
     if (!node) return null;
     const r = node.getBoundingClientRect();
-    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    const x = r.left + r.width / 2;
+    const y = r.top + r.height / 2;
+    return { x, y, clientX: x, clientY: y };
   }
 
   getZoneClientPos(zoneId) {
@@ -324,6 +339,7 @@ export class MapRenderer {
     const sig = `${snap.quest_id}:${cols}x${rows}:${placed.map((t) => `${t.tile_id}@${t.col},${t.row},${t.rotation_deg}`).join('|')}`;
     if (sig === this._lastTileSig) return;
     this._lastTileSig = sig;
+    this._skipNextSlide = true;
 
     if (!this.tilesLayerEl) return;
     this.tilesLayerEl.innerHTML = '';
@@ -382,7 +398,7 @@ export class MapRenderer {
     this.zonesLayer.innerHTML = '';
     this.doorsLayer.innerHTML = '';
     this.tokensLayer.innerHTML = '';
-    this.actorsLayer.innerHTML = '';
+    this.zombiesLayer.innerHTML = '';
 
     const zoneCenters = new Map();
     let vaultIdx = 0;
@@ -401,11 +417,16 @@ export class MapRenderer {
       zoneEl.style.height = `${rect.h}px`;
 
       if (zone.zone_type === 'VAULT') {
-        zoneEl.classList.add('is-vault', `vault-${zone.vault_color || 'yellow'}`);
+        const vc = String(zone.vault_color || 'yellow').toLowerCase();
+        zoneEl.classList.add('is-vault', `vault-${vc}`);
+        const vImg = el('img', 'vault-floor-img');
+        vImg.alt = `${vc} vault`;
+        applyImageAsset(vImg, AssetRegistry.getTokenAsset(vc === 'violet' || vc === 'purple' ? 'vault_purple' : 'vault_yellow'));
+        zoneEl.appendChild(vImg);
         const vTitle = el(
           'span',
           'vault-zone-badge',
-          `${String(zone.vault_color || 'VAULT').toUpperCase()} VAULT (${(zone.vault_artifacts || []).length} Art · ${(zone.custom_contents || []).length} Item)`
+          `${vc.toUpperCase()} VAULT (${(zone.vault_artifacts || []).length} Art · ${(zone.custom_contents || []).length} Item)`
         );
         zoneEl.appendChild(vTitle);
       }
@@ -428,7 +449,7 @@ export class MapRenderer {
 
     this._lastSnapMeta = { zoneCenters, tilePx: TILE_PX };
 
-    // 2. Doors (Standard, Blue/Green Locked Doors, Yellow/Violet Vault Doors)
+    // 2. Doors (Standard, Blue/Green Locked Doors, Yellow/Violet Vault Doors — Real Drive PNGs)
     for (const door of Object.values(snap.doors || {})) {
       const a = zoneCenters.get(door.zone_a);
       const b = zoneCenters.get(door.zone_b);
@@ -526,8 +547,8 @@ export class MapRenderer {
     for (const [zoneId, list] of tokensByZone.entries()) {
       const c = zoneCenters.get(zoneId);
       list.forEach((tk, idx) => {
-        const offsetX = ((idx % 3) - 1) * 26;
-        const offsetY = Math.floor(idx / 3) * 24 - 34;
+        const offsetX = ((idx % 3) - 1) * 28;
+        const offsetY = Math.floor(idx / 3) * 26 - 36;
         const node = el('div', `map-token token-${tk.kind}${tk.inactive ? ' is-inactive' : ''}`);
         node.style.left = `${c.x + offsetX}px`;
         node.style.top = `${c.y + offsetY}px`;
@@ -541,17 +562,19 @@ export class MapRenderer {
         node.appendChild(img);
         if (tk.count && tk.count > 1) {
           node.appendChild(el('span', 'token-count-badge', `×${tk.count}`));
-        } else if (tk.label === 'BOOK' || tk.label === 'NECRO' || tk.label === 'FIRE' || tk.label === 'BILE') {
-          node.appendChild(el('span', 'token-count-badge', tk.label));
+        } else if (tk.label === 'BOOK') {
+          node.appendChild(el('span', 'token-count-badge', 'BOOK'));
         }
         this.tokensLayer.appendChild(node);
       });
     }
 
-    // 4. Actors (Survivors + Zombies with 5-to-1 Token Grouping)
+    // 4. Actors (Survivors with Stable DOM Reuse & Slide Transitions + Zombies with 5-to-1 Grouping)
     const actorsByZone = new Map();
+    const aliveSurvivorIds = new Set();
     for (const sv of Object.values(snap.survivors || {})) {
       if (!sv.is_alive || !sv.is_in_play || !sv.zone_id || !zoneCenters.has(sv.zone_id)) continue;
+      aliveSurvivorIds.add(sv.id);
       if (!actorsByZone.has(sv.zone_id)) actorsByZone.set(sv.zone_id, { survivors: [], zombies: [] });
       actorsByZone.get(sv.zone_id).survivors.push(sv);
     }
@@ -561,10 +584,21 @@ export class MapRenderer {
       actorsByZone.get(z.zone_id).zombies.push(z);
     }
 
+    // Prune dead / removed survivor DOM nodes
+    for (const [svId, existingNode] of this._survivorNodes.entries()) {
+      if (!aliveSurvivorIds.has(svId)) {
+        existingNode.remove();
+        this._survivorNodes.delete(svId);
+      }
+    }
+
+    const skipSlideNow = this._skipNextSlide;
+    const newlyCreatedNodes = [];
+
     for (const [zoneId, group] of actorsByZone.entries()) {
       const c = zoneCenters.get(zoneId);
 
-      // Survivors — non-overlapping grid spacing (52px X × 54px Y) so 6 standees & nameplates never collide
+      // Survivors — S1 2.5D upright anchor + circular active base halo + smooth slide transitions
       const svCols = Math.min(3, Math.max(1, group.survivors.length));
       const svRows = Math.ceil(group.survivors.length / svCols);
       const svStepX = 52;
@@ -574,34 +608,72 @@ export class MapRenderer {
         const row = Math.floor(idx / svCols);
         const sx = c.x + (col - (svCols - 1) / 2) * svStepX;
         const sy = c.y + (row - (svRows - 1) / 2) * svStepY;
-        const node = el('button', 'survivor-standee');
-        node.type = 'button';
-        node.dataset.survivorId = sv.id;
-        node.style.left = `${sx}px`;
-        node.style.top = `${sy}px`;
-        node.style.zIndex = String(10 + Math.round(sy));
-        node.style.setProperty('--sv-accent', AssetRegistry.getSurvivorAccentColor(sv.id));
-        if (sv.id === activeSurvivorId) node.classList.add('is-active');
-        if (sv.id === inspectedSurvivorId) node.classList.add('is-inspected');
-        if (sv.rotten_active) node.classList.add('is-rotten');
 
-        const img = el('img', 'standee-img');
-        img.alt = sv.name || sv.id;
-        applyImageAsset(img, AssetRegistry.getSurvivorAsset(sv));
-        const nameTag = el('span', 'standee-label', sv.name || sv.id);
-        node.append(img, nameTag);
-        if (sv.wounds > 0) {
-          const maxHp = sv.max_wounds ?? 3;
-          node.appendChild(el('span', 'standee-wound-pip', `♥${Math.max(0, maxHp - sv.wounds)}`));
+        let anchor = this._survivorNodes.get(sv.id);
+        let isNew = false;
+        if (!anchor) {
+          isNew = true;
+          anchor = el('div', 'board-standee-anchor survivor-anchor survivor-standee no-slide-transition');
+          anchor.dataset.survivorId = sv.id;
+
+          const baseRing = el('div', 'survivor-base-ring');
+          const billboard = el('button', 'standee-billboard survivor-billboard');
+          billboard.type = 'button';
+          const img = el('img', 'standee-img');
+          img.alt = sv.name || sv.id;
+          applyImageAsset(img, AssetRegistry.getSurvivorAsset(sv));
+          const nameTag = el('span', 'standee-name-pill standee-label', sv.name || sv.id);
+          const woundPip = el('span', 'standee-wound-pip');
+          woundPip.hidden = true;
+          billboard.append(img, nameTag, woundPip);
+          billboard.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            this.onSurvivorClick?.(sv.id, { clientX: ev.clientX, clientY: ev.clientY });
+          });
+
+          anchor.append(baseRing, billboard);
+          this._survivorNodes.set(sv.id, anchor);
+          this.survivorsLayer.appendChild(anchor);
+          newlyCreatedNodes.push(anchor);
         }
-        node.addEventListener('click', (ev) => {
-          ev.stopPropagation();
-          this.onSurvivorClick?.(sv.id);
-        });
-        this.actorsLayer.appendChild(node);
+
+        if (skipSlideNow) {
+          anchor.classList.add('no-slide-transition');
+        }
+
+        anchor.style.left = `${sx}px`;
+        anchor.style.top = `${sy}px`;
+        anchor.style.zIndex = String(sv.id === activeSurvivorId ? 800 + Math.round(sy) : 100 + Math.round(sy));
+        const accent = AssetRegistry.getSurvivorAccentColor(sv.id);
+        anchor.style.setProperty('--sv-accent', accent);
+        anchor.style.setProperty('--survivor-accent', accent);
+
+        const isActive = sv.id === activeSurvivorId;
+        const isInspected = sv.id === inspectedSurvivorId;
+        const isDone = Boolean(sv.has_activated_this_turn) && !isActive;
+
+        anchor.classList.toggle('is-active', isActive);
+        anchor.classList.toggle('is-inspected', isInspected);
+        anchor.classList.toggle('is-done', isDone);
+        anchor.classList.toggle('is-rotten', Boolean(sv.rotten_active));
+
+        const billboard = anchor.querySelector('.survivor-billboard');
+        if (billboard) {
+          billboard.classList.toggle('is-active', isActive);
+          const woundPip = billboard.querySelector('.standee-wound-pip');
+          if (woundPip) {
+            if (sv.wounds > 0) {
+              const maxHp = sv.max_wounds ?? 3;
+              woundPip.textContent = `♥${Math.max(0, maxHp - sv.wounds)}`;
+              woundPip.hidden = false;
+            } else {
+              woundPip.hidden = true;
+            }
+          }
+        }
       });
 
-      // Zombies grouped by type using 5-to-1 Big Token rule
+      // Zombies grouped by type using 5-to-1 Big Token rule + new Drive Zombie Standees
       const byType = new Map();
       for (const z of group.zombies) {
         if (!byType.has(z.type)) byType.set(z.type, []);
@@ -632,24 +704,56 @@ export class MapRenderer {
         const row = Math.floor(idx / zCols);
         const zx = c.x + (col - (zCols - 1) / 2) * 48;
         const zy = c.y + zOffsetY + row * 50;
-        const node = el(
+        const kindSize =
+          entry.type === 'abomination'
+            ? 'zombie-kind-abomination'
+            : entry.isBig || entry.type === 'fatty' || entry.type === 'necromancer'
+              ? 'zombie-kind-big'
+              : 'zombie-kind-small';
+        const haloClass = entry.hasBoss || entry.type === 'abomination'
+          ? 'halo-red-black'
+          : entry.type === 'necromancer'
+            ? 'halo-purple'
+            : entry.isBig
+              ? 'halo-gold'
+              : '';
+
+        const anchor = el(
           'div',
-          `zombie-standee zombie-${entry.type}${entry.isBig ? ' is-big-group' : ''}${entry.hasBoss ? ' is-boss' : ''}`
+          `board-standee-anchor zombie-anchor zombie-standee zombie-${entry.type} ${kindSize}${entry.isBig ? ' is-big-group' : ''}${entry.hasBoss ? ' is-boss' : ''}`
         );
-        node.style.left = `${zx}px`;
-        node.style.top = `${zy}px`;
-        node.style.zIndex = String(10 + Math.round(zy));
+        anchor.style.left = `${zx}px`;
+        anchor.style.top = `${zy}px`;
+        anchor.style.zIndex = String(50 + Math.round(zy));
+
+        const baseRing = el('div', `zombie-base-ring ${haloClass}`.trim());
+        const billboard = el('div', `standee-billboard zombie-billboard ${kindSize}`);
         const img = el('img', 'standee-img');
         img.alt = entry.type;
         applyImageAsset(img, AssetRegistry.getZombieAsset(entry.type));
-        node.appendChild(img);
+        billboard.appendChild(img);
         if (entry.isBig) {
-          node.appendChild(el('span', 'zombie-group-badge', `×${entry.count}`));
+          billboard.appendChild(el('span', 'zombie-group-badge', `×${entry.count}`));
         } else if (entry.hasBoss) {
-          node.appendChild(el('span', 'zombie-group-badge is-boss-badge', 'BOSS'));
+          billboard.appendChild(el('span', 'zombie-group-badge is-boss-badge', 'BOSS'));
         }
-        this.actorsLayer.appendChild(node);
+        anchor.append(baseRing, billboard);
+        this.zombiesLayer.appendChild(anchor);
       });
+    }
+
+    if (skipSlideNow || newlyCreatedNodes.length > 0) {
+      this._skipNextSlide = false;
+      const clearNodes = skipSlideNow ? [...this._survivorNodes.values()] : newlyCreatedNodes;
+      if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            for (const n of clearNodes) n.classList.remove('no-slide-transition');
+          });
+        });
+      } else {
+        for (const n of clearNodes) n.classList.remove('no-slide-transition');
+      }
     }
   }
 }

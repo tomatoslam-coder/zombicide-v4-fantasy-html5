@@ -41,7 +41,7 @@ describe('M2-1 UI Adapter, AssetRegistry Fallback & Quest 4 Door Smoke Tests', (
     // Valid Fantasy assets
     const necro = AssetRegistry.getZombieAsset('necromancer');
     assert.equal(necro.isRealAsset, true);
-    assert.match(necro.src, /Sprite\/Spwarm\/NECROMANCER%20%239540\.png/);
+    assert.match(necro.src, /Sprite\/zombie_standee\/necromancer_standee\.png/);
 
     const clovis = AssetRegistry.getSurvivorAsset('clovis');
     assert.equal(clovis.isRealAsset, true);

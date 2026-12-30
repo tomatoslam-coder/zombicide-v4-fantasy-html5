@@ -76,7 +76,7 @@ test('M2-5-02: AssetRegistry URL-encodes # and spaces (%23/%20), maps Zombic dec
 
   assert.ok(samson.src.includes('%23'), `Samson head must encode #: ${samson.src}`);
   assert.ok(silas.src.includes('%23'), `Silas head must encode #: ${silas.src}`);
-  assert.ok(necro.src.includes('%23'), `Necromancer sprite must encode #: ${necro.src}`);
+  assert.equal(necro.src, './Sprite/zombie_standee/necromancer_standee.png');
   assert.equal(cover.src, './UI/start%20page.jpeg');
   assert.equal(dash.src, './Sprite/Dashboard/Background.png');
   assert.equal(fs.existsSync(path.join(ROOT, decodeURIComponent(dash.src).replace(/^\.\//, ''))), true);

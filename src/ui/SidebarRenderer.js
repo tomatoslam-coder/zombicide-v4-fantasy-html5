@@ -146,35 +146,24 @@ export class SidebarRenderer {
     this.scrollBodyEl.innerHTML = '';
     this.pinnedFooterEl.innerHTML = '';
 
+    // Remove legacy mobile tab bar if present (S1 unified compact column)
     const sidebarAside = this.scrollBodyEl.closest?.('.mission-sidebar');
-    if (sidebarAside) {
-      sidebarAside.dataset.mobileTab = this._mobileTab;
-      let tabBar = sidebarAside.querySelector('.sb-mobile-tabs');
-      if (!tabBar) {
-        tabBar = el('div', 'sb-mobile-tabs');
-        const btnDash = el('button', 'sb-mobile-tab-btn', '裝備 8 格');
-        btnDash.type = 'button';
-        btnDash.dataset.tab = 'dashboard';
-        const btnSquad = el('button', 'sb-mobile-tab-btn', '隊伍 / 任務');
-        btnSquad.type = 'button';
-        btnSquad.dataset.tab = 'squad';
-        tabBar.append(btnDash, btnSquad);
-        sidebarAside.insertBefore(tabBar, this.scrollBodyEl);
-      }
-      tabBar.querySelectorAll('.sb-mobile-tab-btn').forEach((btn) => {
-        btn.classList.toggle('is-active', btn.dataset.tab === this._mobileTab);
-        btn.onclick = () => {
-          this._mobileTab = btn.dataset.tab;
-          sidebarAside.dataset.mobileTab = this._mobileTab;
-          tabBar.querySelectorAll('.sb-mobile-tab-btn').forEach((b) => {
-            b.classList.toggle('is-active', b.dataset.tab === this._mobileTab);
-          });
-        };
-      });
-    }
+    const legacyTabs = sidebarAside?.querySelector('.sb-mobile-tabs');
+    if (legacyTabs) legacyTabs.remove();
 
-    // 1. Expandable 11-Quest Progress Tracker (driven by engine.getQuestProgress())
-    const headerCard = el('section', 'sb-card sb-quest-header sb-tab-squad');
+    // Compute total noise & zombie horde shorthand (W/R/F/A[/N])
+    let totalNoise = 0;
+    for (const z of Object.values(snap.zones || {})) {
+      totalNoise += Number(z.noise_tokens || 0);
+    }
+    const zCounts = { walker: 0, runner: 0, fatty: 0, abomination: 0, necromancer: 0 };
+    for (const z of Object.values(snap.zombies || {})) {
+      if (z.is_alive && zCounts[z.type] !== undefined) zCounts[z.type] += 1;
+    }
+    const hordeSummary = `W${zCounts.walker} R${zCounts.runner} F${zCounts.fatty} A${zCounts.abomination}${zCounts.necromancer > 0 ? ` N${zCounts.necromancer}` : ''}`;
+
+    // 1. Compact Mission Header (Quest Title + Turn + Phase + Noise + Horde W/R/F/A)
+    const headerCard = el('section', 'sb-card sb-quest-header');
     const titleRow = el('div', 'sb-row-between');
     const titleBtn = el('button', 'sb-quest-toggle', `${this._questExpanded ? '▾' : '▸'} ${snap.quest_title || snap.quest_id || 'Black Plague'}`);
     titleBtn.type = 'button';
@@ -186,17 +175,27 @@ export class SidebarRenderer {
       titleBtn,
       el('span', `danger-badge danger-${String(snap.team_max_danger_level || 'BLUE').toLowerCase()}`, snap.team_max_danger_level || 'BLUE')
     );
-    const metaRow = el('div', 'sb-meta-line', `第 ${snap.round_number || 1} 回合 · ${PHASE_LABELS[snap.current_phase] || snap.current_phase}`);
+    const phaseShort =
+      snap.current_phase === PHASES.F_STATE_02_PLAYERS_PHASE || snap.current_phase === PHASES.ACT_LOOP
+        ? '玩家階段'
+        : snap.current_phase === PHASES.F_STATE_04_END_PHASE
+          ? '結束階段'
+          : '喪屍階段';
+    const metaRow = el('div', 'sb-meta-line sb-compact-telemetry');
+    metaRow.append(
+      el('span', '', `T${snap.round_number || 1} · ${phaseShort}`),
+      el('span', 'sb-telemetry-pill', `🔊${totalNoise} · ${hordeSummary}`)
+    );
     headerCard.append(titleRow, metaRow);
 
     if (this._questExpanded && questProgress) {
       if (questProgress.ordered) {
-        headerCard.appendChild(el('div', 'sb-ordered-badge', '⛓ 有序任務（必須按步驟順序完成）'));
+        headerCard.appendChild(el('div', 'sb-ordered-badge', '⛓ 有序任務'));
       }
       if (Array.isArray(questProgress.conditions) && questProgress.conditions.length > 0) {
         const list = el('ul', 'sb-cond-list');
         for (const c of questProgress.conditions) {
-          const stepPrefix = questProgress.ordered ? `步驟 ${c.step} · ` : '';
+          const stepPrefix = questProgress.ordered ? `${c.step}. ` : '';
           const condLabel = CONDITION_ZH_LABELS[c.type] || c.description || c.type;
           const li = el(
             'li',
@@ -211,198 +210,144 @@ export class SidebarRenderer {
       const unlockedVaults = questProgress.unlocked_vaults || [];
       if (unlockedDoors.length > 0 || unlockedVaults.length > 0) {
         const unlockRow = el('div', 'sb-unlock-tags');
-        for (const d of unlockedDoors) {
-          unlockRow.appendChild(el('span', 'sb-unlock-pill', `🔓 ${d}`));
-        }
-        for (const v of unlockedVaults) {
-          unlockRow.appendChild(el('span', `sb-unlock-pill vault-${v}`, `🗝 ${String(v).toUpperCase()} VAULT`));
-        }
+        for (const d of unlockedDoors) unlockRow.appendChild(el('span', 'sb-unlock-pill', `🔓 ${d}`));
+        for (const v of unlockedVaults) unlockRow.appendChild(el('span', `sb-unlock-pill vault-${v}`, `🗝 ${String(v).toUpperCase()}`));
         headerCard.appendChild(unlockRow);
       }
     }
     this.scrollBodyEl.appendChild(headerCard);
 
-    // 2. Survivor Roster (Free-order activation in F_STATE_02)
-    const rosterCard = el('section', 'sb-card sb-roster-card sb-tab-squad');
-    rosterCard.appendChild(el('div', 'sb-section-title', '倖存者小隊 / Survivors'));
-    const rosterList = el('div', 'sb-roster-list');
-
-    for (const svId of snap.survivor_order || []) {
-      const sv = snap.survivors?.[svId];
-      if (!sv) continue;
-      const isActive = snap.active_survivor_id === svId;
-      const isInspected = inspectedSurvivorId === svId;
-      const canActivate =
-        snap.current_phase === PHASES.F_STATE_02_PLAYERS_PHASE &&
-        sv.is_alive &&
-        sv.is_in_play &&
-        !sv.has_activated_this_turn &&
-        !snap.pending_input;
-
-      const row = el(
-        'div',
-        `sb-survivor-row${isActive ? ' is-active' : ''}${isInspected ? ' is-inspected' : ''}${!sv.is_alive ? ' is-dead' : ''}`
-      );
-      row.style.setProperty('--sv-accent', AssetRegistry.getSurvivorAccentColor(svId));
-
-      const avatar = el('img', 'sb-sv-avatar');
-      avatar.alt = sv.name || svId;
-      applyImageAsset(avatar, AssetRegistry.getSurvivorPortraitAsset(sv));
-
-      const info = el('div', 'sb-sv-info');
-      const maxHp = sv.max_wounds ?? 3;
-      const curHp = Math.max(0, maxHp - (sv.wounds || 0));
-      info.append(
-        el('div', 'sb-sv-name', `${sv.name || svId} · ${sv.xp} XP`),
-        el(
-          'div',
-          'sb-sv-stats',
-          sv.is_alive
-            ? `AP ${sv.ap_remaining} · HP ${curHp}/${maxHp}${sv.rotten_active ? ' · ROTTEN' : ''}${sv.has_escaped ? ' · ESCAPED' : ''}`
-            : 'FALLEN'
-        )
-      );
-
-      row.append(avatar, info);
-
-      if (canActivate) {
-        const actBtn = el('button', 'btn-xs btn-primary-sm', '啟動');
-        actBtn.type = 'button';
-        actBtn.addEventListener('click', (ev) => {
-          ev.stopPropagation();
-          this.handlers.onActivateSurvivor?.(svId);
-        });
-        row.appendChild(actBtn);
-      }
-
-      row.addEventListener('click', () => this.handlers.onInspectSurvivor?.(svId));
-      rosterList.appendChild(row);
-    }
-    rosterCard.appendChild(rosterList);
-    this.scrollBodyEl.appendChild(rosterCard);
-
-    // 3. Full 8-Slot Black Plague Dashboard + Independent 3-HP Track + XP Bar (7/19/43)
+    // 2. Active / Inspected Survivor Card + Pure Card-Face 8-Slot Grid
+    const order = snap.survivor_order || [];
     const inspected = inspectedSurvivorId ? snap.survivors?.[inspectedSurvivorId] : null;
     if (inspected && dashboard) {
-      const dashCard = el('section', 'sb-card sb-dashboard-card sb-tab-dashboard');
-      const dashHead = el('div', 'sb-row-between');
-      dashHead.append(
-        el('div', 'sb-section-title', `${inspected.name} · 8-Slot Dashboard`),
-        (() => {
-          const btnWrap = el('div', 'sb-mini-btns');
-          const idBtn = el('button', 'btn-xs btn-ghost-sm', '技能樹');
-          idBtn.type = 'button';
-          idBtn.addEventListener('click', () => this.handlers.onOpenCharId?.(inspected.id));
-          btnWrap.appendChild(idBtn);
+      const dashCard = el('section', 'sb-card sb-dashboard-card');
+      dashCard.style.setProperty('--sv-accent', AssetRegistry.getSurvivorAccentColor(inspected.id));
 
-          if (availableActions?.is_active_turn && inspected.id === snap.active_survivor_id) {
-            const reorgAct = (availableActions.actions || []).find((a) => a.type === ACTION_TYPES.REORGANIZE);
-            if (reorgAct) {
-              const reorgBtn = el(
-                'button',
-                'btn-xs btn-primary-sm',
-                `整理背包 (${reorgAct.ap_cost ?? 1} AP)`
-              );
-              reorgBtn.type = 'button';
-              reorgBtn.addEventListener('click', () => this.handlers.onOpenReorganize?.(inspected.id));
-              btnWrap.appendChild(reorgBtn);
-            }
-          }
-          return btnWrap;
-        })()
+      const isActive = inspected.id === snap.active_survivor_id;
+      const isDone = Boolean(inspected.has_activated_this_turn) && !isActive;
+      const statusText = !inspected.is_alive ? 'FALLEN' : isActive ? '行動中' : isDone ? 'DONE' : '待命';
+      const statusClass = !inspected.is_alive ? 'is-dead' : isActive ? 'is-active' : isDone ? 'is-done' : 'is-ready';
+
+      // Top Hero Header: ◀ [Portrait + Name + Status] ▶ + ID Skill Tree Button
+      const heroRow = el('div', 'sb-hero-header');
+      const curIdx = order.indexOf(inspected.id);
+      const prevBtn = el('button', 'sb-nav-arrow', '◀');
+      prevBtn.type = 'button';
+      prevBtn.title = '上一位角色';
+      prevBtn.addEventListener('click', () => {
+        if (order.length <= 1) return;
+        const nextIdx = (curIdx - 1 + order.length) % order.length;
+        this.handlers.onInspectSurvivor?.(order[nextIdx]);
+      });
+
+      const avatar = el('img', 'sb-hero-avatar');
+      avatar.alt = inspected.name || inspected.id;
+      applyImageAsset(avatar, AssetRegistry.getSurvivorPortraitAsset(inspected));
+
+      const heroMeta = el('div', 'sb-hero-meta');
+      const nameLine = el('div', 'sb-hero-name-line');
+      nameLine.append(
+        el('span', 'sb-hero-name', inspected.name || inspected.id),
+        el('span', `sb-status-badge ${statusClass}`, statusText)
       );
-      dashCard.appendChild(dashHead);
 
-      // M2-6: Prominent Start Turn / Open Action Menu CTA + Pre-Activation Hint
+      const hpMax = inspected.max_wounds ?? 3;
+      const hpCur = Math.max(0, hpMax - (inspected.wounds || 0));
+      const apCur = inspected.ap_remaining ?? 0;
+      const statLine = el('div', 'sb-hero-stats');
+      statLine.append(
+        el('span', 'sb-stat-hp', `${'♥'.repeat(hpCur)}${'♡'.repeat(Math.max(0, hpMax - hpCur))}`),
+        el('span', 'sb-stat-ap', `◆${apCur} AP`)
+      );
+      heroMeta.append(nameLine, statLine);
+
+      const idBtn = el('button', 'btn-xs btn-ghost-sm sb-id-btn', '技能樹');
+      idBtn.type = 'button';
+      idBtn.addEventListener('click', () => this.handlers.onOpenCharId?.(inspected.id));
+
+      const nextBtn = el('button', 'sb-nav-arrow', '▶');
+      nextBtn.type = 'button';
+      nextBtn.title = '下一位角色';
+      nextBtn.addEventListener('click', () => {
+        if (order.length <= 1) return;
+        const nextIdx = (curIdx + 1) % order.length;
+        this.handlers.onInspectSurvivor?.(order[nextIdx]);
+      });
+
+      heroRow.append(prevBtn, avatar, heroMeta, idBtn, nextBtn);
+      dashCard.appendChild(heroRow);
+
+      // Compact XP Progress Bar (7 / 19 / 43)
+      const xpVal = inspected.xp || 0;
+      const xpPct = Math.min(100, Math.round((xpVal / DANGER_LEVEL_THRESHOLDS.RED) * 100));
+      const xpWrap = el('div', 'sb-xp-wrap');
+      const xpTrack = el('div', 'sb-xp-track');
+      const xpFill = el('div', `sb-xp-fill danger-${String(inspected.danger_level || 'BLUE').toLowerCase()}`);
+      xpFill.style.width = `${xpPct}%`;
+      xpTrack.appendChild(xpFill);
+      const xpCaption = el('span', 'sb-xp-inline', `XP ${xpVal}/43`);
+      xpWrap.append(xpTrack, xpCaption);
+      dashCard.appendChild(xpWrap);
+
+      // Compact Turn CTA (Start Turn or Focus Radial Menu)
       const canStartThisTurn = Boolean(
         snap.current_phase === PHASES.F_STATE_02_PLAYERS_PHASE &&
           !snap.pending_input &&
           inspected.is_alive &&
-          !inspected.has_activated_this_round
+          !inspected.has_activated_this_turn
       );
       if (canStartThisTurn) {
-        const startTurnBtn = el('button', 'btn-primary-sm sb-turn-cta', '▶ 啟動回合 / 開啟行動選單');
+        const startTurnBtn = el('button', 'btn-primary-sm sb-turn-cta', '▶ 啟動回合');
         startTurnBtn.type = 'button';
         startTurnBtn.dataset.cta = 'start-turn';
         startTurnBtn.addEventListener('click', () => this.handlers.onActivateSurvivor?.(inspected.id));
         dashCard.append(
           startTurnBtn,
-          el('div', 'sb-turn-hint', '💡 點擊上方「啟動回合」或地圖上角色以開始行動')
+          el('div', 'sb-turn-hint', '點擊「啟動回合」或地圖立牌開始')
         );
       } else if (
         availableActions?.is_active_turn &&
         inspected.id === snap.active_survivor_id &&
         !snap.pending_input
       ) {
-        const focusRadialBtn = el('button', 'btn-secondary-sm sb-turn-cta', '🎯 開啟 / 聚焦行動選單');
+        const focusRadialBtn = el('button', 'btn-secondary-sm sb-turn-cta', '🎯 行動選單');
         focusRadialBtn.type = 'button';
         focusRadialBtn.dataset.cta = 'focus-radial';
         focusRadialBtn.addEventListener('click', () => this.handlers.onFocusRadialMenu?.());
         dashCard.appendChild(focusRadialBtn);
-      } else if (!availableActions?.is_active_turn && !snap.pending_input && snap.current_phase === PHASES.F_STATE_02_PLAYERS_PHASE) {
-        dashCard.appendChild(
-          el('div', 'sb-turn-hint', '💡 點擊右欄「啟動回合」或地圖上角色以開始行動')
-        );
       }
 
-      // Independent 3-HP Health Bar (Wounds NEVER occupy equipment slots)
-      const hpMax = inspected.max_wounds ?? 3;
-      const hpCur = Math.max(0, hpMax - (inspected.wounds || 0));
-      const hpRow = el('div', 'sb-hp-row');
-      hpRow.appendChild(el('span', 'sb-hp-label', `HP ${hpCur}/${hpMax}`));
-      const hpPips = el('div', 'sb-hp-pips');
-      for (let i = 0; i < hpMax; i += 1) {
-        hpPips.appendChild(el('span', `hp-pip ${i < hpCur ? 'is-full' : 'is-lost'}`, i < hpCur ? '♥' : '♡'));
-      }
-      hpRow.appendChild(hpPips);
-      dashCard.appendChild(hpRow);
-
-      // XP Progress Bar with 7 (Yellow) / 19 (Orange) / 43 (Red) thresholds
-      const xpVal = inspected.xp || 0;
-      const xpPct = Math.min(100, Math.round((xpVal / DANGER_LEVEL_THRESHOLDS.RED) * 100));
-      const xpWrap = el('div', 'sb-xp-wrap');
-      const xpHeader = el('div', 'sb-row-between');
-      xpHeader.append(
-        el('span', 'sb-xp-text', `XP ${xpVal} / 43`),
-        el('span', `danger-badge danger-${String(inspected.danger_level || 'BLUE').toLowerCase()}`, inspected.danger_level || 'BLUE')
-      );
-      const xpTrack = el('div', 'sb-xp-track');
-      const xpFill = el('div', `sb-xp-fill danger-${String(inspected.danger_level || 'BLUE').toLowerCase()}`);
-      xpFill.style.width = `${xpPct}%`;
-      xpTrack.appendChild(xpFill);
-      xpWrap.append(xpHeader, xpTrack);
-      dashCard.appendChild(xpWrap);
-
-      // Consumable food IDs exposed by getAvailableActions() (0 AP, even at ap_remaining === 0)
+      // 3. Pure Card-Face 8-Slot Layout (ZERO verbose text inside slots!)
       const foodAction =
         availableActions?.is_active_turn && inspected.id === snap.active_survivor_id
           ? (availableActions.actions || []).find((a) => a.type === ACTION_TYPES.CONSUME_FOOD)
           : null;
       const consumableFoodIds = new Set((foodAction?.food_cards || []).map((c) => c.instance_id));
 
-      const renderSlot = (slotKey, slotLabel, card) => {
-        const box = el('div', `sb-slot-item slot-${slotKey} ${card ? 'has-card' : 'is-empty'}`);
+      const renderPureCardSlot = (slotKey, slotRole, card) => {
+        const isEmpty = !card;
+        const isUnloaded = Boolean(card?.reload && card?.is_loaded === false);
+        const box = el(
+          'div',
+          `equip-slot slot-${slotKey} is-${slotRole}-slot ${isEmpty ? 'is-empty' : 'has-card'}${isUnloaded ? ' is-unloaded' : ''}`
+        );
         box.dataset.slotKey = slotKey;
-        box.appendChild(el('span', 'sb-slot-label', slotLabel));
+
         if (card) {
-          const cardRow = el('div', 'sb-slot-card-row');
-          const img = el('img', 'sb-slot-thumb');
+          box.title = card.name || card.id;
+          const img = el('img', 'equip-art-img');
           img.alt = card.name || card.id;
           applyImageAsset(img, AssetRegistry.getCardAsset(card.id, card.name));
-          const meta = el('div', 'sb-slot-card-meta');
-          meta.appendChild(el('span', 'sb-slot-name', card.name || card.id));
-          if (card.reload && card.is_loaded === false) {
-            meta.appendChild(el('span', 'sb-slot-tag is-unloaded', '未裝彈'));
-          }
-          if (card.armor_value) {
-            meta.appendChild(el('span', 'sb-slot-tag is-armor', `護甲 ${card.armor_value}+`));
-          }
-          cardRow.append(img, meta);
-          box.appendChild(cardRow);
+          box.appendChild(img);
 
+          if (isUnloaded) {
+            box.appendChild(el('span', 'equip-badge badge-unloaded', '未裝'));
+          }
           if (consumableFoodIds.has(card.instance_id)) {
-            const eatBtn = el('button', 'btn-xs btn-food-eat', '🍎 食用 (0 AP +1 XP)');
+            const eatBtn = el('button', 'equip-food-btn', '🍎');
             eatBtn.type = 'button';
+            eatBtn.title = '食用 (0 AP +1 XP)';
             eatBtn.addEventListener('click', (ev) => {
               ev.stopPropagation();
               this.handlers.onConsumeFood?.(card.instance_id);
@@ -410,115 +355,114 @@ export class SidebarRenderer {
             box.appendChild(eatBtn);
           }
         } else {
-          box.appendChild(el('span', 'sb-slot-empty', '— 空 —'));
+          const glyph = slotRole === 'armor' ? '🛡' : slotRole === 'hand' ? '⚔' : '';
+          if (glyph) {
+            box.appendChild(el('span', 'equip-empty-glyph', glyph));
+          }
         }
         return box;
       };
 
-      const equipGrid = el('div', 'sb-slots-grid');
-      equipGrid.appendChild(renderSlot('left_hand', '左手 LEFT HAND', dashboard.hand_left || null));
-      equipGrid.appendChild(renderSlot('right_hand', '右手 RIGHT HAND', dashboard.hand_right || null));
-      equipGrid.appendChild(renderSlot('body', '護甲槽 BODY ARMOR', dashboard.body_slot || null));
+      // Group 1: 「裝備」 (Top row: 2 Hand slots, Bottom row: 1 centered Armor slot preserving card ratio)
+      const equipSection = el('div', 'sb-slot-section sb-equip-section');
+      equipSection.appendChild(el('div', 'sb-slot-heading', '裝備'));
+      const handRow = el('div', 'equip-slot-grid cols-2 is-hand-row');
+      handRow.append(
+        renderPureCardSlot('left_hand', 'hand', dashboard.hand_left || null),
+        renderPureCardSlot('right_hand', 'hand', dashboard.hand_right || null)
+      );
+      const armorRow = el('div', 'equip-armor-row');
+      armorRow.appendChild(renderPureCardSlot('body', 'armor', dashboard.body_slot || null));
+      equipSection.append(handRow, armorRow);
+
+      // Group 2: 「背包」 (5 slots: Row 1 = 2 slots + Row 2 = 3 slots)
+      const bagSection = el('div', 'sb-slot-section sb-bag-section');
+      bagSection.appendChild(el('div', 'sb-slot-heading', '背包'));
       const bag = dashboard.backpack || [];
-      for (let i = 0; i < 5; i += 1) {
-        equipGrid.appendChild(renderSlot(`backpack_${i}`, `背包 BAG ${i + 1}`, bag[i] || null));
-      }
-      dashCard.appendChild(equipGrid);
+      const bagRowTop = el('div', 'equip-slot-grid cols-2 sb-bag-row-2');
+      bagRowTop.append(
+        renderPureCardSlot('backpack_0', 'reserve', bag[0] || null),
+        renderPureCardSlot('backpack_1', 'reserve', bag[1] || null)
+      );
+      const bagRowBottom = el('div', 'equip-slot-grid cols-3 sb-bag-row-3');
+      bagRowBottom.append(
+        renderPureCardSlot('backpack_2', 'reserve', bag[2] || null),
+        renderPureCardSlot('backpack_3', 'reserve', bag[3] || null),
+        renderPureCardSlot('backpack_4', 'reserve', bag[4] || null)
+      );
+      bagSection.append(bagRowTop, bagRowBottom);
+
+      dashCard.append(equipSection, bagSection);
       this.scrollBodyEl.appendChild(dashCard);
     }
 
-    // 4. Contextual Actions: Combat Preview, Bloodlust, 4 Enchantments, Dragon Bile/Fire
-    if (availableActions && availableActions.is_active_turn) {
-      const actCard = el('section', 'sb-card sb-actions-card sb-tab-dashboard');
-      const actTitle = el('div', 'sb-section-title');
-      actTitle.append(createBpIconSvg('ap'), document.createTextNode(` 可用行動 (AP: ${availableActions.ap_remaining})`));
-      actCard.appendChild(actTitle);
-      const btnGrid = el('div', 'sb-action-grid');
+    // 4. Compact Squad Chips (Portrait / Remaining AP / ACTIVE / DONE — click inspects only, never errors)
+    const squadCard = el('section', 'sb-card sb-squad-chips-card');
+    const chipsWrap = el('div', 'sb-squad-chips');
+    for (const svId of order) {
+      const sv = snap.survivors?.[svId];
+      if (!sv) continue;
+      const isAct = snap.active_survivor_id === svId;
+      const isInsp = inspectedSurvivorId === svId;
+      const isDone = Boolean(sv.has_activated_this_turn) && !isAct;
 
-      const makeActionBtn = (cls, iconName, text, actionType, onClick) => {
-        const btn = el('button', cls);
-        btn.type = 'button';
-        btn.dataset.actionType = actionType;
-        btn.append(createBpIconSvg(iconName), document.createTextNode(text));
-        btn.addEventListener('click', onClick);
-        return btn;
-      };
+      const chip = el(
+        'button',
+        `sb-squad-chip${isAct ? ' is-active' : ''}${isInsp ? ' is-inspected' : ''}${isDone ? ' is-done' : ''}${!sv.is_alive ? ' is-dead' : ''}`
+      );
+      chip.type = 'button';
+      chip.dataset.survivorId = svId;
+      chip.style.setProperty('--sv-accent', AssetRegistry.getSurvivorAccentColor(svId));
 
-      for (const act of availableActions.actions || []) {
-        if (act.type === ACTION_TYPES.DO_NOTHING || act.type === ACTION_TYPES.CONSUME_FOOD || act.type === ACTION_TYPES.REORGANIZE) {
-          continue;
-        }
-        if (act.type === ACTION_TYPES.BLOODLUST) {
-          const modesText = (act.modes || ['melee']).join('/').toUpperCase();
-          btnGrid.appendChild(
-            makeActionBtn('sb-action-btn is-skill', 'sword', `BLOODLUST (${modesText})`, ACTION_TYPES.BLOODLUST, () =>
-              this.handlers.onOpenBloodlust?.(act)
-            )
-          );
-          continue;
-        }
-        if (act.type === ACTION_TYPES.ENCHANT) {
-          for (const sp of act.spells || []) {
-            const label = ENCHANT_LABELS[sp.id] || sp.name || sp.id;
-            const btn = makeActionBtn('sb-action-btn is-enchant', 'staff', `${label} (${act.ap_cost ?? 1} AP)`, ACTION_TYPES.ENCHANT, () =>
-              this.handlers.onOpenEnchant?.(sp, act)
-            );
-            btn.dataset.spellId = sp.id;
-            btnGrid.appendChild(btn);
-          }
-          continue;
-        }
-        if (act.type === ACTION_TYPES.THROW_DRAGON_BILE) {
-          btnGrid.appendChild(
-            makeActionBtn('sb-action-btn is-fire', 'fire', '投擲龍膽 (0–1)', ACTION_TYPES.THROW_DRAGON_BILE, () =>
-              this.handlers.onActionIntent?.(act)
-            )
-          );
-          continue;
-        }
-        if (act.type === ACTION_TYPES.IGNITE_DRAGON_FIRE) {
-          btnGrid.appendChild(
-            makeActionBtn('sb-action-btn is-fire', 'fire', '點燃龍火 (0 噪)', ACTION_TYPES.IGNITE_DRAGON_FIRE, () =>
-              this.handlers.onActionIntent?.(act)
-            )
-          );
-          continue;
-        }
-        const iconName = ACTION_ICON_MAP[act.type] || 'ap';
-        const zhLabel = ACTION_ZH_LABELS[act.type] || act.type;
-        btnGrid.appendChild(
-          makeActionBtn('sb-action-btn', iconName, `${zhLabel} (${act.ap_cost ?? 0} AP)`, act.type, () =>
-            this.handlers.onActionIntent?.(act)
-          )
-        );
-      }
+      const img = el('img', 'sb-chip-avatar');
+      img.alt = sv.name || svId;
+      applyImageAsset(img, AssetRegistry.getSurvivorPortraitAsset(sv));
 
-      actCard.appendChild(btnGrid);
-      this.scrollBodyEl.appendChild(actCard);
+      const badge = el(
+        'span',
+        'sb-chip-meta',
+        !sv.is_alive ? '✕' : isDone ? 'DONE' : `◆${sv.ap_remaining ?? 0}`
+      );
+      chip.append(img, badge);
+      chip.title = `${sv.name || svId} (${!sv.is_alive ? 'FALLEN' : isDone ? 'DONE' : `AP ${sv.ap_remaining}`})`;
+      chip.addEventListener('click', () => this.handlers.onInspectSurvivor?.(svId));
+      chipsWrap.appendChild(chip);
     }
+    squadCard.appendChild(chipsWrap);
+    this.scrollBodyEl.appendChild(squadCard);
 
-    // 5. Pinned Footer Phase Action Button
+    // 5. Pinned Orange-Gold Footer Action Button
     if (snap.pending_input) {
-      const waitBtn = el('button', 'btn-primary-sm sb-footer-btn', `⏳ 待決策: ${snap.pending_input.type}`);
+      const waitBtn = el('button', 'btn-primary-sm sb-footer-btn is-orange-gold', `⏳ 待決策: ${snap.pending_input.type}`);
       waitBtn.type = 'button';
       waitBtn.addEventListener('click', () => this.handlers.onReopenPendingModal?.());
       this.pinnedFooterEl.appendChild(waitBtn);
     } else if (snap.current_phase === PHASES.ACT_LOOP && snap.active_survivor_id) {
-      const endTurnBtn = el('button', 'btn-primary-sm sb-footer-btn', '✓ 結束此角色行動 / End Turn');
+      const endTurnBtn = el('button', 'btn-primary-sm sb-footer-btn is-orange-gold', '✓ 結束此角色行動／下一位');
       endTurnBtn.type = 'button';
       endTurnBtn.addEventListener('click', () => this.handlers.onEndSurvivorActivation?.());
       this.pinnedFooterEl.appendChild(endTurnBtn);
+    } else if (snap.current_phase === PHASES.F_STATE_02_PLAYERS_PHASE) {
+      const targetReady =
+        (inspected && inspected.is_alive && !inspected.has_activated_this_turn ? inspected : null) ||
+        order.map((id) => snap.survivors?.[id]).find((s) => s && s.is_alive && !s.has_activated_this_turn);
+      if (targetReady) {
+        const goBtn = el('button', 'btn-primary-sm sb-footer-btn is-orange-gold', `▶ 啟動：${targetReady.name}`);
+        goBtn.type = 'button';
+        goBtn.addEventListener('click', () => this.handlers.onActivateSurvivor?.(targetReady.id));
+        this.pinnedFooterEl.appendChild(goBtn);
+      }
     } else if (
       snap.current_phase === PHASES.F_STATE_03A_ZOMBIE_ACT_1 ||
       snap.current_phase === PHASES.F_STATE_03B_RUNNER_ACT_2 ||
       snap.current_phase === PHASES.F_STATE_03C_ZOMBIE_SPAWN
     ) {
-      const zBtn = el('button', 'btn-primary-sm sb-footer-btn', `▶ 推進喪屍階段 (${PHASE_LABELS[snap.current_phase]})`);
+      const zBtn = el('button', 'btn-primary-sm sb-footer-btn is-orange-gold', `▶ 推進喪屍階段 (${PHASE_LABELS[snap.current_phase]})`);
       zBtn.type = 'button';
       zBtn.addEventListener('click', () => this.handlers.onAdvanceZombiesPhase?.());
       this.pinnedFooterEl.appendChild(zBtn);
     } else if (snap.current_phase === PHASES.F_STATE_04_END_PHASE) {
-      const eBtn = el('button', 'btn-primary-sm sb-footer-btn', '▶ 進入下一回合 / End Phase');
+      const eBtn = el('button', 'btn-primary-sm sb-footer-btn is-orange-gold', '▶ 進入下一回合');
       eBtn.type = 'button';
       eBtn.addEventListener('click', () => this.handlers.onAdvanceEndPhase?.());
       this.pinnedFooterEl.appendChild(eBtn);

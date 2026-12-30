@@ -48,11 +48,11 @@ const SURVIVOR_ACCENT_COLORS = Object.freeze({
 });
 
 const ZOMBIE_SPRITE_FILES = Object.freeze({
-  walker: 'WALKER.png',
-  runner: 'RUNNER.png',
-  fatty: 'FATTY.png',
-  abomination: 'ABOMINATION.png',
-  necromancer: 'NECROMANCER #9540.png',
+  walker: 'walker-black-plague_standee.png',
+  runner: 'runner-black-plague_standee.png',
+  fatty: 'fatty-black-plague_standee.png',
+  abomination: 'abomination-black-plague_standee.png',
+  necromancer: 'necromancer_standee.png',
 });
 
 const KNOWN_EQUIPMENT_IDS = new Set([
@@ -245,7 +245,7 @@ export function getZombieAsset(zombieType) {
   const fallback = makeZombieFallbackSvg(key || 'walker');
   const file = ZOMBIE_SPRITE_FILES[key];
   if (file) {
-    return { src: encodeAssetPath(`./Sprite/Spwarm/${file}`), fallback, isRealAsset: true };
+    return { src: encodeAssetPath(`./Sprite/zombie_standee/${file}`), fallback, isRealAsset: true };
   }
   warnMissing('zombie', zombieType);
   return { src: fallback, fallback, isRealAsset: false };
@@ -287,17 +287,70 @@ export function getEquipmentAsset(itemId, itemName = null) {
 export function getTokenAsset(tokenType) {
   const key = String(tokenType || '').toLowerCase().trim();
   const realTokenMap = {
-    noise: { src: './Sprite/card/NOISE.png', accent: '#facc15', label: 'NOISE' },
-    red_spawn: { src: './Sprite/card/SpawnRed.png', accent: '#ef4444', label: 'SPAWN' },
-    spawn_red: { src: './Sprite/card/SpawnRed.png', accent: '#ef4444', label: 'SPAWN' },
-    green_spawn: { src: './Sprite/card/SpawnYellow.png', accent: '#22c55e', label: 'G-SPWN' },
-    blue_spawn: { src: './Sprite/card/SpawnBlue.png', accent: '#3b82f6', label: 'B-SPWN' },
-    necromancer_spawn: { src: './Sprite/Spwarm/NECROMANCER #9540.png', accent: '#c026d3', label: 'NECRO' },
-    spawn_necro: { src: './Sprite/Spwarm/NECROMANCER #9540.png', accent: '#c026d3', label: 'NECRO' },
-    dragon_bile: { src: './Sprite/Item/BP/DRAGON_BILE.png', accent: '#84cc16', label: 'BILE' },
-    dragon_fire: { src: './Sprite/Item/BP/FIREBALL.png', accent: '#f97316', label: 'FIRE' },
-    door_open: { src: './Sprite/card/Open_Door_Button.png', accent: '#22c55e', label: 'OPEN' },
-    door_closed: { src: './Sprite/card/Open_Door_Button.png', accent: '#ef4444', label: 'DOOR' },
+    // Doors (Closed / Open)
+    door_closed: { src: './Sprite/token/Door-Closed-Red.png', accent: '#ef4444', label: 'DOOR' },
+    door_closed_red: { src: './Sprite/token/Door-Closed-Red.png', accent: '#ef4444', label: 'DOOR' },
+    door_open: { src: './Sprite/token/Door-Open-Red.png', accent: '#22c55e', label: 'OPEN' },
+    door_open_red: { src: './Sprite/token/Door-Open-Red.png', accent: '#22c55e', label: 'OPEN' },
+    door_closed_blue: { src: './Sprite/token/Door-Closed-Blue.png', accent: '#3b82f6', label: 'B-DOOR' },
+    door_open_blue: { src: './Sprite/token/Door-Open-Blue.png', accent: '#3b82f6', label: 'B-OPEN' },
+    door_closed_green: { src: './Sprite/token/Door-Closed-Green.png', accent: '#22c55e', label: 'G-DOOR' },
+    door_open_green: { src: './Sprite/token/Door-Open-Green.png', accent: '#22c55e', label: 'G-OPEN' },
+
+    // Vault Doors & Vaults
+    vault_door_purple_closed: { src: './Sprite/token/Vault-Door-Purple-Closed.png', accent: '#a855f7', label: 'V-VLT' },
+    vault_door_violet_closed: { src: './Sprite/token/Vault-Door-Purple-Closed.png', accent: '#a855f7', label: 'V-VLT' },
+    vault_door_purple_open: { src: './Sprite/token/Vault-Door-Purple-Open.png', accent: '#a855f7', label: 'V-OPEN' },
+    vault_door_violet_open: { src: './Sprite/token/Vault-Door-Purple-Open.png', accent: '#a855f7', label: 'V-OPEN' },
+    vault_door_yellow_closed: { src: './Sprite/token/Vault-Door-Yellow-Closed.png', accent: '#eab308', label: 'Y-VLT' },
+    vault_door_yellow_open: { src: './Sprite/token/Vault-Door-Yellow-Open.png', accent: '#eab308', label: 'Y-OPEN' },
+    vault_purple: { src: './Sprite/token/Vault-Purple.png', accent: '#a855f7', label: 'V-VLT' },
+    vault_violet: { src: './Sprite/token/Vault-Purple.png', accent: '#a855f7', label: 'V-VLT' },
+    vault_yellow: { src: './Sprite/token/Vault-Yellow.png', accent: '#eab308', label: 'Y-VLT' },
+
+    // Objectives
+    red_x: { src: './Sprite/token/Objective-Red.png', accent: '#ef4444', label: 'OBJ' },
+    objective_red: { src: './Sprite/token/Objective-Red.png', accent: '#ef4444', label: 'OBJ' },
+    blue_x: { src: './Sprite/token/Objective-Blue.png', accent: '#3b82f6', label: 'B-OBJ' },
+    objective_blue: { src: './Sprite/token/Objective-Blue.png', accent: '#3b82f6', label: 'B-OBJ' },
+    green_x: { src: './Sprite/token/Objective-Green.png', accent: '#22c55e', label: 'G-OBJ' },
+    objective_green: { src: './Sprite/token/Objective-Green.png', accent: '#22c55e', label: 'G-OBJ' },
+
+    // Spawns & Necromancer Spawns
+    red_spawn: { src: './Sprite/token/Spawn-Red.png', accent: '#ef4444', label: 'SPAWN' },
+    spawn_red: { src: './Sprite/token/Spawn-Red.png', accent: '#ef4444', label: 'SPAWN' },
+    blue_spawn: { src: './Sprite/token/Spawn-Blue.png', accent: '#3b82f6', label: 'B-SPWN' },
+    spawn_blue: { src: './Sprite/token/Spawn-Blue.png', accent: '#3b82f6', label: 'B-SPWN' },
+    green_spawn: { src: './Sprite/token/Spawn-Green.png', accent: '#22c55e', label: 'G-SPWN' },
+    spawn_green: { src: './Sprite/token/Spawn-Green.png', accent: '#22c55e', label: 'G-SPWN' },
+    necromancer_spawn: { src: './Sprite/token/Spawn-Necromancer-Red.png', accent: '#c026d3', label: 'NECRO' },
+    spawn_necro: { src: './Sprite/token/Spawn-Necromancer-Red.png', accent: '#c026d3', label: 'NECRO' },
+    spawn_necromancer_red: { src: './Sprite/token/Spawn-Necromancer-Red.png', accent: '#ef4444', label: 'NECRO' },
+    spawn_necromancer_blue: { src: './Sprite/token/Spawn-Necromancer-Blue.png', accent: '#3b82f6', label: 'NECRO' },
+    spawn_necromancer_green: { src: './Sprite/token/Spawn-Necromancer-Green.png', accent: '#22c55e', label: 'NECRO' },
+    spawn_necromancer_purple: { src: './Sprite/token/Spawn-Necromancer-Purple.png', accent: '#a855f7', label: 'NECRO' },
+    spawn_necromancer_brown: { src: './Sprite/token/Spawn-Necromancer-Brown.png', accent: '#a16207', label: 'NECRO' },
+    spawn_necromancer_beige: { src: './Sprite/token/Spawn-Necromancer-Beige.png', accent: '#d6d3d1', label: 'NECRO' },
+
+    // Special Markers
+    exit: { src: './Sprite/token/Exit-1.png', accent: '#22c55e', label: 'EXIT' },
+    exit_1: { src: './Sprite/token/Exit-1.png', accent: '#22c55e', label: 'EXIT' },
+    exit_2: { src: './Sprite/token/Exit-2.png', accent: '#22c55e', label: 'EXIT' },
+    player_start: { src: './Sprite/token/StaringArea.png', accent: '#38bdf8', label: 'START' },
+    starting_area: { src: './Sprite/token/StaringArea.png', accent: '#38bdf8', label: 'START' },
+    staring_area: { src: './Sprite/token/StaringArea.png', accent: '#38bdf8', label: 'START' },
+    noise: { src: './Sprite/token/Noise.png', accent: '#facc15', label: 'NOISE' },
+    dragon_bile: { src: './Sprite/token/Dragon-Bile.png', accent: '#84cc16', label: 'BILE' },
+    dragon_fire: { src: './Sprite/token/Dragon-Fire.png', accent: '#f97316', label: 'FIRE' },
+    rotten: { src: './Sprite/token/Rotten.png', accent: '#84cc16', label: 'ROTTEN' },
+    magic_dome: { src: './Sprite/token/Magic-Dome.png', accent: '#38bdf8', label: 'DOME' },
+    first_player: { src: './Sprite/token/First-Player-Token.png', accent: '#facc15', label: '1ST' },
+    first_player_token: { src: './Sprite/token/First-Player-Token.png', accent: '#facc15', label: '1ST' },
+    extra_action: { src: './Sprite/token/Extra-Action.png', accent: '#f59e0b', label: '+ACT' },
+    locator_1: { src: './Sprite/token/Locator-1.png', accent: '#38bdf8', label: 'LOC1' },
+    locator_2: { src: './Sprite/token/Locator-2.png', accent: '#38bdf8', label: 'LOC2' },
+    area_blue: { src: './Sprite/token/AreaBlue.png', accent: '#3b82f6', label: 'AREA-B' },
+    area_red: { src: './Sprite/token/AreaRed.png', accent: '#ef4444', label: 'AREA-R' },
   };
   const entry = realTokenMap[key];
   if (entry) {
@@ -307,23 +360,6 @@ export function getTokenAsset(tokenType) {
       isRealAsset: true,
     };
   }
-  const svgTokenMap = {
-    exit: { accent: '#22c55e', label: 'EXIT' },
-    player_start: { accent: '#38bdf8', label: 'START' },
-    vault_yellow: { accent: '#eab308', label: 'Y-VLT' },
-    vault_violet: { accent: '#a855f7', label: 'V-VLT' },
-    red_x: { accent: '#ef4444', label: 'OBJ' },
-    objective_red: { accent: '#ef4444', label: 'OBJ' },
-    blue_x: { accent: '#3b82f6', label: 'B-OBJ' },
-    objective_blue: { accent: '#3b82f6', label: 'B-OBJ' },
-    green_x: { accent: '#22c55e', label: 'G-OBJ' },
-    objective_green: { accent: '#22c55e', label: 'G-OBJ' },
-  };
-  const svgEntry = svgTokenMap[key];
-  if (svgEntry) {
-    const fallback = makeTokenFallbackSvg(svgEntry.label, svgEntry.accent);
-    return { src: fallback, fallback, isRealAsset: false };
-  }
   warnMissing('token', tokenType);
   const fallback = makeTokenFallbackSvg(key || 'TKN', '#d97706');
   return { src: fallback, fallback, isRealAsset: false };
@@ -332,27 +368,23 @@ export function getTokenAsset(tokenType) {
 export function getDoorAsset({ isOpen = false, colorLock = null, isVault = false, vaultColor = null } = {}) {
   if (isVault) {
     const vc = String(vaultColor || 'yellow').toLowerCase();
-    const accent = vc === 'violet' ? '#a855f7' : '#eab308';
-    const label = isOpen ? 'V-OPEN' : 'VAULT';
-    const fallback = makeTokenFallbackSvg(label, accent);
-    return { src: fallback, fallback, isRealAsset: false };
+    const isPurple = vc === 'violet' || vc === 'purple';
+    const tokenKey = isPurple
+      ? isOpen ? 'vault_door_purple_open' : 'vault_door_purple_closed'
+      : isOpen ? 'vault_door_yellow_open' : 'vault_door_yellow_closed';
+    return getTokenAsset(tokenKey);
   }
-  const color = colorLock ? String(colorLock).toLowerCase() : 'standard';
-  const accent = isOpen ? '#22c55e' : color === 'blue' ? '#3b82f6' : color === 'green' ? '#22c55e' : '#ef4444';
-  const label = isOpen ? 'OPEN' : color === 'blue' ? 'B-DOOR' : color === 'green' ? 'G-DOOR' : 'DOOR';
-  const fallback = makeTokenFallbackSvg(label, accent);
-  return {
-    src: encodeAssetPath('./Sprite/card/Open_Door_Button.png'),
-    fallback,
-    isRealAsset: true,
-  };
+  const color = colorLock ? String(colorLock).toLowerCase() : 'red';
+  if (color === 'blue') return getTokenAsset(isOpen ? 'door_open_blue' : 'door_closed_blue');
+  if (color === 'green') return getTokenAsset(isOpen ? 'door_open_green' : 'door_closed_green');
+  return getTokenAsset(isOpen ? 'door_open_red' : 'door_closed_red');
 }
 
 export function getObjectiveAsset(objectiveColor = 'red') {
   const key = String(objectiveColor || 'red').toLowerCase();
-  if (key === 'blue') return getTokenAsset('blue_x');
-  if (key === 'green') return getTokenAsset('green_x');
-  return getTokenAsset('red_x');
+  if (key === 'blue') return getTokenAsset('objective_blue');
+  if (key === 'green') return getTokenAsset('objective_green');
+  return getTokenAsset('objective_red');
 }
 
 export function getUiAsset(uiKey) {
