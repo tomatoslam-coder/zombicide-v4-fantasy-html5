@@ -412,17 +412,56 @@ export class ModalController {
   // 2. COMBAT PREVIEW & AMMO REROLL MODAL (Driven by getCombatPreview())
   // =========================================================================
 
-  renderCombatPreviewModal({ preview, snap = null, weaponIds = [], onConfirmAttack, onCancel }) {
-    if (!this.backdropEl || !this.containerEl || !preview) return;
-    let useAmmoReroll = false;
+  renderCombatPreviewModal({
+    preview: initialPreview,
+    snap = null,
+    weaponIds = [],
+    weaponOptions = [],
+    onSelectWeapon = null,
+    onConfirmAttack,
+    onCancel,
+  }) {
+    if (!this.backdropEl || !this.containerEl || !initialPreview) return;
+    let currentPreview = initialPreview;
+    let currentWeaponIds = Array.isArray(weaponIds) ? [...weaponIds] : [];
+    const options = Array.isArray(weaponOptions) ? weaponOptions : [];
+    const idsKey = (arr) => (Array.isArray(arr) ? arr.join('|') : '');
 
     const draw = () => {
+      const preview = currentPreview;
       this.containerEl.innerHTML = '';
       const modeZh = MODE_ZH_LABELS[preview.attack_mode] || MODE_ZH_LABELS[String(preview.attack_mode || '').toLowerCase()] || '戰鬥';
       const card = el('div', 'modal-card');
       card.appendChild(
         el('h3', 'modal-title', `⚔ 戰前預覽 · ${modeZh}`)
       );
+
+      // WS-3: Multi-weapon & Dual Wield switcher
+      if (options.length > 1) {
+        const pickerWrap = el('div', 'modal-btn-list combat-weapon-switcher');
+        pickerWrap.appendChild(el('div', 'sb-meta-line', '選擇攻擊武器／雙持組合：'));
+        const curKey = idsKey(currentWeaponIds);
+        for (const opt of options) {
+          const isSelected = idsKey(opt.weaponInstanceIds) === curKey;
+          const btn = el(
+            'button',
+            `btn-xs btn-secondary-sm${isSelected ? ' is-selected' : ''}`,
+            `${isSelected ? '☑ ' : ''}${opt.label}`
+          );
+          btn.type = 'button';
+          btn.dataset.weaponOption = idsKey(opt.weaponInstanceIds);
+          btn.addEventListener('click', () => {
+            currentWeaponIds = [...opt.weaponInstanceIds];
+            if (typeof onSelectWeapon === 'function') {
+              const updated = onSelectWeapon(currentWeaponIds);
+              if (updated) currentPreview = updated;
+            }
+            draw();
+          });
+          pickerWrap.appendChild(btn);
+        }
+        card.appendChild(pickerWrap);
+      }
 
       const stats = el('div', 'combat-preview-grid');
       stats.append(
@@ -440,19 +479,12 @@ export class ModalController {
         card.appendChild(el('div', 'modal-alert is-danger', `⛔ 無法攻擊：${reasonZh}`));
       }
 
+      // WS-1: Unified 2-stage reroll info note (no pre-roll checkbox)
       if (preview.can_reroll_via_equipment && preview.reroll_equipment_id) {
         const rerollName = getCardNameZh(preview.reroll_equipment_id);
-        const rerollBtn = el(
-          'button',
-          `btn-secondary-sm ${useAmmoReroll ? 'is-selected' : ''}`,
-          `${useAmmoReroll ? '☑' : '☐'} 啟用裝備重擲（${rerollName}）`
+        card.appendChild(
+          el('div', 'sb-meta-line', `🏹 持有${rerollName}：擲骰後可決定是否重擲`)
         );
-        rerollBtn.type = 'button';
-        rerollBtn.addEventListener('click', () => {
-          useAmmoReroll = !useAmmoReroll;
-          draw();
-        });
-        card.appendChild(rerollBtn);
       }
 
       const footer = el('div', 'modal-footer-row');
@@ -468,9 +500,9 @@ export class ModalController {
       fireBtn.addEventListener('click', () => {
         this.close();
         onConfirmAttack?.({
-          weapon_instance_ids: weaponIds,
+          weapon_instance_ids: [...currentWeaponIds],
           target_zone_id: preview.target_zone_id,
-          use_ammo_reroll: Boolean(preview.can_reroll_via_equipment && useAmmoReroll),
+          interactive_reroll: true,
         });
       });
       footer.append(cancelBtn, fireBtn);
@@ -1129,54 +1161,201 @@ export class ModalController {
 
       rerenderWounds();
       card.append(descEl, listEl, confirmBtn);
-    } else if (
-      pending.type === PENDING_INPUT_TYPES.COMBAT_TACTIC_CHOICE &&
-      payload.subtype === 'PRIORITY_2_TARGET_CHOICE'
-    ) {
-      const options = payload.options || ['fatty', 'abomination'];
-      card.appendChild(
-        el(
-          'p',
-          'modal-desc',
-          `🎯 同順位目標並列（傷害 ${payload.damage ?? 2} · 剩餘命中 ${payload.remaining_hits ?? 1}），請選擇優先目標：`
-        )
-      );
-      const row = el('div', 'modal-btn-list');
-      for (const opt of options) {
-        const label =
-          opt === 'abomination'
-            ? '👹 優先擊中 憎惡（3 生命）'
-            : opt === 'fatty'
-              ? '🧟 優先擊中 肥屍（2 生命）'
-              : `🎯 優先擊中 ${ZOMBIE_ZH[opt] || '喪屍'}`;
-        const b = el('button', 'btn-primary-sm', label);
-        b.type = 'button';
-        b.dataset.targetType = opt;
-        b.addEventListener('click', () =>
+    } else if (pending.type === PENDING_INPUT_TYPES.COMBAT_TACTIC_CHOICE) {
+      if (payload.subtype === 'ATTACK_REROLL_CHOICE') {
+        const svName = snap.survivors?.[payload.survivor_id]?.name || '倖存者';
+        const acc = payload.accuracy ?? 4;
+        const bonus = payload.roll_bonus || 0;
+        const rawRolls = Array.isArray(payload.current_rolls)
+          ? payload.current_rolls
+          : Array.isArray(payload.initial_rolls)
+            ? payload.initial_rolls
+            : [];
+        const modRolls = rawRolls.map((r) => Math.min(6, r + bonus));
+        const curHits = payload.current_hits ?? modRolls.filter((r) => r >= acc).length;
+        const weaponNames = (payload.weapon_ids || []).map((id) => getCardNameZh(id)).join('＋');
+        card.appendChild(
+          el(
+            'p',
+            'modal-desc',
+            `🎲 ${svName} ${weaponNames ? `（${weaponNames}）` : ''}第一次擲骰結果：命中 ${curHits}/${modRolls.length}（需求 ${acc}+${bonus ? `，加值 +${bonus}` : ''}）`
+          )
+        );
+        const tray = el('div', 'dice-tray');
+        for (const val of modRolls) {
+          tray.appendChild(el('span', `dice-pip ${val >= acc ? 'is-hit' : 'is-miss'}`, String(val)));
+        }
+        card.appendChild(tray);
+
+        const row = el('div', 'modal-btn-list');
+        const keepBtn = el('button', 'btn-secondary-sm', `✓ 保留目前結果（命中 ${curHits}）`);
+        keepBtn.type = 'button';
+        keepBtn.dataset.rerollChoice = 'KEEP';
+        keepBtn.addEventListener('click', () =>
           onSubmit({
             type: PENDING_INPUT_TYPES.COMBAT_TACTIC_CHOICE,
-            target_type: opt,
+            reroll_choice: 'KEEP',
           })
         );
-        row.appendChild(b);
+        row.appendChild(keepBtn);
+
+        if (payload.eligible_ammo_equip && !payload.ammo_reroll_used) {
+          const ammoName = getCardNameZh(payload.eligible_ammo_equip);
+          const ammoBtn = el('button', 'btn-primary-sm', `🏹 使用「${ammoName}」重擲全部骰`);
+          ammoBtn.type = 'button';
+          ammoBtn.dataset.rerollChoice = 'AMMO_REROLL';
+          ammoBtn.addEventListener('click', () =>
+            onSubmit({
+              type: PENDING_INPUT_TYPES.COMBAT_TACTIC_CHOICE,
+              reroll_choice: 'AMMO_REROLL',
+            })
+          );
+          row.appendChild(ammoBtn);
+        }
+
+        if (payload.has_lucky && !payload.lucky_reroll_used) {
+          const luckyBtn = el('button', 'btn-primary-sm', '🍀 發動「幸運」重擲全部骰');
+          luckyBtn.type = 'button';
+          luckyBtn.dataset.rerollChoice = 'LUCKY_REROLL';
+          luckyBtn.addEventListener('click', () =>
+            onSubmit({
+              type: PENDING_INPUT_TYPES.COMBAT_TACTIC_CHOICE,
+              reroll_choice: 'LUCKY_REROLL',
+            })
+          );
+          row.appendChild(luckyBtn);
+        }
+        card.appendChild(row);
+      } else if (payload.subtype === 'DRAGON_BILE_POOL_LIMIT') {
+        const pools = payload.existing_pool_zones || snap.dragon_bile_zones || [];
+        card.appendChild(
+          el('p', 'modal-desc', '🧪 場上龍膽油已達 4 枚上限！請選擇要移除重放的舊龍膽油區域：')
+        );
+        const row = el('div', 'modal-btn-list');
+        pools.forEach((zId, idx) => {
+          const b = el('button', 'btn-primary-sm', `🧪 移除區域 ${idx + 1}（${formatZoneLabelZh(zId, snap)}）`);
+          b.type = 'button';
+          b.dataset.relocateZoneId = zId;
+          b.addEventListener('click', () =>
+            onSubmit({
+              type: PENDING_INPUT_TYPES.COMBAT_TACTIC_CHOICE,
+              relocate_from_zone_id: zId,
+            })
+          );
+          row.appendChild(b);
+        });
+        card.appendChild(row);
+      } else {
+        const options = payload.options || ['fatty', 'abomination'];
+        card.appendChild(
+          el(
+            'p',
+            'modal-desc',
+            `🎯 同順位目標並列（傷害 ${payload.damage ?? 2} · 剩餘命中 ${payload.remaining_hits ?? 1}），請選擇優先目標：`
+          )
+        );
+        const row = el('div', 'modal-btn-list');
+        for (const opt of options) {
+          const label =
+            opt === 'abomination'
+              ? '👹 優先擊中 憎惡（3 生命）'
+              : opt === 'fatty'
+                ? '🧟 優先擊中 肥屍（2 生命）'
+                : `🎯 優先擊中 ${ZOMBIE_ZH[opt] || '喪屍'}`;
+          const b = el('button', 'btn-primary-sm', label);
+          b.type = 'button';
+          b.dataset.targetType = opt;
+          b.addEventListener('click', () =>
+            onSubmit({
+              type: PENDING_INPUT_TYPES.COMBAT_TACTIC_CHOICE,
+              target_type: opt,
+            })
+          );
+          row.appendChild(b);
+        }
+        card.appendChild(row);
       }
-      card.appendChild(row);
     } else if (pending.type === PENDING_INPUT_TYPES.ARMOR_DEFENSE_CHOICE) {
       const stage = payload.stage;
       const sv = snap.survivors?.[payload.survivor_id];
       const svName = sv?.name || '倖存者';
       const armorVal = payload.body_armor_value ? `${payload.body_armor_value}+` : '無';
       const shieldVal = payload.shield_value ? `${payload.shield_value}+` : '無';
-      const stageZh = stage === 'DISCARD_EQUIP_FOR_WOUNDS' ? '棄裝抵傷' : '護甲與盾牌二選一';
+      const stageZh =
+        stage === 'DISCARD_EQUIP_FOR_WOUNDS'
+          ? '棄裝抵傷'
+          : stage === 'SHIELD_REROLL'
+            ? '盾牌重擲確認'
+            : stage === 'LUCKY_REROLL'
+              ? '幸運護甲重擲'
+              : '護甲與盾牌二選一';
       card.appendChild(
         el(
           'p',
           'modal-desc',
-          `🛡 ${svName} · ${stageZh}（護甲 ${armorVal}／盾牌 ${shieldVal}）`
+          stage === 'SHIELD_REROLL' || stage === 'LUCKY_REROLL'
+            ? `🛡 ${svName} · ${stageZh}（防禦需求 ${payload.save_target ?? 4}+ · 未擋 ${payload.unblocked_hits ?? 0} 傷）`
+            : `🛡 ${svName} · ${stageZh}（護甲 ${armorVal}／盾牌 ${shieldVal}）`
         )
       );
       const row = el('div', 'modal-btn-list');
-      if (stage === 'DISCARD_EQUIP_FOR_WOUNDS') {
+      if (stage === 'SHIELD_REROLL') {
+        const rolls = Array.isArray(payload.current_rolls) ? payload.current_rolls : [];
+        const saveTarget = payload.save_target ?? 4;
+        const tray = el('div', 'dice-tray');
+        for (const val of rolls) {
+          tray.appendChild(el('span', `dice-pip ${val >= saveTarget ? 'is-hit' : 'is-miss'}`, String(val)));
+        }
+        card.appendChild(tray);
+
+        const rerollBtn = el('button', 'btn-primary-sm', '🛡 確認盾牌重擲失敗骰');
+        rerollBtn.type = 'button';
+        rerollBtn.dataset.shieldReroll = 'true';
+        rerollBtn.addEventListener('click', () =>
+          onSubmit({
+            type: PENDING_INPUT_TYPES.ARMOR_DEFENSE_CHOICE,
+            use_shield_reroll: true,
+          })
+        );
+        const keepBtn = el('button', 'btn-secondary-sm', '✓ 保留結果');
+        keepBtn.type = 'button';
+        keepBtn.dataset.shieldReroll = 'false';
+        keepBtn.addEventListener('click', () =>
+          onSubmit({
+            type: PENDING_INPUT_TYPES.ARMOR_DEFENSE_CHOICE,
+            use_shield_reroll: false,
+          })
+        );
+        row.append(rerollBtn, keepBtn);
+      } else if (stage === 'LUCKY_REROLL') {
+        const rolls = Array.isArray(payload.current_rolls) ? payload.current_rolls : [];
+        const saveTarget = payload.save_target ?? 4;
+        const tray = el('div', 'dice-tray');
+        for (const val of rolls) {
+          tray.appendChild(el('span', `dice-pip ${val >= saveTarget ? 'is-hit' : 'is-miss'}`, String(val)));
+        }
+        card.appendChild(tray);
+
+        const luckyBtn = el('button', 'btn-primary-sm', '🍀 發動「幸運」重擲全部護甲骰');
+        luckyBtn.type = 'button';
+        luckyBtn.dataset.luckyReroll = 'true';
+        luckyBtn.addEventListener('click', () =>
+          onSubmit({
+            type: PENDING_INPUT_TYPES.ARMOR_DEFENSE_CHOICE,
+            use_lucky: true,
+          })
+        );
+        const keepBtn = el('button', 'btn-secondary-sm', '✓ 保留結果');
+        keepBtn.type = 'button';
+        keepBtn.dataset.luckyReroll = 'false';
+        keepBtn.addEventListener('click', () =>
+          onSubmit({
+            type: PENDING_INPUT_TYPES.ARMOR_DEFENSE_CHOICE,
+            use_lucky: false,
+          })
+        );
+        row.append(luckyBtn, keepBtn);
+      } else if (stage === 'DISCARD_EQUIP_FOR_WOUNDS') {
         const owned = sv
           ? [...(sv.hand_slots || []), ...(sv.body_slot ? [sv.body_slot] : []), ...(sv.backpack_slots || [])]
           : [];
@@ -1206,7 +1385,11 @@ export class ModalController {
           const b = el('button', 'btn-primary-sm', label);
           b.type = 'button';
           b.addEventListener('click', () =>
-            onSubmit({ type: PENDING_INPUT_TYPES.ARMOR_DEFENSE_CHOICE, choice: opt })
+            onSubmit({
+              type: PENDING_INPUT_TYPES.ARMOR_DEFENSE_CHOICE,
+              choice: opt,
+              interactive_reroll: true,
+            })
           );
           row.appendChild(b);
         }

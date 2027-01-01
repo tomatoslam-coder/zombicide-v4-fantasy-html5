@@ -54,6 +54,35 @@ export function createBpIconSvg(name) {
   return wrap.firstElementChild;
 }
 
+/**
+ * WS-2: Resolves ActionEngine's `act.enchantments` (array of instance_ids or card objects)
+ * against a survivor's hand_slots, body_slot, and backpack_slots (supporting Spellbook).
+ */
+export function resolveEnchantmentCards(survivor, enchantAction) {
+  if (!survivor || !enchantAction) return [];
+  const raw = Array.isArray(enchantAction.enchantments)
+    ? enchantAction.enchantments
+    : Array.isArray(enchantAction.spells)
+      ? enchantAction.spells
+      : [];
+  if (raw.length === 0) return [];
+  const allOwned = [
+    ...(survivor.hand_slots || []),
+    ...(survivor.body_slot ? [survivor.body_slot] : []),
+    ...(survivor.backpack_slots || []),
+  ].filter(Boolean);
+  const byInstance = new Map(allOwned.map((c) => [c.instance_id, c]));
+  const result = [];
+  for (const item of raw) {
+    if (item && typeof item === 'object' && item.instance_id) {
+      result.push(item);
+    } else if (typeof item === 'string' && byInstance.has(item)) {
+      result.push(byInstance.get(item));
+    }
+  }
+  return result;
+}
+
 const PHASE_LABELS = Object.freeze({
   [PHASES.F_STATE_00_SETUP]: '起始配置',
   [PHASES.F_STATE_01_ROUND_START]: '回合開始',
@@ -319,6 +348,24 @@ export class SidebarRenderer {
         focusRadialBtn.dataset.cta = 'focus-radial';
         focusRadialBtn.addEventListener('click', () => this.handlers.onFocusRadialMenu?.());
         dashCard.appendChild(focusRadialBtn);
+
+        const enchantAct = (availableActions.actions || []).find((a) => a.type === ACTION_TYPES.ENCHANT);
+        const enchCards = resolveEnchantmentCards(inspected, enchantAct);
+        if (enchCards.length > 0) {
+          const enchRow = el('div', 'sb-enchant-bar');
+          for (const sp of enchCards) {
+            const btn = el(
+              'button',
+              'btn-xs btn-secondary-sm sb-enchant-btn',
+              `✨ ${getCardNameZh(sp)}`
+            );
+            btn.type = 'button';
+            btn.dataset.enchantId = sp.instance_id;
+            btn.addEventListener('click', () => this.handlers.onOpenEnchant?.(sp, enchantAct));
+            enchRow.appendChild(btn);
+          }
+          dashCard.appendChild(enchRow);
+        }
       }
 
       // 3. Pure Card-Face 8-Slot Layout (ZERO verbose text inside slots!)

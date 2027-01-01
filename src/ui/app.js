@@ -21,7 +21,7 @@ import { BrowserDataLoader } from './BrowserDataLoader.js';
 import { MapRenderer } from './MapRenderer.js';
 import { ModalController } from './ModalController.js';
 import { SaveManager } from './SaveManager.js';
-import { SidebarRenderer } from './SidebarRenderer.js';
+import { SidebarRenderer, resolveEnchantmentCards } from './SidebarRenderer.js';
 import {
   DANGER_ZH,
   DIFFICULTY_ZH,
@@ -116,14 +116,25 @@ export function formatEventLogZh(evName, payload = {}, snap = null) {
       return `${sv} 發動攻擊，命中 ${p.hits ?? 0} 次`;
     case EVENTS.ENCHANTMENT_CAST:
       return `${sv} 施放${SPELL_ZH_SHORT[String(p.spell_id || p.card_id || '').toLowerCase()] || '附魔法術'}`;
-    case EVENTS.ARMOR_ROLL_RESOLVED:
-      return `${sv} 護甲抵銷 ${p.blocked_wounds ?? 0} 點傷害`;
+    case EVENTS.ARMOR_ROLL_RESOLVED: {
+      const blocked =
+        p.hit_count != null && p.unblocked_hits != null
+          ? Math.max(0, (p.hit_count || 0) - (p.unblocked_hits || 0))
+          : (p.blocked_wounds ?? 0);
+      const rollsTxt = Array.isArray(p.rolls) && p.rolls.length > 0 ? ` · 骰出 [${p.rolls.join(', ')}]` : '';
+      const saveTxt = p.save_target ? ` ${p.save_target}+` : '';
+      return `🛡 ${sv} 護甲${saveTxt}${rollsTxt} · 格擋 ${blocked} 傷`;
+    }
     case EVENTS.SURVIVOR_LEVELED_UP: {
       const tierZh = DANGER_ZH[String(p.new_level || p.tier || 'YELLOW').toLowerCase()] || '黃';
       return `${sv} 升至${tierZh}級`;
     }
+    case EVENTS.DRAGON_BILE_PLACED:
+      return `${sv} 於${zoneLabel}灑下龍膽油`;
     case EVENTS.DRAGON_FIRE_IGNITED:
       return `龍火爆燃，消滅 ${(p.killed_zombies || []).length} 隻目標`;
+    case EVENTS.COMBAT_FRIENDLY_FIRE:
+      return `⚠ 遠程射偏波及友軍（${p.misses ?? 1} 發）`;
     case EVENTS.WEAPON_RELOADED:
       return `${sv} 重新裝填武器`;
     case EVENTS.OBJECTIVE_TAKEN:
@@ -133,6 +144,8 @@ export function formatEventLogZh(evName, payload = {}, snap = null) {
       return '任務門已解鎖';
     case EVENTS.QUEST_VAULT_UNLOCKED:
       return '密室門已解鎖';
+    case EVENTS.QUEST_SPECIAL_RULE_TRIGGERED:
+      return '觸發任務特殊規則';
     case EVENTS.SURVIVOR_ESCAPED:
       return `${sv} 成功撤離`;
     case EVENTS.PENDING_INPUT_OPENED:
@@ -148,9 +161,9 @@ export function formatEventLogZh(evName, payload = {}, snap = null) {
     case EVENTS.ZOMBIE_SPAWNED:
       return `${zoneLabel}生成 ${zType} ×1`;
     case EVENTS.ZOMBIE_EXTRA_ACTIVATION:
-      return `${zType} 獲得額外行動`;
+      return `⚡ ${zType} 獲得額外行動`;
     case EVENTS.ZOMBIE_POOL_EXHAUSTED:
-      return `${zType} 模型耗盡，觸發額外行動`;
+      return `⚡ ${zType} 模型耗盡，觸發額外行動`;
     case EVENTS.NECRO_SPAWNED:
       return `死靈法師現身於${zoneLabel}`;
     case EVENTS.NECRO_ESCAPED:
@@ -200,15 +213,18 @@ export class FantasyUiAdapter {
       EVENTS.BUILDING_REVEALED,
       EVENTS.SEARCH_RESOLVED,
       EVENTS.COMBAT_ATTACK_RESOLVED,
+      EVENTS.COMBAT_FRIENDLY_FIRE,
       EVENTS.ENCHANTMENT_CAST,
       EVENTS.ARMOR_ROLL_RESOLVED,
       EVENTS.SURVIVOR_LEVELED_UP,
+      EVENTS.DRAGON_BILE_PLACED,
       EVENTS.DRAGON_FIRE_IGNITED,
       EVENTS.WEAPON_RELOADED,
       EVENTS.OBJECTIVE_TAKEN,
       EVENTS.QUEST_OBJECTIVE_TAKEN,
       EVENTS.QUEST_DOOR_UNLOCKED,
       EVENTS.QUEST_VAULT_UNLOCKED,
+      EVENTS.QUEST_SPECIAL_RULE_TRIGGERED,
       EVENTS.SURVIVOR_ESCAPED,
       EVENTS.PENDING_INPUT_OPENED,
       EVENTS.PENDING_INPUT_RESOLVED,
@@ -227,7 +243,7 @@ export class FantasyUiAdapter {
       EVENTS.GAME_VICTORY,
       EVENTS.GAME_DEFEAT,
       EVENTS.ACTION_REJECTED,
-    ];
+    ].filter(Boolean);
     for (const evName of trackedEvents) {
       const handler = (payload) => {
         const entry = { event: evName, payload, ts: Date.now() };
@@ -416,6 +432,39 @@ export function buildActionIntentCandidates(adapter, actionType, survivorId) {
     const vis = adapter.getVisibleZones(sv.zone_id) || [];
     return { candidateZones: Array.from(new Set([sv.zone_id, ...vis])) };
   }
+  if (actionType === ACTION_TYPES.BLOODLUST) {
+    // WS-4: 1–2 step BFS (including turns) to any reachable zone containing alive zombies
+    return { candidateZones: bfsZones(sv.zone_id, 1, 2).filter((z) => aliveZombiesIn(z)) };
+  }
+  if (actionType === ACTION_TYPES.ENCHANT) {
+    const losZones = new Set([sv.zone_id, ...(adapter.getVisibleZones(sv.zone_id) || [])]);
+    const losSurvivors = Object.values(snap.survivors || {}).filter(
+      (o) => o.is_alive && o.is_in_play && losZones.has(o.zone_id)
+    );
+    const speedSurvivors = losSurvivors.filter((o) => !aliveZombiesIn(o.zone_id));
+    const repulseSourceZones = [...losZones].filter((z) => aliveZombiesIn(z));
+    const bfsPathsFrom = (startZone, maxSteps = 2) => {
+      const paths = new Map();
+      const visited = new Set([startZone]);
+      const queue = [[startZone, []]];
+      while (queue.length > 0) {
+        const [cur, path] = queue.shift();
+        if (path.length >= maxSteps) continue;
+        for (const next of adapter.getLegalMoves(cur) || []) {
+          if (visited.has(next)) continue;
+          visited.add(next);
+          const nextPath = [...path, next];
+          paths.set(next, nextPath);
+          // Speed cannot walk through zombie-occupied zones into a 2nd step
+          if (!aliveZombiesIn(next)) {
+            queue.push([next, nextPath]);
+          }
+        }
+      }
+      return paths;
+    };
+    return { losZones: [...losZones], losSurvivors, speedSurvivors, repulseSourceZones, bfsPathsFrom };
+  }
   if (actionType === ACTION_TYPES.TRANSMUTATION) {
     const cards = [
       ...(sv.hand_slots || []),
@@ -425,6 +474,76 @@ export function buildActionIntentCandidates(adapter, actionType, survivorId) {
     return { cards };
   }
   return {};
+}
+
+/**
+ * WS-3: Builds all legal single-weapon and Dual Wield weapon options for a combat mode.
+ * Supports same-id `dual: true` pairs, `ambidextrous`, and `swordmaster` (melee dual).
+ */
+export function buildCombatWeaponOptions(survivor, dashboard, mode) {
+  if (!survivor || !mode) return [];
+  const handCards = [dashboard?.hand_left, dashboard?.hand_right].filter(Boolean);
+  const unlocked = new Set(survivor.unlocked_skills || []);
+  const effectiveCards = [...handCards];
+  if (unlocked.has('spellbook') && mode === 'magic') {
+    for (const c of survivor.backpack_slots || []) {
+      if (c && !effectiveCards.some((h) => h.instance_id === c.instance_id)) {
+        effectiveCards.push(c);
+      }
+    }
+  }
+  const matchesMode = (c) => {
+    if (!c) return false;
+    if (Array.isArray(c.profiles)) {
+      return c.profiles.some((p) => p && p.mode === mode);
+    }
+    if (mode === 'melee') return Boolean(c.melee || (c.range_max === 0 && !c.magic));
+    if (mode === 'ranged') return Boolean(c.ranged || ((c.range_max || 0) > 0 && !c.magic));
+    if (mode === 'magic') return Boolean(c.magic);
+    return false;
+  };
+  const eligible = effectiveCards.filter(matchesMode);
+  const loaded = eligible.filter((c) => !c.reload || c.is_loaded !== false);
+  const pool = loaded.length > 0 ? loaded : eligible;
+
+  const options = [];
+  for (const w of pool) {
+    options.push({
+      label: getCardNameZh(w),
+      weaponInstanceIds: [w.instance_id],
+      isDual: false,
+    });
+  }
+
+  // Detect legal Dual Wield combinations across eligible weapons in pool
+  if (pool.length >= 2) {
+    const canDualPair = (a, b) => {
+      if (a.instance_id === b.instance_id) return false;
+      if (a.id === b.id && Boolean(a.dual)) return true;
+      if (unlocked.has('ambidextrous')) return true;
+      if (mode === 'melee' && unlocked.has('swordmaster')) return true;
+      return false;
+    };
+    const seenPairs = new Set();
+    for (let i = 0; i < pool.length; i += 1) {
+      for (let j = i + 1; j < pool.length; j += 1) {
+        if (!canDualPair(pool[i], pool[j])) continue;
+        const key = [pool[i].instance_id, pool[j].instance_id].sort().join('|');
+        if (seenPairs.has(key)) continue;
+        seenPairs.add(key);
+        const label =
+          pool[i].id === pool[j].id
+            ? `⚔ 雙持：${getCardNameZh(pool[i])} ×2`
+            : `⚔ 雙持：${getCardNameZh(pool[i])} ＋ ${getCardNameZh(pool[j])}`;
+        options.unshift({
+          label,
+          weaponInstanceIds: [pool[i].instance_id, pool[j].instance_id],
+          isDual: true,
+        });
+      }
+    }
+  }
+  return options;
 }
 
 // =========================================================================
@@ -447,6 +566,9 @@ export async function mountFantasyApp() {
     selectedSurvivors: ['ann', 'baldric', 'clovis', 'nelly', 'samson', 'silas'],
     inspectedSurvivorId: null,
     selectedActionMode: null,
+    mapTargetMode: null,
+    roomOrderPicked: [],
+    splitDraft: null,
     speedMultiplier: 1,
   };
 
@@ -871,23 +993,146 @@ export async function mountFantasyApp() {
       activeId && snap.current_phase === PHASES.ACT_LOOP && availableActions?.is_active_turn && !snap.pending_input
     );
 
+    const MAP_CLICK_PENDING_TYPES = new Set([
+      PENDING_INPUT_TYPES.ROOM_ORDER_CHOICE,
+      PENDING_INPUT_TYPES.PATH_CHOICE,
+      PENDING_INPUT_TYPES.SPLIT_CHOICE,
+      PENDING_INPUT_TYPES.NECRO_REMOVE,
+    ]);
+
     if (dom.buildingOrderBar) {
-      if (snap.pending_input?.type === PENDING_INPUT_TYPES.ROOM_ORDER_CHOICE) {
-        const rooms = snap.pending_input.payload?.room_zone_ids || [];
-        dom.buildingOrderBar.innerHTML = '';
+      dom.buildingOrderBar.innerHTML = '';
+      const pType = snap.pending_input?.type;
+      const pPayload = snap.pending_input?.payload || {};
+
+      if (pType === PENDING_INPUT_TYPES.ROOM_ORDER_CHOICE) {
+        const rooms = pPayload.room_zone_ids || [];
+        const picked = (uiState.roomOrderPicked || []).filter((z) => rooms.includes(z));
+        uiState.roomOrderPicked = picked;
         dom.buildingOrderBar.appendChild(
-          el('span', 'sb-meta-line', `🚪 多房間開門排序（${rooms.length} 房）`)
+          el('span', 'sb-meta-line', `🚪 請直接點擊地圖高亮房間決定刷怪順序（已選 ${picked.length}/${rooms.length}）`)
         );
-        const btn = el('button', 'btn-xs btn-primary-sm', '開啟排序視窗');
-        btn.type = 'button';
-        btn.addEventListener('click', () => refreshMatchView());
-        dom.buildingOrderBar.appendChild(btn);
+        if (picked.length > 0) {
+          const resetBtn = el('button', 'btn-xs btn-secondary-sm', '↺ 重選');
+          resetBtn.type = 'button';
+          resetBtn.addEventListener('click', () => {
+            uiState.roomOrderPicked = [];
+            refreshMatchView();
+          });
+          dom.buildingOrderBar.appendChild(resetBtn);
+        }
+        const autoOrderBtn = el('button', 'btn-xs btn-secondary-sm', '⚡ 依預設順序');
+        autoOrderBtn.type = 'button';
+        autoOrderBtn.addEventListener('click', () => {
+          uiState.roomOrderPicked = [];
+          runWithSpawnTracking(() =>
+            adapter.resolvePendingInput({
+              type: PENDING_INPUT_TYPES.ROOM_ORDER_CHOICE,
+              room_order: [...rooms],
+            })
+          );
+        });
+        dom.buildingOrderBar.appendChild(autoOrderBtn);
+        if (picked.length === rooms.length && rooms.length > 0) {
+          const okBtn = el('button', 'btn-xs btn-primary-sm', '✓ 確認順序');
+          okBtn.type = 'button';
+          okBtn.addEventListener('click', () => {
+            const finalOrder = [...uiState.roomOrderPicked];
+            uiState.roomOrderPicked = [];
+            runWithSpawnTracking(() =>
+              adapter.resolvePendingInput({
+                type: PENDING_INPUT_TYPES.ROOM_ORDER_CHOICE,
+                room_order: finalOrder,
+              })
+            );
+          });
+          dom.buildingOrderBar.appendChild(okBtn);
+        }
+        dom.buildingOrderBar.hidden = false;
+      } else if (pType === PENDING_INPUT_TYPES.PATH_CHOICE) {
+        const zName = ZOMBIE_ZH[pPayload.zombie_type] || '喪屍';
+        const cnt = (pPayload.zombie_ids || []).length || 1;
+        dom.buildingOrderBar.appendChild(
+          el('span', 'sb-meta-line', `🧭 路徑分叉（${zName} ×${cnt}）：請直接點擊地圖上藍色高亮目標格`)
+        );
+        dom.buildingOrderBar.hidden = false;
+      } else if (pType === PENDING_INPUT_TYPES.SPLIT_CHOICE) {
+        const zName = ZOMBIE_ZH[pPayload.zombie_type] || '喪屍';
+        const steps = pPayload.next_steps || [];
+        const total = (pPayload.zombie_ids || []).length || 1;
+        if (pPayload.mode === 'SINGLE_TIE' || total <= 1) {
+          dom.buildingOrderBar.appendChild(
+            el('span', 'sb-meta-line', `🔀 單隻分叉（${zName}）：請直接點擊地圖上藍色高亮目標格`)
+          );
+        } else {
+          const k = Math.max(1, steps.length);
+          const minP = Math.floor(total / k);
+          const maxP = Math.ceil(total / k);
+          if (!uiState.splitDraft || uiState.splitDraft.key !== `${steps.join('|')}:${total}`) {
+            const assignments = {};
+            steps.forEach((zId, idx) => {
+              assignments[zId] = minP + (idx < total - minP * k ? 1 : 0);
+            });
+            uiState.splitDraft = { key: `${steps.join('|')}:${total}`, assignments, total, minP, maxP };
+          }
+          const summary = steps
+            .map((zId, i) => `路${i + 1}:${uiState.splitDraft.assignments[zId] ?? 0}`)
+            .join(' · ');
+          dom.buildingOrderBar.appendChild(
+            el('span', 'sb-meta-line', `🔀 喪屍分裂（${zName} 共${total}隻，點地圖高亮格加1）：${summary}`)
+          );
+          const okSplit = el('button', 'btn-xs btn-primary-sm', '✓ 確認分配');
+          okSplit.type = 'button';
+          okSplit.addEventListener('click', () => {
+            const assignments = { ...uiState.splitDraft.assignments };
+            uiState.splitDraft = null;
+            runWithSpawnTracking(() =>
+              adapter.resolvePendingInput({
+                type: PENDING_INPUT_TYPES.SPLIT_CHOICE,
+                assignments,
+              })
+            );
+          });
+          dom.buildingOrderBar.appendChild(okSplit);
+        }
+        dom.buildingOrderBar.hidden = false;
+      } else if (pType === PENDING_INPUT_TYPES.NECRO_REMOVE) {
+        dom.buildingOrderBar.appendChild(
+          el('span', 'sb-meta-line', '💀 擊殺死靈法師！請直接點擊地圖上藍色高亮生怪點進行移除')
+        );
+        dom.buildingOrderBar.hidden = false;
+      } else if (uiState.mapTargetMode) {
+        const tm = uiState.mapTargetMode;
+        dom.buildingOrderBar.appendChild(el('span', 'sb-meta-line', tm.prompt || '請於地圖點選目標'));
+        if (tm.type === ACTION_TYPES.BLOODLUST && Array.isArray(tm.modes) && tm.modes.length > 1) {
+          const modeZh = { melee: '近戰', ranged: '遠程', magic: '魔法' };
+          for (const m of tm.modes) {
+            const mBtn = el(
+              'button',
+              `btn-xs btn-secondary-sm${tm.selectedMode === m ? ' is-selected' : ''}`,
+              modeZh[m] || m
+            );
+            mBtn.type = 'button';
+            mBtn.addEventListener('click', () => {
+              tm.selectedMode = m;
+              refreshMatchView();
+            });
+            dom.buildingOrderBar.appendChild(mBtn);
+          }
+        }
+        const cancelBtn = el('button', 'btn-xs btn-secondary-sm', '✕ 取消');
+        cancelBtn.type = 'button';
+        cancelBtn.addEventListener('click', () => {
+          uiState.mapTargetMode = null;
+          refreshMatchView();
+        });
+        dom.buildingOrderBar.appendChild(cancelBtn);
         dom.buildingOrderBar.hidden = false;
       } else {
         dom.buildingOrderBar.hidden = true;
-        dom.buildingOrderBar.innerHTML = '';
       }
     }
+    void MAP_CLICK_PENDING_TYPES;
 
     if (!isActTurn) {
       if (dom.radialMenu) dom.radialMenu.hidden = true;
@@ -1161,17 +1406,17 @@ export async function mountFantasyApp() {
       }
 
       const enchantAct = byType.get(ACTION_TYPES.ENCHANT);
-      if (enchantAct && Array.isArray(enchantAct.spells)) {
-        for (const sp of enchantAct.spells) {
-          const spBtn = el('button', 'btn-xs btn-secondary-sm', `✨ 附魔：${getCardNameZh(sp)}（${enchantAct.ap_cost ?? 1} 行動）`);
-          spBtn.type = 'button';
-          spBtn.dataset.actionType = ACTION_TYPES.ENCHANT;
-          spBtn.addEventListener('click', () => {
-            dom.moreSubmenu.hidden = true;
-            sidebar?.handlers?.onOpenEnchant?.(sp, enchantAct);
-          });
-          listWrap.appendChild(spBtn);
-        }
+      const enchantCards = resolveEnchantmentCards(activeSv, enchantAct);
+      for (const sp of enchantCards) {
+        const spBtn = el('button', 'btn-xs btn-secondary-sm', `✨ 附魔：${getCardNameZh(sp)}（${enchantAct.ap_cost ?? 1} 行動）`);
+        spBtn.type = 'button';
+        spBtn.dataset.actionType = ACTION_TYPES.ENCHANT;
+        spBtn.dataset.enchantId = sp.instance_id;
+        spBtn.addEventListener('click', () => {
+          dom.moreSubmenu.hidden = true;
+          sidebar?.handlers?.onOpenEnchant?.(sp, enchantAct);
+        });
+        listWrap.appendChild(spBtn);
       }
 
       const endBtn = el('button', 'btn-xs btn-primary-sm', '✓ 結束行動');
@@ -1270,6 +1515,11 @@ export async function mountFantasyApp() {
     const activeId = snap.active_survivor_id;
     if (snap.current_phase !== PHASES.ACT_LOOP) {
       uiState.selectedActionMode = null;
+      uiState.mapTargetMode = null;
+    }
+    if (!snap.pending_input) {
+      uiState.roomOrderPicked = [];
+      uiState.splitDraft = null;
     }
     const inspectedId = activeId || uiState.inspectedSurvivorId || snap.survivor_order?.[0] || null;
     uiState.inspectedSurvivorId = inspectedId;
@@ -1279,14 +1529,19 @@ export async function mountFantasyApp() {
       ? adapter.getSurvivorDashboard(inspectedId)
       : null;
 
-    const legalMoves = availableActions?.is_active_turn ? availableActions.legal_moves || [] : [];
-    const openableDoorIds = availableActions?.is_active_turn
-      ? (availableActions.openable_doors || []).map((d) => d.door_id || d)
-      : [];
+    const legalMoves =
+      availableActions?.is_active_turn && !uiState.mapTargetMode && !snap.pending_input
+        ? availableActions.legal_moves || []
+        : [];
+    const openableDoorIds =
+      availableActions?.is_active_turn && !uiState.mapTargetMode && !snap.pending_input
+        ? (availableActions.openable_doors || []).map((d) => d.door_id || d)
+        : [];
 
     let combatTargets = [];
     if (
       activeId &&
+      !uiState.mapTargetMode &&
       (uiState.selectedActionMode === ACTION_TYPES.ATTACK_RANGED ||
         uiState.selectedActionMode === ACTION_TYPES.ATTACK_MAGIC ||
         uiState.selectedActionMode === ACTION_TYPES.THROW_DRAGON_BILE ||
@@ -1296,9 +1551,41 @@ export async function mountFantasyApp() {
       combatTargets = sv?.zone_id ? adapter.getVisibleZones(sv.zone_id) : [];
     }
 
+    // WS-4: Compute S1 non-blocking map highlights for pending inputs & targeted skills/enchantments
+    const mapTargetZones = [];
+    const mapSourceZones = [];
+    const roomOrderNumbers = new Map();
+    const removableSpawnTokenIds = [];
+    const targetableSurvivorIds = [];
+    const pType = snap.pending_input?.type;
+    const pPayload = snap.pending_input?.payload || {};
+
+    if (pType === PENDING_INPUT_TYPES.ROOM_ORDER_CHOICE) {
+      for (const zId of pPayload.room_zone_ids || []) mapTargetZones.push(zId);
+      (uiState.roomOrderPicked || []).forEach((zId, idx) => roomOrderNumbers.set(zId, idx + 1));
+    } else if (pType === PENDING_INPUT_TYPES.PATH_CHOICE || pType === PENDING_INPUT_TYPES.SPLIT_CHOICE) {
+      for (const zId of pPayload.next_steps || []) mapTargetZones.push(zId);
+      if (pPayload.from_zone_id) mapSourceZones.push(pPayload.from_zone_id);
+    } else if (pType === PENDING_INPUT_TYPES.NECRO_REMOVE) {
+      for (const tid of pPayload.removable_token_ids || []) {
+        removableSpawnTokenIds.push(tid);
+        const sp = (snap.active_spawn_tokens || []).find((t) => t.token_id === tid || t.id === tid);
+        if (sp?.zone_id) mapTargetZones.push(sp.zone_id);
+      }
+    } else if (uiState.mapTargetMode) {
+      for (const zId of uiState.mapTargetMode.candidateZones || []) mapTargetZones.push(zId);
+      if (uiState.mapTargetMode.sourceZoneId) mapSourceZones.push(uiState.mapTargetMode.sourceZoneId);
+      for (const svId of uiState.mapTargetMode.candidateSurvivorIds || []) targetableSurvivorIds.push(svId);
+    }
+
     mapRenderer?.render(snap, {
       legalMoves,
       combatTargets,
+      mapTargetZones,
+      mapSourceZones,
+      roomOrderNumbers,
+      removableSpawnTokenIds,
+      targetableSurvivorIds,
       openableDoorIds,
       inspectedSurvivorId: inspectedId,
     });
@@ -1312,6 +1599,12 @@ export async function mountFantasyApp() {
     });
 
     renderTacticalBars(snap, availableActions);
+
+    const isMapClickPending =
+      pType === PENDING_INPUT_TYPES.ROOM_ORDER_CHOICE ||
+      pType === PENDING_INPUT_TYPES.PATH_CHOICE ||
+      pType === PENDING_INPUT_TYPES.SPLIT_CHOICE ||
+      pType === PENDING_INPUT_TYPES.NECRO_REMOVE;
 
     if (snap.game_over?.is_over) {
       modals.close();
@@ -1329,7 +1622,7 @@ export async function mountFantasyApp() {
           refreshLoadButton();
         },
       });
-    } else if (snap.pending_input) {
+    } else if (snap.pending_input && !isMapClickPending) {
       modals.renderPendingInput(
         snap.pending_input,
         snap,
@@ -1347,12 +1640,14 @@ export async function mountFantasyApp() {
     }
   };
 
-  const openCombatPreview = (actionType, targetZoneId) => {
+  const openCombatPreview = (actionType, targetZoneId, { isBloodlust = false, bloodlustMode = null } = {}) => {
     const snap = adapter.getSnapshot();
     const activeId = snap.active_survivor_id;
-    if (!activeId) return;
-    const mode =
-      actionType === ACTION_TYPES.ATTACK_MELEE
+    const sv = activeId ? snap.survivors?.[activeId] : null;
+    if (!activeId || !sv) return;
+    const mode = isBloodlust
+      ? (bloodlustMode || 'melee')
+      : actionType === ACTION_TYPES.ATTACK_MELEE
         ? 'melee'
         : actionType === ACTION_TYPES.ATTACK_RANGED
           ? 'ranged'
@@ -1360,55 +1655,50 @@ export async function mountFantasyApp() {
             ? 'magic'
             : null;
     const dash = adapter.getSurvivorDashboard(activeId);
-    const handCards = [dash?.hand_left, dash?.hand_right].filter(Boolean);
-    const matching = handCards.filter((c) => {
-      if (!mode) return false;
-      if (Array.isArray(c.profiles)) {
-        return c.profiles.some((p) => p && p.mode === mode);
-      }
-      if (mode === 'melee') return c.melee || (c.range_max === 0 && !c.magic);
-      if (mode === 'ranged') return c.ranged || ((c.range_max || 0) > 0 && !c.magic);
-      if (mode === 'magic') return Boolean(c.magic);
-      return false;
-    });
-    const loadedMatching = matching.filter((c) => !c.reload || c.is_loaded !== false);
-    const pool = loadedMatching.length > 0 ? loadedMatching : matching;
-    let weaponIds = [];
-    if (
-      pool.length >= 2 &&
-      pool[0].id === pool[1].id &&
-      Boolean(pool[0].dual)
-    ) {
-      weaponIds = [pool[0].instance_id, pool[1].instance_id];
-    } else if (pool.length >= 1) {
-      weaponIds = [pool[0].instance_id];
-    }
-    const preview = adapter.getCombatPreview(activeId, {
-      targetZoneId,
-      mode,
-      ...(weaponIds.length > 0 ? { weaponInstanceIds: weaponIds } : {}),
-    });
+    const weaponOptions = buildCombatWeaponOptions(sv, dash, mode);
+    const weaponIds = weaponOptions.length > 0 ? [...weaponOptions[0].weaponInstanceIds] : [];
+    const fetchPreview = (chosenIds) =>
+      adapter.getCombatPreview(activeId, {
+        targetZoneId,
+        mode,
+        ...(chosenIds.length > 0 ? { weaponInstanceIds: chosenIds } : {}),
+      });
+    const preview = fetchPreview(weaponIds);
     modals.renderCombatPreviewModal({
       preview,
       snap,
       weaponIds,
-      onConfirmAttack: ({ weapon_instance_ids, use_ammo_reroll } = {}) => {
+      weaponOptions,
+      onSelectWeapon: (nextIds) => fetchPreview(nextIds),
+      onConfirmAttack: ({ weapon_instance_ids, interactive_reroll } = {}) => {
         safeRun(() => {
           modals.close();
+          uiState.mapTargetMode = null;
           const chosenIds =
             Array.isArray(weapon_instance_ids) && weapon_instance_ids.length > 0
               ? weapon_instance_ids
               : weaponIds;
-          adapter.performAction({
-            type: actionType,
-            target_zone_id: targetZoneId,
-            ...(chosenIds.length > 0 ? { weapon_instance_ids: chosenIds } : {}),
-            use_ammo_reroll: Boolean(use_ammo_reroll),
-          });
+          if (isBloodlust) {
+            adapter.performAction({
+              type: ACTION_TYPES.BLOODLUST,
+              mode,
+              target_zone_id: targetZoneId,
+              ...(chosenIds.length > 0 ? { weapon_instance_ids: chosenIds } : {}),
+              interactive_reroll: interactive_reroll !== false,
+            });
+          } else {
+            adapter.performAction({
+              type: actionType,
+              target_zone_id: targetZoneId,
+              ...(chosenIds.length > 0 ? { weapon_instance_ids: chosenIds } : {}),
+              interactive_reroll: interactive_reroll !== false,
+            });
+          }
         });
       },
       onCancel: () => {
         uiState.selectedActionMode = null;
+        uiState.mapTargetMode = null;
         modals.close();
         refreshMatchView();
       },
@@ -1421,10 +1711,181 @@ export async function mountFantasyApp() {
     tilesLayerEl: dom.tilesLayer,
     overlayEl: dom.boardOverlay,
     zoomReadoutEl: dom.camZoomReadout,
+    onSpawnTokenClick: (tokenId) => {
+      const snap = adapter.getSnapshot();
+      if (snap.pending_input?.type === PENDING_INPUT_TYPES.NECRO_REMOVE) {
+        const removable = snap.pending_input.payload?.removable_token_ids || [];
+        if (removable.includes(tokenId)) {
+          runWithSpawnTracking(() =>
+            adapter.resolvePendingInput({
+              type: PENDING_INPUT_TYPES.NECRO_REMOVE,
+              token_id: tokenId,
+            })
+          );
+        }
+      }
+    },
     onZoneClick: (zoneId) => {
       const snap = adapter.getSnapshot();
+      const pType = snap.pending_input?.type;
+      const pPayload = snap.pending_input?.payload || {};
+
+      // WS-4: S1 Direct Map-Click Pending Inputs (ROOM_ORDER_CHOICE, PATH_CHOICE, SPLIT_CHOICE, NECRO_REMOVE)
+      if (pType === PENDING_INPUT_TYPES.ROOM_ORDER_CHOICE) {
+        const rooms = pPayload.room_zone_ids || [];
+        if (!rooms.includes(zoneId)) return;
+        const idx = uiState.roomOrderPicked.indexOf(zoneId);
+        if (idx !== -1) {
+          uiState.roomOrderPicked.splice(idx, 1);
+        } else {
+          uiState.roomOrderPicked.push(zoneId);
+        }
+        refreshMatchView();
+        return;
+      }
+      if (pType === PENDING_INPUT_TYPES.PATH_CHOICE) {
+        if (!(pPayload.next_steps || []).includes(zoneId)) return;
+        runWithSpawnTracking(() =>
+          adapter.resolvePendingInput({
+            type: PENDING_INPUT_TYPES.PATH_CHOICE,
+            target_zone_id: zoneId,
+          })
+        );
+        return;
+      }
+      if (pType === PENDING_INPUT_TYPES.SPLIT_CHOICE) {
+        const steps = pPayload.next_steps || [];
+        if (!steps.includes(zoneId)) return;
+        const total = (pPayload.zombie_ids || []).length || 1;
+        if (pPayload.mode === 'SINGLE_TIE' || total <= 1) {
+          runWithSpawnTracking(() =>
+            adapter.resolvePendingInput({
+              type: PENDING_INPUT_TYPES.SPLIT_CHOICE,
+              target_zone_id: zoneId,
+            })
+          );
+        } else if (uiState.splitDraft) {
+          const d = uiState.splitDraft;
+          const cur = d.assignments[zoneId] ?? d.minP;
+          if (cur < d.maxP) {
+            const donor = steps.find((z) => z !== zoneId && (d.assignments[z] ?? 0) > d.minP);
+            if (donor) {
+              d.assignments[zoneId] = cur + 1;
+              d.assignments[donor] -= 1;
+              refreshMatchView();
+            }
+          }
+        }
+        return;
+      }
+      if (pType === PENDING_INPUT_TYPES.NECRO_REMOVE) {
+        const removable = pPayload.removable_token_ids || [];
+        const match = (snap.active_spawn_tokens || []).find(
+          (t) => t.zone_id === zoneId && removable.includes(t.token_id || t.id)
+        );
+        if (match) {
+          runWithSpawnTracking(() =>
+            adapter.resolvePendingInput({
+              type: PENDING_INPUT_TYPES.NECRO_REMOVE,
+              token_id: match.token_id || match.id,
+            })
+          );
+        }
+        return;
+      }
+
       const activeId = snap.active_survivor_id;
       if (!activeId || snap.current_phase !== PHASES.ACT_LOOP) return;
+
+      // WS-4 & WS-2: Active non-blocking map-click skill / enchantment targeting
+      if (uiState.mapTargetMode) {
+        const tm = uiState.mapTargetMode;
+        if (tm.candidateZones && tm.candidateZones.length > 0 && !tm.candidateZones.includes(zoneId)) {
+          return;
+        }
+        if (tm.type === ACTION_TYPES.BLOODLUST) {
+          const blMode = tm.selectedMode || tm.modes?.[0] || 'melee';
+          uiState.mapTargetMode = null;
+          openCombatPreview(ACTION_TYPES.BLOODLUST, zoneId, { isBloodlust: true, bloodlustMode: blMode });
+          return;
+        }
+        if (tm.type === ACTION_TYPES.ENCHANT && tm.spellId === 'repulse') {
+          if (tm.step === 1) {
+            const pushTargets = adapter.getLegalMoves(zoneId) || [];
+            uiState.mapTargetMode = {
+              ...tm,
+              step: 2,
+              sourceZoneId: zoneId,
+              candidateZones: pushTargets,
+              prompt: '💨 擊退術（2/2）：點擊要將喪屍推入的相鄰開放區域',
+            };
+            refreshMatchView();
+            return;
+          }
+          const cardInstanceId = tm.cardInstanceId;
+          const sourceZoneId = tm.sourceZoneId;
+          uiState.mapTargetMode = null;
+          safeRun(() =>
+            adapter.performAction({
+              type: ACTION_TYPES.ENCHANT,
+              card_instance_id: cardInstanceId,
+              source_zone_id: sourceZoneId,
+              destination_zone_id: zoneId,
+            })
+          );
+          return;
+        }
+        if (tm.type === ACTION_TYPES.ENCHANT && tm.spellId === 'speed' && tm.step === 2) {
+          const pathIds = tm.pathsMap?.get(zoneId) || [zoneId];
+          const cardInstanceId = tm.cardInstanceId;
+          const targetSurvivorId = tm.targetSurvivorId;
+          uiState.mapTargetMode = null;
+          safeRun(() =>
+            adapter.performAction({
+              type: ACTION_TYPES.ENCHANT,
+              card_instance_id: cardInstanceId,
+              target_survivor_id: targetSurvivorId,
+              destination_zone_id: zoneId,
+              path_zone_ids: pathIds,
+            })
+          );
+          return;
+        }
+        if (tm.type === ACTION_TYPES.LIFESAVER) {
+          uiState.mapTargetMode = null;
+          safeRun(() =>
+            adapter.performAction({
+              type: ACTION_TYPES.LIFESAVER,
+              source_zone_id: zoneId,
+              target_zone_id: zoneId,
+            })
+          );
+          return;
+        }
+        if (tm.type === ACTION_TYPES.MANA_BLAST) {
+          uiState.mapTargetMode = null;
+          safeRun(() =>
+            adapter.performAction({
+              type: ACTION_TYPES.MANA_BLAST,
+              target_zone_id: zoneId,
+              interactive_reroll: true,
+            })
+          );
+          return;
+        }
+        if (tm.candidateZones && tm.candidateZones.includes(zoneId)) {
+          const actionType = tm.type;
+          uiState.mapTargetMode = null;
+          safeRun(() =>
+            adapter.performAction({
+              type: actionType,
+              target_zone_id: zoneId,
+            })
+          );
+          return;
+        }
+        return;
+      }
 
       if (
         uiState.selectedActionMode === ACTION_TYPES.ATTACK_RANGED ||
@@ -1465,6 +1926,52 @@ export async function mountFantasyApp() {
     onSurvivorClick: (svId, clickPos = null) => {
       const snap = adapter.getSnapshot();
       const sv = snap.survivors?.[svId];
+
+      // WS-4 & WS-2: Direct map-click survivor targeting (HEALING, INVISIBILITY, SPEED step 1, BORN_LEADER)
+      if (uiState.mapTargetMode && Array.isArray(uiState.mapTargetMode.candidateSurvivorIds)) {
+        const tm = uiState.mapTargetMode;
+        if (tm.candidateSurvivorIds.includes(svId)) {
+          if (tm.type === ACTION_TYPES.BORN_LEADER) {
+            uiState.mapTargetMode = null;
+            safeRun(() =>
+              adapter.performAction({
+                type: ACTION_TYPES.BORN_LEADER,
+                target_survivor_id: svId,
+              })
+            );
+            return;
+          }
+          if (tm.type === ACTION_TYPES.ENCHANT && (tm.spellId === 'healing' || tm.spellId === 'invisibility')) {
+            const cardInstanceId = tm.cardInstanceId;
+            uiState.mapTargetMode = null;
+            safeRun(() =>
+              adapter.performAction({
+                type: ACTION_TYPES.ENCHANT,
+                card_instance_id: cardInstanceId,
+                target_survivor_id: svId,
+              })
+            );
+            return;
+          }
+          if (tm.type === ACTION_TYPES.ENCHANT && tm.spellId === 'speed' && tm.step === 1) {
+            const targetSv = snap.survivors?.[svId];
+            const pathsMap = tm.bfsPathsFrom ? tm.bfsPathsFrom(targetSv.zone_id, 2) : new Map();
+            uiState.mapTargetMode = {
+              ...tm,
+              step: 2,
+              targetSurvivorId: svId,
+              sourceZoneId: targetSv.zone_id,
+              candidateSurvivorIds: null,
+              pathsMap,
+              candidateZones: [...pathsMap.keys()],
+              prompt: `⚡ 加速術（2/2）：點擊「${targetSv.name || svId}」欲移動之 1–2 步目標格`,
+            };
+            refreshMatchView();
+            return;
+          }
+        }
+      }
+
       uiState.inspectedSurvivorId = svId;
       if (!sv || !sv.is_alive) {
         refreshMatchView();
@@ -1489,6 +1996,7 @@ export async function mountFantasyApp() {
         !sv.has_activated_this_turn
       ) {
         uiState.selectedActionMode = null;
+        uiState.mapTargetMode = null;
         uiState.radialDismissedFor = null;
         uiState.radialAnchorPos = clickPos;
         safeRun(() => adapter.activateSurvivor(svId));
@@ -1576,41 +2084,60 @@ export async function mountFantasyApp() {
         const activeId = snap.active_survivor_id;
         const sv = snap.survivors?.[activeId];
         if (!sv) return;
-        const legal = sv.zone_id ? adapter.getLegalMoves(sv.zone_id) || [] : [];
-        const visible = sv.zone_id ? adapter.getVisibleZones(sv.zone_id) : [];
-        const candidateZones = Array.from(new Set([sv.zone_id, ...legal, ...visible].filter(Boolean)));
-        modals.renderBloodlustModal({
-          actionSpec: act,
+        const { candidateZones } = buildActionIntentCandidates(adapter, ACTION_TYPES.BLOODLUST, activeId);
+        const modes = Array.isArray(act?.modes) && act.modes.length > 0 ? act.modes : ['melee'];
+        uiState.selectedActionMode = null;
+        uiState.mapTargetMode = {
+          type: ACTION_TYPES.BLOODLUST,
+          modes,
+          selectedMode: modes[0],
           candidateZones,
-          snap,
-          onConfirm: (intent) => {
-            safeRun(() => {
-              modals.close();
-              adapter.performAction(intent);
-            });
-          },
-          onCancel: () => modals.close(),
-        });
+          prompt: '🩸 嗜血突襲：請直接點擊地圖上 1–2 格內含喪屍的藍色高亮目標格',
+        };
+        refreshMatchView();
       },
       onOpenEnchant: (spell) => {
         const snap = adapter.getSnapshot();
         const activeId = snap.active_survivor_id;
         const sv = snap.survivors?.[activeId];
-        if (!sv) return;
-        const avail = adapter.getAvailableActions(activeId);
-        modals.renderEnchantModal({
-          spell,
-          snap,
-          activeSurvivor: sv,
-          legalMoves: avail?.legal_moves || [],
-          onConfirm: (intent) => {
-            safeRun(() => {
-              modals.close();
-              adapter.performAction(intent);
-            });
-          },
-          onCancel: () => modals.close(),
-        });
+        if (!sv || !spell) return;
+        const spellId = String(spell.id || '').toLowerCase();
+        const cand = buildActionIntentCandidates(adapter, ACTION_TYPES.ENCHANT, activeId);
+        uiState.selectedActionMode = null;
+        if (spellId === 'healing' || spellId === 'invisibility') {
+          uiState.mapTargetMode = {
+            type: ACTION_TYPES.ENCHANT,
+            spellId,
+            cardInstanceId: spell.instance_id,
+            candidateSurvivorIds: (cand.losSurvivors || []).map((s) => s.id),
+            prompt:
+              spellId === 'healing'
+                ? '✨ 治癒術：請直接點擊視線範圍內高亮的倖存者（可選自己）'
+                : '👻 隱身術：請直接點擊視線範圍內高亮的倖存者（可選自己）',
+          };
+        } else if (spellId === 'repulse') {
+          uiState.mapTargetMode = {
+            type: ACTION_TYPES.ENCHANT,
+            spellId: 'repulse',
+            step: 1,
+            cardInstanceId: spell.instance_id,
+            candidateZones: cand.repulseSourceZones || [],
+            prompt: '💨 擊退術（1/2）：請直接點擊視線範圍內含喪屍的藍色高亮區域',
+          };
+        } else if (spellId === 'speed') {
+          uiState.mapTargetMode = {
+            type: ACTION_TYPES.ENCHANT,
+            spellId: 'speed',
+            step: 1,
+            cardInstanceId: spell.instance_id,
+            candidateSurvivorIds: (cand.speedSurvivors || []).map((s) => s.id),
+            bfsPathsFrom: cand.bfsPathsFrom,
+            prompt: '⚡ 加速術（1/2）：請直接點擊視線內位於無喪屍格的高亮倖存者',
+          };
+        } else {
+          uiState.mapTargetMode = null;
+        }
+        refreshMatchView();
       },
       onActionIntent: (act) => {
         const snap = adapter.getSnapshot();
@@ -1618,24 +2145,29 @@ export async function mountFantasyApp() {
         const sv = activeId ? snap.survivors?.[activeId] : null;
         if (act.type === ACTION_TYPES.MOVE) {
           uiState.selectedActionMode = null;
+          uiState.mapTargetMode = null;
           refreshMatchView();
           return;
         }
         if (act.type === ACTION_TYPES.ATTACK_MELEE && sv?.zone_id) {
+          uiState.mapTargetMode = null;
           openCombatPreview(ACTION_TYPES.ATTACK_MELEE, sv.zone_id);
           return;
         }
         if (act.type === ACTION_TYPES.ATTACK_RANGED || act.type === ACTION_TYPES.ATTACK_MAGIC) {
+          uiState.mapTargetMode = null;
           uiState.selectedActionMode = act.type;
           refreshMatchView();
           return;
         }
         if (act.type === ACTION_TYPES.THROW_DRAGON_BILE) {
+          uiState.mapTargetMode = null;
           uiState.selectedActionMode = ACTION_TYPES.THROW_DRAGON_BILE;
           refreshMatchView();
           return;
         }
         if (act.type === ACTION_TYPES.IGNITE_DRAGON_FIRE) {
+          uiState.mapTargetMode = null;
           uiState.selectedActionMode = ACTION_TYPES.IGNITE_DRAGON_FIRE;
           refreshMatchView();
           return;
@@ -1668,123 +2200,46 @@ export async function mountFantasyApp() {
           });
           return;
         }
-        if (act.type === ACTION_TYPES.SPRINT && sv) {
-          const { candidateZones } = buildActionIntentCandidates(adapter, ACTION_TYPES.SPRINT, activeId);
-          modals.renderZoneSkillModal({
-            title: '🏃 衝刺',
-            description: '選擇 2–3 格內可直達之無喪屍合法落點區域：',
-            actionType: ACTION_TYPES.SPRINT,
-            candidateZones,
-            snap,
-            onConfirm: (intent) => safeRun(() => { modals.close(); adapter.performAction(intent); }),
-            onCancel: () => modals.close(),
-          });
-          return;
-        }
-        if (act.type === ACTION_TYPES.CHARGE && sv) {
-          const { candidateZones } = buildActionIntentCandidates(adapter, ACTION_TYPES.CHARGE, activeId);
-          modals.renderZoneSkillModal({
-            title: '⚔ 衝鋒',
-            description: '選擇 1–2 格內含有喪屍之目標區域：',
-            actionType: ACTION_TYPES.CHARGE,
-            candidateZones,
-            snap,
-            onConfirm: (intent) => safeRun(() => { modals.close(); adapter.performAction(intent); }),
-            onCancel: () => modals.close(),
-          });
-          return;
-        }
-        if (act.type === ACTION_TYPES.JUMP && sv) {
-          const { candidateZones } = buildActionIntentCandidates(adapter, ACTION_TYPES.JUMP, activeId);
-          modals.renderZoneSkillModal({
-            title: '🦘 跳躍',
-            description: '選擇跨越 1 格後之合法落點區域（2 格距離）：',
-            actionType: ACTION_TYPES.JUMP,
-            candidateZones,
-            snap,
-            onConfirm: (intent) => safeRun(() => { modals.close(); adapter.performAction(intent); }),
-            onCancel: () => modals.close(),
-          });
-          return;
-        }
-        if (act.type === ACTION_TYPES.SHOVE && sv) {
-          const { candidateZones } = buildActionIntentCandidates(adapter, ACTION_TYPES.SHOVE, activeId);
-          modals.renderZoneSkillModal({
-            title: '🛡 推擊',
-            description: '選擇將同區所有喪屍推開之相鄰開放區域：',
-            actionType: ACTION_TYPES.SHOVE,
-            candidateZones,
-            snap,
-            onConfirm: (intent) => safeRun(() => { modals.close(); adapter.performAction(intent); }),
-            onCancel: () => modals.close(),
-          });
+        if (
+          sv &&
+          (act.type === ACTION_TYPES.SPRINT ||
+            act.type === ACTION_TYPES.CHARGE ||
+            act.type === ACTION_TYPES.JUMP ||
+            act.type === ACTION_TYPES.SHOVE ||
+            act.type === ACTION_TYPES.LIFESAVER ||
+            act.type === ACTION_TYPES.MANA_BLAST ||
+            act.type === ACTION_TYPES.TAUNT ||
+            act.type === ACTION_TYPES.LOUD)
+        ) {
+          const { candidateZones } = buildActionIntentCandidates(adapter, act.type, activeId);
+          const promptMap = {
+            [ACTION_TYPES.SPRINT]: '🏃 衝刺：點擊地圖上 2–3 格內藍色高亮目標格',
+            [ACTION_TYPES.CHARGE]: '⚔ 衝鋒：點擊地圖上 1–2 格內含喪屍的藍色高亮目標格',
+            [ACTION_TYPES.JUMP]: '🦘 跳躍：點擊地圖上 2 格距離的藍色高亮落點',
+            [ACTION_TYPES.SHOVE]: '🛡 推擊：點擊要將喪屍推入的相鄰藍色高亮區域',
+            [ACTION_TYPES.LIFESAVER]: '🪢 救星：點擊相鄰含隊友與喪屍的藍色高亮危險區域',
+            [ACTION_TYPES.MANA_BLAST]: '🔮 魔力爆破：點擊視線內藍色高亮目標區域',
+            [ACTION_TYPES.TAUNT]: '📢 嘲諷：點擊視線內含喪屍的藍色高亮區域',
+            [ACTION_TYPES.LOUD]: '🔔 製造巨響：點擊視線內放置噪音的藍色高亮區域',
+          };
+          uiState.selectedActionMode = null;
+          uiState.mapTargetMode = {
+            type: act.type,
+            candidateZones: candidateZones || [],
+            prompt: promptMap[act.type] || '請直接點擊地圖上藍色高亮區域',
+          };
+          refreshMatchView();
           return;
         }
         if (act.type === ACTION_TYPES.BORN_LEADER && sv) {
           const { candidates } = buildActionIntentCandidates(adapter, ACTION_TYPES.BORN_LEADER, activeId);
-          modals.renderSurvivorSkillModal({
-            title: '🎖 天生領袖',
-            description: '選擇獲贈 1 次免費行動的隊友：',
-            actionType: ACTION_TYPES.BORN_LEADER,
-            candidates,
-            snap,
-            onConfirm: (intent) => safeRun(() => { modals.close(); adapter.performAction(intent); }),
-            onCancel: () => modals.close(),
-          });
-          return;
-        }
-        if (act.type === ACTION_TYPES.LIFESAVER && sv) {
-          const { candidateZones } = buildActionIntentCandidates(adapter, ACTION_TYPES.LIFESAVER, activeId);
-          modals.renderZoneSkillModal({
-            title: '🪢 救星',
-            description: '選擇要將隊友拉回目前區域的相鄰危險區域：',
-            actionType: ACTION_TYPES.LIFESAVER,
-            candidateZones,
-            snap,
-            payloadField: 'source_zone_id',
-            extraPayload: (zId) => ({ target_zone_id: zId }),
-            onConfirm: (intent) => safeRun(() => { modals.close(); adapter.performAction(intent); }),
-            onCancel: () => modals.close(),
-          });
-          return;
-        }
-        if (act.type === ACTION_TYPES.MANA_BLAST && sv) {
-          const { candidateZones } = buildActionIntentCandidates(adapter, ACTION_TYPES.MANA_BLAST, activeId);
-          modals.renderZoneSkillModal({
-            title: '🔮 魔力爆破',
-            description: '選擇視線內發動魔力爆破的目標區域：',
-            actionType: ACTION_TYPES.MANA_BLAST,
-            candidateZones,
-            snap,
-            onConfirm: (intent) => safeRun(() => { modals.close(); adapter.performAction(intent); }),
-            onCancel: () => modals.close(),
-          });
-          return;
-        }
-        if (act.type === ACTION_TYPES.TAUNT && sv) {
-          const { candidateZones } = buildActionIntentCandidates(adapter, ACTION_TYPES.TAUNT, activeId);
-          modals.renderZoneSkillModal({
-            title: '📢 嘲諷',
-            description: '選擇視線內欲吸引喪屍前來的目標區域：',
-            actionType: ACTION_TYPES.TAUNT,
-            candidateZones,
-            snap,
-            onConfirm: (intent) => safeRun(() => { modals.close(); adapter.performAction(intent); }),
-            onCancel: () => modals.close(),
-          });
-          return;
-        }
-        if (act.type === ACTION_TYPES.LOUD && sv) {
-          const { candidateZones } = buildActionIntentCandidates(adapter, ACTION_TYPES.LOUD, activeId);
-          modals.renderZoneSkillModal({
-            title: '🔔 製造巨響',
-            description: '選擇放置噪音標記的區域：',
-            actionType: ACTION_TYPES.LOUD,
-            candidateZones,
-            snap,
-            onConfirm: (intent) => safeRun(() => { modals.close(); adapter.performAction(intent); }),
-            onCancel: () => modals.close(),
-          });
+          uiState.selectedActionMode = null;
+          uiState.mapTargetMode = {
+            type: ACTION_TYPES.BORN_LEADER,
+            candidateSurvivorIds: (candidates || []).map((c) => c.id),
+            prompt: '🎖 天生領袖：請直接點擊地圖上高亮的隊友贈送 1 次免費行動',
+          };
+          refreshMatchView();
           return;
         }
         if (act.type === ACTION_TYPES.TRANSMUTATION && sv) {
@@ -1804,6 +2259,7 @@ export async function mountFantasyApp() {
       onEndSurvivorActivation: () =>
         safeRun(() => {
           uiState.selectedActionMode = null;
+          uiState.mapTargetMode = null;
           uiState.radialDismissedFor = null;
           uiState.radialAnchorPos = null;
           adapter.endSurvivorActivation();
@@ -1817,10 +2273,12 @@ export async function mountFantasyApp() {
         }),
       onAdvanceZombiesPhase: () => {
         uiState.selectedActionMode = null;
+        uiState.mapTargetMode = null;
         return runZombiePhaseWithVfx();
       },
       onAdvanceEndPhase: () => {
         uiState.selectedActionMode = null;
+        uiState.mapTargetMode = null;
         return safeRun(() => adapter.advanceEndPhase());
       },
       onReopenPendingModal: () => refreshMatchView(),
@@ -1915,9 +2373,13 @@ export async function mountFantasyApp() {
       const targetZone = payload?.target_zone_id || adapter.getSnapshot().survivors?.[payload?.target_survivor_id || payload?.survivor_id]?.zone_id;
       if (targetZone) vfx.playSpellAura(targetZone, payload?.spell_id || payload?.card_id || 'healing');
     } else if (evName === EVENTS.ARMOR_ROLL_RESOLVED) {
-      if ((payload?.blocked_wounds || 0) > 0) {
-        const svZone = adapter.getSnapshot().survivors?.[payload.survivor_id]?.zone_id;
-        if (svZone) vfx.playArmorBlockFlash(svZone, payload.blocked_wounds);
+      const blocked =
+        payload?.hit_count != null && payload?.unblocked_hits != null
+          ? Math.max(0, (payload.hit_count || 0) - (payload.unblocked_hits || 0))
+          : (payload?.blocked_wounds || 0);
+      const svZone = adapter.getSnapshot().survivors?.[payload?.survivor_id]?.zone_id;
+      if (svZone && blocked > 0) {
+        vfx.playArmorBlockFlash(svZone, blocked);
       }
     } else if (evName === EVENTS.SURVIVOR_LEVELED_UP) {
       const svZone = adapter.getSnapshot().survivors?.[payload?.survivor_id]?.zone_id;
@@ -1929,6 +2391,21 @@ export async function mountFantasyApp() {
       vfx.showSurvivorDeathCutin(deadName);
     } else if (evName === EVENTS.ZOMBIE_SPAWNED) {
       vfx.playZonePulse(payload.zone_id, 'spawn');
+    } else if (
+      evName === EVENTS.ZOMBIE_EXTRA_ACTIVATION ||
+      evName === EVENTS.ZOMBIE_POOL_EXHAUSTED
+    ) {
+      const zName = ZOMBIE_ZH[payload?.zombie_type] || '喪屍';
+      const snap = adapter.getSnapshot();
+      vfx.showSpawnFlashCard({
+        title: '⚡ 額外行動',
+        dangerLevel: snap?.team_max_danger_level || 'BLUE',
+        summaryText:
+          evName === EVENTS.ZOMBIE_POOL_EXHAUSTED
+            ? `⚡ ${zName} 模型池耗盡，全場 ${zName} 立即獲得額外行動！`
+            : `⚡ 全場 ${zName} 立即獲得額外行動！`,
+        isCrisis: true,
+      });
     }
   });
 

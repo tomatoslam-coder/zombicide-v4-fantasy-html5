@@ -503,20 +503,93 @@ export class CombatEngine {
 
   #resolveAttackRollAndHits(survivor, actionType, intent, setup, spentPlan, isNoisy) {
     const s = this.#state;
-    // 3. Dice Roll Pipeline (PATCH-F06A + M1-6 A1 Ammo Reroll + #55 Lucky Attack Reroll + #29–#32 Roll 6: +1 die + #21–#24 +1 to dice roll)
-    let rawRolls = this.#rollDice(setup.totalDice, intent.dice_rolls, 0);
+    // 3. Dice Roll Pipeline (PATCH-F06A + M1-6 A1 Ammo Reroll + #55 Lucky Attack Reroll + M2-5 WS-1 Unified 2-Stage Interactive Reroll)
+    const initialRawRolls = this.#rollDice(setup.totalDice, intent.dice_rolls, 0);
+    const eligibleAmmoEquip = this.#findAmmoRerollEquipment(survivor, setup.mode, setup.selectedWeapons);
+    const hasLucky = Boolean(this.#skills?.hasSkill(survivor, 'lucky'));
+
+    // WS-1: Unified 2-Stage Interactive Reroll (opt-in via intent.interactive_reroll === true; preserves 100% M1 backwards compat)
+    if (intent.interactive_reroll === true && (eligibleAmmoEquip || hasLucky)) {
+      const rollBonus = setup.mods.roll_bonus;
+      const previewRolls = initialRawRolls.map((r) => Math.min(6, r + rollBonus));
+      const currentHits = previewRolls.filter((r) => r >= setup.profile.accuracy).length;
+
+      s.pending_combat_context = {
+        type: 'ATTACK_REROLL',
+        survivor_id: survivor.id,
+        action_type: actionType,
+        target_zone_id: setup.targetZoneId,
+        mode: setup.mode,
+        weapon_ids: setup.selectedWeapons.map((w) => w.id),
+        weapon_instance_ids: setup.selectedWeapons.map((w) => w.instance_id),
+        total_dice: setup.totalDice,
+        accuracy: setup.profile.accuracy,
+        effective_damage: setup.effectiveDamage,
+        roll_bonus: rollBonus,
+        explode_skills: [...setup.mods.explode_skills],
+        free_target_selection: Boolean(setup.mods.free_target_selection),
+        exempt_friendly_fire: Boolean(setup.mods.exempt_friendly_fire),
+        point_blank_range0_active: Boolean(setup.mods.point_blank_range0_active),
+        reaper_skill: setup.mods.reaper_skill || null,
+        is_noisy: Boolean(isNoisy),
+        ap_spent: spentPlan.ap_cost,
+        free_skill_id: spentPlan.skill_id,
+        target_zombie_ids: intent.target_zombie_ids ? [...intent.target_zombie_ids] : null,
+        priority_2_preference: intent.priority_2_preference || null,
+        initial_rolls: [...initialRawRolls],
+        current_rolls: [...initialRawRolls],
+        eligible_ammo_equip: eligibleAmmoEquip,
+        has_lucky: hasLucky,
+        ammo_reroll_used: false,
+        lucky_reroll_used: false,
+        ammo_reroll_equipment_id: null,
+      };
+
+      this.#sm.openPendingInput(
+        PENDING_INPUT_TYPES.COMBAT_TACTIC_CHOICE,
+        {
+          subtype: 'ATTACK_REROLL_CHOICE',
+          survivor_id: survivor.id,
+          target_zone_id: setup.targetZoneId,
+          action_type: actionType,
+          weapon_ids: setup.selectedWeapons.map((w) => w.id),
+          initial_rolls: [...initialRawRolls],
+          current_rolls: [...initialRawRolls],
+          accuracy: setup.profile.accuracy,
+          roll_bonus: rollBonus,
+          current_hits: currentHits,
+          eligible_ammo_equip: eligibleAmmoEquip,
+          has_lucky: hasLucky,
+          ammo_reroll_used: false,
+          lucky_reroll_used: false,
+        },
+        s.current_phase
+      );
+
+      return {
+        action: actionType,
+        target_zone_id: setup.targetZoneId,
+        paused: true,
+        pending_type: PENDING_INPUT_TYPES.COMBAT_TACTIC_CHOICE,
+        subtype: 'ATTACK_REROLL_CHOICE',
+        initial_rolls: [...initialRawRolls],
+        ap_spent: spentPlan.ap_cost,
+        free_skill_id: spentPlan.skill_id,
+      };
+    }
+
+    let rawRolls = [...initialRawRolls];
     let ammoRerolled = false;
     let ammoRerollEquipmentId = null;
     let luckyRerolled = false;
 
-    const eligibleAmmoEquip = this.#findAmmoRerollEquipment(survivor, setup.mode, setup.selectedWeapons);
     if (intent.use_ammo_reroll && eligibleAmmoEquip) {
       ammoRerolled = true;
       ammoRerollEquipmentId = eligibleAmmoEquip;
       rawRolls = this.#rollDice(setup.totalDice, intent.ammo_reroll_dice, 0);
     }
 
-    if (intent.use_lucky_reroll && this.#skills?.hasSkill(survivor, 'lucky')) {
+    if (intent.use_lucky_reroll && hasLucky) {
       luckyRerolled = true;
       rawRolls = this.#rollDice(setup.totalDice, intent.lucky_reroll_dice, 0);
       this.#skills.emitTriggered(survivor.id, 'lucky', 'COMBAT_ATTACK_REROLL', {
@@ -525,17 +598,54 @@ export class CombatEngine {
       });
     }
 
-    const rollBonus = setup.mods.roll_bonus;
-    let rollCursor = rawRolls.length;
-    let explodingDiceAdded = 0;
     const explodeSource = luckyRerolled
       ? intent.lucky_reroll_dice
       : ammoRerolled
         ? intent.ammo_reroll_dice
         : intent.dice_rolls;
 
-    if (setup.mods.explode_skills.length > 0) {
-      const multiplier = setup.mods.explode_skills.length;
+    return this.#finalizeAttackFromContext(
+      {
+        survivor_id: survivor.id,
+        action_type: actionType,
+        target_zone_id: setup.targetZoneId,
+        mode: setup.mode,
+        weapon_ids: setup.selectedWeapons.map((w) => w.id),
+        weapon_instance_ids: setup.selectedWeapons.map((w) => w.instance_id),
+        total_dice: setup.totalDice,
+        accuracy: setup.profile.accuracy,
+        effective_damage: setup.effectiveDamage,
+        roll_bonus: setup.mods.roll_bonus,
+        explode_skills: [...setup.mods.explode_skills],
+        free_target_selection: Boolean(setup.mods.free_target_selection),
+        exempt_friendly_fire: Boolean(setup.mods.exempt_friendly_fire),
+        point_blank_range0_active: Boolean(setup.mods.point_blank_range0_active),
+        reaper_skill: setup.mods.reaper_skill || null,
+        is_noisy: Boolean(isNoisy),
+        ap_spent: spentPlan.ap_cost,
+        free_skill_id: spentPlan.skill_id,
+        target_zombie_ids: intent.target_zombie_ids || null,
+        priority_2_preference: intent.priority_2_preference || null,
+        initial_rolls: [...initialRawRolls],
+        current_rolls: rawRolls,
+        ammo_reroll_used: ammoRerolled,
+        ammo_reroll_equipment_id: ammoRerollEquipmentId,
+        lucky_reroll_used: luckyRerolled,
+      },
+      explodeSource
+    );
+  }
+
+  #finalizeAttackFromContext(ctx, explodeSource = null) {
+    const s = this.#state;
+    const survivor = s.survivors[ctx.survivor_id];
+    const rawRolls = [...ctx.current_rolls];
+    const rollBonus = ctx.roll_bonus || 0;
+    let rollCursor = rawRolls.length;
+    let explodingDiceAdded = 0;
+
+    if (ctx.explode_skills && ctx.explode_skills.length > 0) {
+      const multiplier = ctx.explode_skills.length;
       let pendingToCheck = [...rawRolls];
       while (pendingToCheck.length > 0 && explodingDiceAdded < MAX_EXPLODING_DICE) {
         // EXT-03 / F-ADJ-22: Modified roll reaching 6 (e.g. raw 5 + 1 = 6) triggers Roll 6: +1 die
@@ -549,7 +659,7 @@ export class CombatEngine {
         pendingToCheck = bonusRolls;
       }
       if (explodingDiceAdded > 0 && this.#skills) {
-        for (const skId of setup.mods.explode_skills) {
+        for (const skId of ctx.explode_skills) {
           this.#skills.emitTriggered(survivor.id, skId, 'COMBAT_EXPLODE_6', {
             extra_dice_rolled: explodingDiceAdded,
           });
@@ -558,81 +668,81 @@ export class CombatEngine {
     }
 
     const modifiedRolls = rawRolls.map((r) => Math.min(6, r + rollBonus));
-    const hits = modifiedRolls.filter((r) => r >= setup.profile.accuracy).length;
+    const hits = modifiedRolls.filter((r) => r >= ctx.accuracy).length;
     const misses = modifiedRolls.length - hits;
-    const damage = setup.effectiveDamage;
+    const damage = ctx.effective_damage;
 
     this.#bus.emit(EVENTS.COMBAT_ATTACK_RESOLVED, {
       survivor_id: survivor.id,
-      action_type: actionType,
-      mode: setup.mode,
-      target_zone_id: setup.targetZoneId,
-      weapon_ids: setup.selectedWeapons.map((w) => w.id),
-      weapon_instance_ids: setup.selectedWeapons.map((w) => w.instance_id),
+      action_type: ctx.action_type,
+      mode: ctx.mode,
+      target_zone_id: ctx.target_zone_id,
+      weapon_ids: [...ctx.weapon_ids],
+      weapon_instance_ids: [...ctx.weapon_instance_ids],
+      initial_rolls: [...ctx.initial_rolls],
       raw_rolls: rawRolls,
       rolls: modifiedRolls,
       roll_bonus: rollBonus,
-      ammo_rerolled: ammoRerolled,
-      ammo_reroll_equipment_id: ammoRerollEquipmentId,
-      lucky_rerolled: luckyRerolled,
+      ammo_rerolled: Boolean(ctx.ammo_reroll_used),
+      ammo_reroll_equipment_id: ctx.ammo_reroll_equipment_id || null,
+      lucky_rerolled: Boolean(ctx.lucky_reroll_used),
       exploding_dice_added: explodingDiceAdded,
-      accuracy: setup.profile.accuracy,
+      accuracy: ctx.accuracy,
       damage,
       hits,
       misses,
-      noisy: isNoisy,
-      point_blank_range0: setup.mods.point_blank_range0_active,
+      noisy: Boolean(ctx.is_noisy),
+      point_blank_range0: Boolean(ctx.point_blank_range0_active),
     });
 
     // 4. Resolve Hits & Friendly Fire
-    // Free Target Selection (Melee / Point-Blank Range 0 / Marksman / Sniper): bypass Shield-Wall & ZERO Friendly Fire!
-    if (setup.mods.free_target_selection) {
+    if (ctx.free_target_selection) {
       const kills = this.#resolveFreeTargetHits(
         survivor,
-        setup.targetZoneId,
+        ctx.target_zone_id,
         hits,
         damage,
-        intent.target_zombie_ids,
-        setup.mods.reaper_skill
+        ctx.target_zombie_ids,
+        ctx.reaper_skill
       );
       if (this.#skills) {
-        this.#skills.onCombatKillsResolved(survivor, setup.mode, kills.length);
+        this.#skills.onCombatKillsResolved(survivor, ctx.mode, kills.length);
       }
       this.#drainPostCombatInterrupts();
       return {
-        action: actionType,
-        target_zone_id: setup.targetZoneId,
+        action: ctx.action_type,
+        target_zone_id: ctx.target_zone_id,
+        initial_rolls: [...ctx.initial_rolls],
         raw_rolls: rawRolls,
         rolls: modifiedRolls,
-        ammo_rerolled: ammoRerolled,
-        ammo_reroll_equipment_id: ammoRerollEquipmentId,
-        lucky_rerolled: luckyRerolled,
+        ammo_rerolled: Boolean(ctx.ammo_reroll_used),
+        ammo_reroll_equipment_id: ctx.ammo_reroll_equipment_id || null,
+        lucky_rerolled: Boolean(ctx.lucky_reroll_used),
         exploding_dice_added: explodingDiceAdded,
         hits,
         misses,
         damage,
         kills,
         friendly_fire_triggered: false,
-        point_blank_range0: setup.mods.point_blank_range0_active,
-        ap_spent: spentPlan.ap_cost,
-        free_skill_id: spentPlan.skill_id,
+        point_blank_range0: Boolean(ctx.point_blank_range0_active),
+        ap_spent: ctx.ap_spent,
+        free_skill_id: ctx.free_skill_id,
       };
     }
 
-    // Ranged / Magic (obeys Shield-Wall priority; honors Steady Hand & Low Profile for Friendly Fire)
     s.pending_combat_context = {
       type: 'RANGED_COMBAT',
       attacker_id: survivor.id,
-      action_type: actionType,
-      mode: setup.mode,
-      target_zone_id: setup.targetZoneId,
+      action_type: ctx.action_type,
+      mode: ctx.mode,
+      target_zone_id: ctx.target_zone_id,
       remaining_hits: hits,
       misses,
       damage,
       sniper: false,
-      exempt_friendly_fire: Boolean(setup.mods.exempt_friendly_fire),
-      priority_2_preference: intent.priority_2_preference || null,
-      reaper_skill: setup.mods.reaper_skill,
+      exempt_friendly_fire: Boolean(ctx.exempt_friendly_fire),
+      priority_2_preference: ctx.priority_2_preference || null,
+      reaper_skill: ctx.reaper_skill,
       reaper_used: false,
       kills: [],
       absorbed_hits: 0,
@@ -640,19 +750,20 @@ export class CombatEngine {
 
     const combatRes = this.#continueRangedCombat();
     return {
-      action: actionType,
-      target_zone_id: setup.targetZoneId,
+      action: ctx.action_type,
+      target_zone_id: ctx.target_zone_id,
+      initial_rolls: [...ctx.initial_rolls],
       raw_rolls: rawRolls,
       rolls: modifiedRolls,
-      ammo_rerolled: ammoRerolled,
-      ammo_reroll_equipment_id: ammoRerollEquipmentId,
-      lucky_rerolled: luckyRerolled,
+      ammo_rerolled: Boolean(ctx.ammo_reroll_used),
+      ammo_reroll_equipment_id: ctx.ammo_reroll_equipment_id || null,
+      lucky_rerolled: Boolean(ctx.lucky_reroll_used),
       exploding_dice_added: explodingDiceAdded,
       hits,
       misses,
       damage,
-      ap_spent: spentPlan.ap_cost,
-      free_skill_id: spentPlan.skill_id,
+      ap_spent: ctx.ap_spent,
+      free_skill_id: ctx.free_skill_id,
       ...combatRes,
     };
   }
@@ -1376,6 +1487,30 @@ export class CombatEngine {
           let failedIndices = rolls.map((r, i) => (r < saveTarget ? i : -1)).filter((i) => i !== -1);
 
           if (hasShieldReroll && failedIndices.length > 0) {
+            if (entry.interactive_reroll === true && !entry.shield_reroll_resolved) {
+              entry.rolls = [...rolls];
+              entry.initial_rolls = [...rolls];
+              entry.save_target = saveTarget;
+              entry.armor_roll_bonus = rollBonus;
+              entry.failed_indices = [...failedIndices];
+              entry.unblocked_hits = failedIndices.length;
+              entry.remaining_wounds = entry.unblocked_hits * entry.damage_per_hit;
+              entry.stage = 'SHIELD_REROLL_WAIT';
+              this.#sm.openPendingInput(
+                PENDING_INPUT_TYPES.ARMOR_DEFENSE_CHOICE,
+                {
+                  stage: 'SHIELD_REROLL',
+                  survivor_id: sv.id,
+                  current_rolls: [...rolls],
+                  save_target: saveTarget,
+                  failed_indices: [...failedIndices],
+                  unblocked_hits: failedIndices.length,
+                  damage_per_hit: entry.damage_per_hit,
+                },
+                entry.caller_state
+              );
+              return;
+            }
             const rerolls = this.#rollDice(failedIndices.length, entry.reroll_dice);
             failedIndices.forEach((idx, rIdx) => {
               rolls[idx] = Math.min(6, rerolls[rIdx] + rollBonus);
@@ -1451,6 +1586,7 @@ export class CombatEngine {
       damage_per_hit: entry.damage_per_hit,
       tough_absorbed: entry.tough_absorbed,
       armor_choice: entry.armor_choice,
+      save_target: entry.save_target ?? null,
       rolls: entry.rolls,
       unblocked_hits: entry.unblocked_hits,
       discarded_card_ids: entry.discarded_card_ids,
@@ -1489,8 +1625,24 @@ export class CombatEngine {
         throw new Error(`INVALID_ARMOR_CHOICE: Expected BODY_ARMOR_WITH_REROLL or SHIELD_VALUE_NO_REROLL.`);
       }
       entry.armor_choice = choice;
+      if (response.interactive_reroll === true) entry.interactive_reroll = true;
       if (Array.isArray(response.dice_rolls)) entry.dice_rolls = [...response.dice_rolls];
       if (Array.isArray(response.reroll_dice)) entry.reroll_dice = [...response.reroll_dice];
+    } else if (pendingStage === 'SHIELD_REROLL') {
+      entry.shield_reroll_resolved = true;
+      if (response.use_shield_reroll) {
+        const bonus = entry.armor_roll_bonus || 0;
+        const failed = Array.isArray(entry.failed_indices) ? entry.failed_indices : [];
+        const rerolls = this.#rollDice(failed.length, response.dice_rolls);
+        const nextRolls = [...(entry.rolls || [])];
+        failed.forEach((idx, rIdx) => {
+          nextRolls[idx] = Math.min(6, rerolls[rIdx] + bonus);
+        });
+        entry.rolls = nextRolls;
+        entry.unblocked_hits = nextRolls.filter((r) => r < entry.save_target).length;
+        entry.remaining_wounds = entry.unblocked_hits * entry.damage_per_hit;
+      }
+      entry.stage = 'LUCKY_CHECK';
     } else if (pendingStage === 'LUCKY_REROLL') {
       entry.lucky_resolved = true;
       if (response.use_lucky) {
@@ -1804,6 +1956,76 @@ export class CombatEngine {
     const ctx = s.pending_combat_context;
     if (!ctx) {
       return this.#sm.resolvePendingInput(response);
+    }
+
+    if (ctx.type === 'ATTACK_REROLL') {
+      const choice = response?.reroll_choice;
+      if (choice !== 'KEEP' && choice !== 'AMMO_REROLL' && choice !== 'LUCKY_REROLL') {
+        throw new Error(
+          `INVALID_REROLL_CHOICE: Expected "KEEP", "AMMO_REROLL", or "LUCKY_REROLL", got "${choice}".`
+        );
+      }
+      if (choice === 'AMMO_REROLL') {
+        if (!ctx.eligible_ammo_equip || ctx.ammo_reroll_used) {
+          throw new Error('AMMO_REROLL_UNAVAILABLE: No unused ammo reroll equipment available.');
+        }
+        const newRaw = this.#rollDice(ctx.total_dice, response.dice_rolls, 0);
+        ctx.current_rolls = [...newRaw];
+        ctx.ammo_reroll_used = true;
+        ctx.ammo_reroll_equipment_id = ctx.eligible_ammo_equip;
+      } else if (choice === 'LUCKY_REROLL') {
+        if (!ctx.has_lucky || ctx.lucky_reroll_used) {
+          throw new Error('LUCKY_REROLL_UNAVAILABLE: Lucky attack reroll is unavailable or already used.');
+        }
+        const newRaw = this.#rollDice(ctx.total_dice, response.dice_rolls, 0);
+        ctx.current_rolls = [...newRaw];
+        ctx.lucky_reroll_used = true;
+        this.#skills?.emitTriggered(ctx.survivor_id, 'lucky', 'COMBAT_ATTACK_REROLL', {
+          action_type: ctx.action_type,
+          rerolled_dice: [...newRaw],
+        });
+      }
+
+      const resolved = this.#sm.resolvePendingInput(response);
+      const canStillAmmo = Boolean(ctx.eligible_ammo_equip && !ctx.ammo_reroll_used);
+      const canStillLucky = Boolean(ctx.has_lucky && !ctx.lucky_reroll_used);
+
+      if (choice !== 'KEEP' && (canStillAmmo || canStillLucky)) {
+        const previewRolls = ctx.current_rolls.map((r) => Math.min(6, r + (ctx.roll_bonus || 0)));
+        const currentHits = previewRolls.filter((r) => r >= ctx.accuracy).length;
+        this.#sm.openPendingInput(
+          PENDING_INPUT_TYPES.COMBAT_TACTIC_CHOICE,
+          {
+            subtype: 'ATTACK_REROLL_CHOICE',
+            survivor_id: ctx.survivor_id,
+            target_zone_id: ctx.target_zone_id,
+            action_type: ctx.action_type,
+            weapon_ids: [...ctx.weapon_ids],
+            initial_rolls: [...ctx.initial_rolls],
+            current_rolls: [...ctx.current_rolls],
+            accuracy: ctx.accuracy,
+            roll_bonus: ctx.roll_bonus || 0,
+            current_hits: currentHits,
+            eligible_ammo_equip: ctx.eligible_ammo_equip,
+            has_lucky: ctx.has_lucky,
+            ammo_reroll_used: ctx.ammo_reroll_used,
+            lucky_reroll_used: ctx.lucky_reroll_used,
+          },
+          s.current_phase
+        );
+        return {
+          ...resolved,
+          paused: true,
+          pending_type: PENDING_INPUT_TYPES.COMBAT_TACTIC_CHOICE,
+          subtype: 'ATTACK_REROLL_CHOICE',
+          current_rolls: [...ctx.current_rolls],
+        };
+      }
+
+      const savedCtx = ctx;
+      s.pending_combat_context = null;
+      const combatRes = this.#finalizeAttackFromContext(savedCtx, response.explode_dice || null);
+      return { ...resolved, combat: combatRes };
     }
 
     if (ctx.type === 'RANGED_COMBAT') {

@@ -277,6 +277,17 @@ export class VfxController {
   playDragonFireExplosion(zoneId, killsCount = 0) {
     this.triggerScreenShake();
     this.playZonePulse(zoneId, 'dragon-fire');
+    const vfxLayer = this.mapRenderer?.getVfxLayer?.();
+    const zoneEl = this.mapRenderer?.zonesLayer?.querySelector?.(`[data-zone-id="${zoneId}"]`);
+    if (vfxLayer && zoneEl) {
+      const burst = el('div', 'vfx-dragon-fire-zone');
+      burst.style.left = zoneEl.style.left;
+      burst.style.top = zoneEl.style.top;
+      burst.style.width = zoneEl.style.width;
+      burst.style.height = zoneEl.style.height;
+      vfxLayer.appendChild(burst);
+      setTimeout(() => burst.remove(), Math.round(1100 / this.speedMultiplier));
+    }
     this.spawnZonePopText(zoneId, `🔥 龍火爆燃（擊殺 ${killsCount}）`, 'fire');
     return Promise.resolve();
   }

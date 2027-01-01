@@ -52,6 +52,7 @@ export class MapRenderer {
     onZoneClick = null,
     onDoorClick = null,
     onSurvivorClick = null,
+    onSpawnTokenClick = null,
     onCameraChange = null,
   }) {
     this.viewportEl = viewportEl;
@@ -62,6 +63,7 @@ export class MapRenderer {
     this.onZoneClick = onZoneClick;
     this.onDoorClick = onDoorClick;
     this.onSurvivorClick = onSurvivorClick;
+    this.onSpawnTokenClick = onSpawnTokenClick;
     this.onCameraChange = onCameraChange;
 
     this.boardWidth = TILE_PX * 2;
@@ -565,6 +567,11 @@ export class MapRenderer {
     const cols = Math.max(1, snap.grid_size?.cols || 2);
     const legalMoves = new Set(viewOptions.legalMoves || []);
     const combatTargets = new Set(viewOptions.combatTargets || []);
+    const mapTargetZones = new Set(viewOptions.mapTargetZones || []);
+    const mapSourceZones = new Set(viewOptions.mapSourceZones || []);
+    const roomOrderNumbers = viewOptions.roomOrderNumbers instanceof Map ? viewOptions.roomOrderNumbers : null;
+    const removableSpawnTokenIds = new Set(viewOptions.removableSpawnTokenIds || []);
+    const targetableSurvivorIds = new Set(viewOptions.targetableSurvivorIds || []);
     const openableDoorIds = new Set(viewOptions.openableDoorIds || []);
     const selectedZoneId = viewOptions.selectedZoneId || null;
     const activeSurvivorId = snap.active_survivor_id || null;
@@ -609,11 +616,20 @@ export class MapRenderer {
       }
       if (legalMoves.has(zone.zone_id)) zoneEl.classList.add('is-legal-move');
       if (combatTargets.has(zone.zone_id)) zoneEl.classList.add('is-combat-target');
+      if (mapTargetZones.has(zone.zone_id)) zoneEl.classList.add('is-map-target');
+      if (mapSourceZones.has(zone.zone_id)) zoneEl.classList.add('is-map-source');
       if (selectedZoneId === zone.zone_id) zoneEl.classList.add('is-selected-zone');
       if (snap.loud_zone_id === zone.zone_id) zoneEl.classList.add('is-loud-zone');
-      if (zone.has_dragon_bile) zoneEl.classList.add('has-dragon-bile');
-      if ((snap.dragon_fire_zones_triggered || []).includes(zone.zone_id)) {
-        zoneEl.classList.add('has-dragon-fire');
+      if (zone.has_dragon_bile) {
+        zoneEl.classList.add('has-dragon-bile');
+        zoneEl.appendChild(el('div', 'dragon-bile-floor'));
+      }
+      if (snap.exit_zone_id === zone.zone_id) {
+        zoneEl.classList.add('is-exit-zone');
+        zoneEl.appendChild(el('span', 'exit-zone-badge', 'EXIT 撤離'));
+      }
+      if (roomOrderNumbers && roomOrderNumbers.has(zone.zone_id)) {
+        zoneEl.appendChild(el('span', 'room-order-badge', String(roomOrderNumbers.get(zone.zone_id))));
       }
 
       zoneEl.addEventListener('click', (ev) => {
@@ -626,17 +642,34 @@ export class MapRenderer {
 
     this._lastSnapMeta = { zoneCenters, tilePx: TILE_PX };
 
-    // 2. Doors (Standard, Blue/Green Locked Doors, Yellow/Violet Vault Doors — Real Drive PNGs)
+    // 2. Doors (Standard, Blue/Green Locked Doors, Yellow/Violet Vault Doors + Vault Visual Link)
     for (const door of Object.values(snap.doors || {})) {
       const a = zoneCenters.get(door.zone_a);
       const b = zoneCenters.get(door.zone_b);
       if (!a || !b) continue;
       const isVault = door.edge_type === 'VAULT_DOOR';
+      const vaultZoneId = isVault
+        ? (door.zone_a.startsWith('vault:') ? door.zone_a : door.zone_b)
+        : null;
       const mx = isVault ? (door.zone_a.startsWith('vault:') ? b.x : a.x) : (a.x + b.x) / 2;
       const my = isVault ? (door.zone_a.startsWith('vault:') ? b.y - 26 : a.y - 26) : (a.y + b.y) / 2;
       const vaultColor = isVault
         ? (door.zone_a.startsWith('vault:') ? door.zone_a.slice(6) : door.zone_b.slice(6))
         : null;
+
+      if (isVault && vaultZoneId && zoneCenters.has(vaultZoneId)) {
+        const vp = zoneCenters.get(vaultZoneId);
+        const dx = vp.x - mx;
+        const dy = vp.y - my;
+        const dist = Math.hypot(dx, dy);
+        const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
+        const link = el('div', `vault-link-line vault-${vaultColor || 'yellow'}`);
+        link.style.left = `${mx}px`;
+        link.style.top = `${my}px`;
+        link.style.width = `${Math.max(12, dist)}px`;
+        link.style.transform = `rotate(${angle}deg)`;
+        this.doorsLayer.appendChild(link);
+      }
 
       const btn = el('button', 'map-door-btn');
       btn.type = 'button';
@@ -673,7 +706,7 @@ export class MapRenderer {
       this.doorsLayer.appendChild(btn);
     }
 
-    // 3. Zone Tokens (Start, Exit, Spawn/Necro Spawn, Objectives, Noise, Dragon Bile, Dragon Fire)
+    // 3. Zone Tokens (Start, Exit, Spawn/Necro Spawn, Objectives, Noise)
     const tokensByZone = new Map();
     const pushToken = (zoneId, tokenSpec) => {
       if (!zoneId || !zoneCenters.has(zoneId)) return;
@@ -697,6 +730,7 @@ export class MapRenderer {
             : 'red_spawn';
       pushToken(sp.zone_id, {
         kind,
+        tokenId: sp.token_id || sp.id || null,
         label: sp.is_active ? (sp.is_necromancer_token ? '死靈生怪點' : '生怪點') : '未啟用',
         inactive: !sp.is_active,
       });
@@ -714,12 +748,6 @@ export class MapRenderer {
       if ((zone.noise_tokens || 0) > 0) {
         pushToken(zone.zone_id, { kind: 'noise', count: zone.noise_tokens, label: `噪音 ${zone.noise_tokens}` });
       }
-      if (zone.has_dragon_bile) {
-        pushToken(zone.zone_id, { kind: 'dragon_bile', label: '龍膽油' });
-      }
-      if ((snap.dragon_fire_zones_triggered || []).includes(zone.zone_id)) {
-        pushToken(zone.zone_id, { kind: 'dragon_fire', label: '龍火' });
-      }
     }
 
     for (const [zoneId, list] of tokensByZone.entries()) {
@@ -727,9 +755,21 @@ export class MapRenderer {
       list.forEach((tk, idx) => {
         const offsetX = ((idx % 3) - 1) * 28;
         const offsetY = Math.floor(idx / 3) * 26 - 36;
-        const node = el('div', `map-token token-${tk.kind}${tk.inactive ? ' is-inactive' : ''}`);
+        const isRemovable = Boolean(tk.tokenId && removableSpawnTokenIds.has(tk.tokenId));
+        const node = el(
+          'div',
+          `map-token token-${tk.kind}${tk.inactive ? ' is-inactive' : ''}${isRemovable ? ' is-removable-spawn' : ''}`
+        );
         node.style.left = `${c.x + offsetX}px`;
         node.style.top = `${c.y + offsetY}px`;
+        if (tk.tokenId) node.dataset.spawnTokenId = tk.tokenId;
+        if (isRemovable) {
+          node.title = '點擊移除此生怪點';
+          node.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            this.onSpawnTokenClick?.(tk.tokenId);
+          });
+        }
         const img = el('img', 'map-token-img');
         img.alt = tk.label || tk.kind;
         const asset =
@@ -836,6 +876,7 @@ export class MapRenderer {
         anchor.classList.toggle('is-inspected', isInspected);
         anchor.classList.toggle('is-done', isDone);
         anchor.classList.toggle('is-rotten', Boolean(sv.rotten_active));
+        anchor.classList.toggle('is-targetable-survivor', targetableSurvivorIds.has(sv.id));
 
         const billboard = anchor.querySelector('.survivor-billboard');
         if (billboard) {
