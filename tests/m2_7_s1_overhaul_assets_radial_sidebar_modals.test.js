@@ -121,5 +121,5 @@ test('M2-7-04: S1 SVG steel-blue radial menu, pure card-face 8-slot sidebar (no 
   assert.match(css, /\.modal-footer-row,\s*\.modal-btn-row\s*\{[^}]*flex-shrink:\s*0;[^}]*position:\s*sticky;[^}]*bottom:\s*0;/s);
 
   const swSrc = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.match(swSrc, /CACHE_NAME\s*=\s*['"]zombicide-fantasy-v[6-9]['"]/);
+  assert.match(swSrc, /CACHE_NAME\s*=\s*['"]zombicide-fantasy-v(?:[6-9]|[1-9]\d+)['"]/);
 });

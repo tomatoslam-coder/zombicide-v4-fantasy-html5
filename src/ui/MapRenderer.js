@@ -210,8 +210,29 @@ export class MapRenderer {
     }
   }
 
+  resetPointerState() {
+    if (this._activePointers) {
+      for (const pid of this._activePointers.keys()) {
+        try {
+          this.viewportEl?.releasePointerCapture?.(pid);
+        } catch {
+          // ignore release error
+        }
+      }
+      this._activePointers.clear();
+    }
+    this._pinch = null;
+    this._drag = null;
+  }
+
   _bindInteractions() {
     if (!this.viewportEl) return;
+
+    const DRAG_THRESHOLD_PX = 8;
+    const PINCH_MIN_START_DIST = 32;
+    const PINCH_DEADZONE_PX = 6;
+    const PINCH_MAX_STEP_RATIO = 1.6;
+    const STALE_POINTER_MS = 8000;
 
     this.viewportEl.addEventListener(
       'wheel',
@@ -223,13 +244,58 @@ export class MapRenderer {
       { passive: false }
     );
 
+    // Suppress accidental clicks on zones/doors/standees right after a drag (>8px) or pinch
+    this.viewportEl.addEventListener(
+      'click',
+      (ev) => {
+        if (Date.now() < (this._suppressZoneClickUntil || 0)) {
+          ev.stopPropagation();
+          ev.preventDefault();
+        }
+      },
+      true
+    );
+
     this._activePointers = new Map();
     this._pinch = null;
 
+    const initPinchFromActive = () => {
+      const pts = [...this._activePointers.values()];
+      if (pts.length < 2) {
+        this._pinch = null;
+        return;
+      }
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      const rect = this.viewportEl.getBoundingClientRect();
+      const midX = (pts[0].x + pts[1].x) / 2 - rect.left;
+      const midY = (pts[0].y + pts[1].y) / 2 - rect.top;
+      this._pinch = {
+        startDist: dist,
+        lastDist: dist,
+        engaged: false,
+        origZoom: this.camera.zoom,
+        origCenterX: this.camera.panX + this.boardWidth / 2,
+        origCenterY: this.camera.panY + this.boardHeight / 2,
+        startMidX: midX,
+        startMidY: midY,
+      };
+    };
+
     this.viewportEl.addEventListener('pointerdown', (ev) => {
       if (ev.pointerType === 'mouse' && ev.button !== 0) return;
-      if (ev.target.closest('button, .map-door-btn, .survivor-standee')) return;
-      this._activePointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      const now = Date.now();
+      // Prune orphaned pointers left behind by interrupted OS gestures
+      for (const [pid, pt] of this._activePointers.entries()) {
+        if (now - (pt.ts || 0) > STALE_POINTER_MS) {
+          this._activePointers.delete(pid);
+        }
+      }
+      if (ev.pointerType === 'mouse' && ev.isPrimary && this._activePointers.size > 0) {
+        this._activePointers.clear();
+        this._pinch = null;
+      }
+
+      this._activePointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY, ts: now });
 
       if (this._activePointers.size === 1) {
         this._pinch = null;
@@ -244,7 +310,7 @@ export class MapRenderer {
         };
       } else if (this._activePointers.size === 2) {
         this._drag = null;
-        this._suppressZoneClickUntil = Date.now() + 300;
+        this._suppressZoneClickUntil = now + 350;
         for (const pid of this._activePointers.keys()) {
           try {
             this.viewportEl.setPointerCapture?.(pid);
@@ -252,31 +318,75 @@ export class MapRenderer {
             // ignore capture error
           }
         }
-        const pts = [...this._activePointers.values()];
-        const rect = this.viewportEl.getBoundingClientRect();
-        const midX = (pts[0].x + pts[1].x) / 2 - rect.left;
-        const midY = (pts[0].y + pts[1].y) / 2 - rect.top;
-        this._pinch = {
-          startDist: Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y)),
-          origZoom: this.camera.zoom,
-          origCenterX: this.camera.panX + this.boardWidth / 2,
-          origCenterY: this.camera.panY + this.boardHeight / 2,
-          startMidX: midX,
-          startMidY: midY,
-        };
+        initPinchFromActive();
+      } else {
+        // 3+ touches: reset pinch to avoid erratic jump
+        this._drag = null;
+        this._pinch = null;
       }
     });
 
     this.viewportEl.addEventListener('pointermove', (ev) => {
       if (!this._activePointers.has(ev.pointerId)) return;
-      this._activePointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      const now = Date.now();
+      this._activePointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY, ts: now });
 
-      if (this._activePointers.size === 2 && this._pinch) {
+      if (this._activePointers.size === 2) {
+        if (!this._pinch) {
+          initPinchFromActive();
+        }
         const pts = [...this._activePointers.values()];
         const rect = this.viewportEl.getBoundingClientRect();
         const curMidX = (pts[0].x + pts[1].x) / 2 - rect.left;
         const curMidY = (pts[0].y + pts[1].y) / 2 - rect.top;
-        const curDist = Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
+        const curDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+
+        // Wait until fingers are at least PINCH_MIN_START_DIST apart before locking pinch baseline
+        if (this._pinch.startDist < PINCH_MIN_START_DIST) {
+          if (curDist >= PINCH_MIN_START_DIST) {
+            this._pinch.startDist = curDist;
+            this._pinch.lastDist = curDist;
+            this._pinch.origZoom = this.camera.zoom;
+            this._pinch.origCenterX = this.camera.panX + this.boardWidth / 2;
+            this._pinch.origCenterY = this.camera.panY + this.boardHeight / 2;
+            this._pinch.startMidX = curMidX;
+            this._pinch.startMidY = curMidY;
+          }
+          return;
+        }
+
+        if (curDist < PINCH_MIN_START_DIST) return;
+
+        // Deadzone threshold to prevent jitter / sudden zoom burst on touch start
+        if (!this._pinch.engaged) {
+          if (Math.abs(curDist - this._pinch.startDist) < PINCH_DEADZONE_PX) {
+            return;
+          }
+          this._pinch.engaged = true;
+          this._pinch.startDist = curDist;
+          this._pinch.lastDist = curDist;
+          this._pinch.origZoom = this.camera.zoom;
+          this._pinch.origCenterX = this.camera.panX + this.boardWidth / 2;
+          this._pinch.origCenterY = this.camera.panY + this.boardHeight / 2;
+          this._pinch.startMidX = curMidX;
+          this._pinch.startMidY = curMidY;
+          return;
+        }
+
+        const stepRatio = curDist / Math.max(PINCH_MIN_START_DIST, this._pinch.lastDist || curDist);
+        if (stepRatio > PINCH_MAX_STEP_RATIO || stepRatio < 1 / PINCH_MAX_STEP_RATIO) {
+          // Guard against dropped-frame spike: re-anchor smoothly instead of exploding zoom
+          this._pinch.startDist = curDist;
+          this._pinch.lastDist = curDist;
+          this._pinch.origZoom = this.camera.zoom;
+          this._pinch.origCenterX = this.camera.panX + this.boardWidth / 2;
+          this._pinch.origCenterY = this.camera.panY + this.boardHeight / 2;
+          this._pinch.startMidX = curMidX;
+          this._pinch.startMidY = curMidY;
+          return;
+        }
+        this._pinch.lastDist = curDist;
+
         const rawRatio = curDist / this._pinch.startDist;
         const nextZoom = clamp(this._pinch.origZoom * rawRatio, 0.22, 2.4);
         const effRatio = nextZoom / this._pinch.origZoom;
@@ -292,8 +402,10 @@ export class MapRenderer {
       if (this._drag && ev.pointerId === this._drag.pointerId) {
         const dx = ev.clientX - this._drag.startX;
         const dy = ev.clientY - this._drag.startY;
-        if (!this._drag.moved && (Math.abs(dx) > 5 || Math.abs(dy) > 5)) {
+        const dist = Math.hypot(dx, dy);
+        if (!this._drag.moved && dist > DRAG_THRESHOLD_PX) {
           this._drag.moved = true;
+          this._suppressZoneClickUntil = now + 350;
           if (!this._drag.captured) {
             this._drag.captured = true;
             try {
@@ -304,6 +416,7 @@ export class MapRenderer {
           }
         }
         if (this._drag.moved) {
+          this._suppressZoneClickUntil = now + 350;
           this.camera.panX = this._drag.origPanX + dx;
           this.camera.panY = this._drag.origPanY + dy;
           this.applyTransform();
@@ -316,7 +429,7 @@ export class MapRenderer {
       if (this._activePointers.size < 2) this._pinch = null;
       if (this._drag && ev.pointerId === this._drag.pointerId) {
         if (this._drag.moved) {
-          this._suppressZoneClickUntil = Date.now() + 250;
+          this._suppressZoneClickUntil = Date.now() + 300;
         }
         if (this._drag.captured) {
           try {
@@ -343,6 +456,15 @@ export class MapRenderer {
     this.viewportEl.addEventListener('pointerup', endPointer);
     this.viewportEl.addEventListener('pointercancel', endPointer);
     this.viewportEl.addEventListener('lostpointercapture', endPointer);
+
+    if (typeof window !== 'undefined' && window.addEventListener) {
+      window.addEventListener('blur', () => this.resetPointerState());
+    }
+    if (typeof document !== 'undefined' && document.addEventListener) {
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) this.resetPointerState();
+      });
+    }
   }
 
   _clampPan() {

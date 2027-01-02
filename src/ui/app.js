@@ -85,6 +85,74 @@ export function getRemovableSpawnTokenIds(pPayload) {
     .filter(Boolean);
 }
 
+const MOVE_UNDO_CLEAR_EVENTS = new Set([
+  EVENTS.COMBAT_ATTACK_RESOLVED,
+  EVENTS.COMBAT_FRIENDLY_FIRE,
+  EVENTS.DOOR_OPENED,
+  EVENTS.DOOR_OPEN_FAILED,
+  EVENTS.BUILDING_REVEALED,
+  EVENTS.SEARCH_RESOLVED,
+  EVENTS.ARMOR_ROLL_RESOLVED,
+  EVENTS.OBJECTIVE_TAKEN,
+  EVENTS.QUEST_OBJECTIVE_TAKEN,
+  EVENTS.QUEST_SPECIAL_RULE_TRIGGERED,
+  EVENTS.QUEST_DOOR_UNLOCKED,
+  EVENTS.QUEST_VAULT_UNLOCKED,
+  EVENTS.SURVIVOR_ACTIVATION_ENDED,
+  EVENTS.PHASE_CHANGED,
+  EVENTS.PENDING_INPUT_OPENED,
+  EVENTS.ZOMBIE_SPAWNED,
+  EVENTS.NECRO_SPAWNED,
+  EVENTS.ZOMBIE_EXTRA_ACTIVATION,
+  EVENTS.ZOMBIE_POOL_EXHAUSTED,
+  EVENTS.SURVIVOR_DIED,
+  EVENTS.SURVIVOR_LEVELED_UP,
+  EVENTS.SURVIVOR_ESCAPED,
+  EVENTS.ENCHANTMENT_CAST,
+  EVENTS.DRAGON_BILE_PLACED,
+  EVENTS.DRAGON_FIRE_IGNITED,
+  EVENTS.WEAPON_RELOADED,
+  EVENTS.INVENTORY_UPDATED,
+  EVENTS.NOISE_UPDATED,
+  EVENTS.GAME_VICTORY,
+  EVENTS.GAME_DEFEAT,
+]);
+
+/**
+ * M2-7 Task 5: Pure-MOVE-only UI Undo stack using engine.exportSavePayload() / loadFromSavePayload().
+ * Cleared immediately upon any dice roll, card draw, door open, objective reveal, end activation, phase change, or game over.
+ */
+export class MoveUndoManager {
+  constructor() {
+    this._stack = [];
+  }
+
+  canUndo() {
+    return this._stack.length > 0;
+  }
+
+  depth() {
+    return this._stack.length;
+  }
+
+  pushBeforeMove(savePayload) {
+    if (!savePayload) return;
+    this._stack.push(structuredClone(savePayload));
+  }
+
+  popSnapshot() {
+    return this._stack.pop() || null;
+  }
+
+  clear() {
+    this._stack.length = 0;
+  }
+
+  shouldClearOnEvent(evName) {
+    return MOVE_UNDO_CLEAR_EVENTS.has(evName);
+  }
+}
+
 /**
  * Pure Traditional Chinese EventBus log formatter.
  * Zero raw JSON, zero English event codes, zero internal zone/door/condition IDs.
@@ -114,8 +182,20 @@ export function formatEventLogZh(evName, payload = {}, snap = null) {
       return `${sv} 結束行動`;
     case EVENTS.SURVIVOR_MOVED:
       return `${sv} 移動至${zoneLabel}`;
-    case EVENTS.DOOR_OPENED:
+    case EVENTS.DOOR_OPENED: {
+      const rolls = Array.isArray(p.rolls) ? p.rolls : [];
+      if (rolls.length > 0) {
+        const req = p.accuracy != null ? `（需 ${p.accuracy}+）` : '';
+        return `${sv} 擲出 [${rolls.join(', ')}]${req}成功開啟房門`;
+      }
       return `${sv} 開啟房門`;
+    }
+    case EVENTS.DOOR_OPEN_FAILED: {
+      const rolls = Array.isArray(p.rolls) ? p.rolls : [];
+      const req = p.accuracy != null ? `（需 ${p.accuracy}+）` : '';
+      const noiseTxt = p.noise_added ? '，已增加噪音' : '';
+      return `${sv} 擲出 [${rolls.join(', ')}]${req}開門失敗${noiseTxt}`;
+    }
     case EVENTS.BUILDING_REVEALED:
       return `建築已揭露（共 ${(p.room_zone_ids || []).length || 1} 房）`;
     case EVENTS.SEARCH_RESOLVED: {
@@ -223,6 +303,7 @@ export class FantasyUiAdapter {
       EVENTS.SURVIVOR_ACTIVATION_ENDED,
       EVENTS.SURVIVOR_MOVED,
       EVENTS.DOOR_OPENED,
+      EVENTS.DOOR_OPEN_FAILED,
       EVENTS.BUILDING_REVEALED,
       EVENTS.SEARCH_RESOLVED,
       EVENTS.COMBAT_ATTACK_RESOLVED,
@@ -644,6 +725,7 @@ export async function mountFantasyApp() {
     moreSubmenu: document.getElementById('more-submenu'),
     combatBar: document.getElementById('combat-bar'),
     buildingOrderBar: document.getElementById('building-order-bar'),
+    doorRollToast: document.getElementById('door-roll-toast'),
   };
 
   // Prevent touch/pointer bleed-through on floating tactical HUD overlays
@@ -651,6 +733,20 @@ export async function mountFantasyApp() {
     hudEl?.addEventListener('pointerdown', (ev) => ev.stopPropagation());
     hudEl?.addEventListener('click', (ev) => ev.stopPropagation());
   }
+
+  let doorToastTimer = null;
+  const showDoorRollToast = (msg, isFailure = false) => {
+    if (!dom.doorRollToast || !msg) return;
+    dom.doorRollToast.textContent = msg;
+    dom.doorRollToast.classList.toggle('is-failure', isFailure);
+    dom.doorRollToast.hidden = false;
+    if (doorToastTimer) clearTimeout(doorToastTimer);
+    doorToastTimer = setTimeout(() => {
+      if (dom.doorRollToast) dom.doorRollToast.hidden = true;
+    }, 3200);
+  };
+
+  const moveUndo = new MoveUndoManager();
 
   const showBanner = (msg, isError = false) => {
     if (!dom.banner || !dom.bannerText) return;
@@ -1611,6 +1707,8 @@ export async function mountFantasyApp() {
       inspectedSurvivorId: inspectedId,
       availableActions,
       dashboard,
+      canUndoMove: moveUndo.canUndo(),
+      undoMoveCount: moveUndo.depth(),
     });
 
     renderTacticalBars(snap, availableActions);
@@ -1930,9 +2028,16 @@ export async function mountFantasyApp() {
 
       const avail = adapter.getAvailableActions(activeId);
       if ((avail.legal_moves || []).includes(zoneId)) {
-        safeRun(() => {
-          adapter.performAction({ type: ACTION_TYPES.MOVE, target_zone_id: zoneId });
-        });
+        const preMoveSave = adapter.exportSavePayload();
+        moveUndo.pushBeforeMove(preMoveSave);
+        try {
+          safeRun(() => {
+            adapter.performAction({ type: ACTION_TYPES.MOVE, target_zone_id: zoneId });
+          });
+        } catch (err) {
+          moveUndo.popSnapshot();
+          throw err;
+        }
       }
     },
     onDoorClick: (doorId) => {
@@ -2008,19 +2113,8 @@ export async function mountFantasyApp() {
         refreshMatchView();
         return;
       }
-      // Clicking a ready survivor in Players Phase activates them & opens the radial menu beside them
-      if (
-        snap.current_phase === PHASES.F_STATE_02_PLAYERS_PHASE &&
-        !snap.pending_input &&
-        !sv.has_activated_this_turn
-      ) {
-        uiState.selectedActionMode = null;
-        uiState.mapTargetMode = null;
-        uiState.radialDismissedFor = null;
-        uiState.radialAnchorPos = clickPos;
-        safeRun(() => adapter.activateSurvivor(svId));
-        return;
-      }
+      // M2-7 Task 4: Preview-before-lock — clicking an unactivated survivor when no one is active
+      // ONLY updates inspectedSurvivorId to preview equipment/HP/AP/skills; player clicks "▶ 開始行動" to lock in.
       refreshMatchView();
     },
   });
@@ -2296,16 +2390,32 @@ export async function mountFantasyApp() {
         return runZombiePhaseWithVfx();
       },
       onAdvanceEndPhase: () => {
+        moveUndo.clear();
         uiState.selectedActionMode = null;
         uiState.mapTargetMode = null;
         return safeRun(() => adapter.advanceEndPhase());
+      },
+      onUndoMove: () => {
+        const prevSave = moveUndo.popSnapshot();
+        if (!prevSave) return;
+        uiState.selectedActionMode = null;
+        uiState.mapTargetMode = null;
+        safeRun(() => adapter.loadFromSavePayload(prevSave));
       },
       onReopenPendingModal: () => refreshMatchView(),
     },
   });
 
   adapter.subscribeAll((evName, payload) => {
+    if (moveUndo.shouldClearOnEvent(evName)) {
+      moveUndo.clear();
+    }
     appendLog(evName, payload);
+    if (evName === EVENTS.DOOR_OPEN_FAILED) {
+      showDoorRollToast(formatEventLogZh(evName, payload, adapter.getSnapshot()), true);
+    } else if (evName === EVENTS.DOOR_OPENED && Array.isArray(payload?.rolls) && payload.rolls.length > 0) {
+      showDoorRollToast(formatEventLogZh(evName, payload, adapter.getSnapshot()), false);
+    }
     if (evName === EVENTS.ZOMBIE_MOVED) {
       if (isCapturingZombieMoves) {
         capturedZombieMoves.push({

@@ -132,7 +132,7 @@ test('M2-5-04: app.js subscribeAll tracks ENCHANTMENT_CAST, ARMOR_ROLL_RESOLVED,
   assert.ok(appSrc.includes('building-order-bar'));
 
   const swSrc = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.match(swSrc, /CACHE_NAME\s*=\s*['"]zombicide-fantasy-v[3-9]['"]/);
+  assert.match(swSrc, /CACHE_NAME\s*=\s*['"]zombicide-fantasy-v(?:[3-9]|[1-9]\d+)['"]/);
 
   // Verify FantasyUiAdapter boots cleanly
   const datasets = loadDatasetsFromDir(path.join(ROOT, 'data'));

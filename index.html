@@ -53,6 +53,9 @@
           </button>
         </div>
         <div id="title-boot-status" class="title-boot-status">載入遊戲資料中…</div>
+        <div id="title-version-badge" class="title-version-badge" aria-label="遊戲版本資訊">
+          版本：M2-7 · 更新時間：2027-01-02 21:55
+        </div>
       </section>
     </main>
 
@@ -111,6 +114,9 @@
           <button type="button" id="btn-toggle-log" class="hud-btn" aria-expanded="false">📜 紀錄</button>
           <button type="button" id="btn-toggle-system" class="hud-btn" aria-expanded="false">⚙ 系統</button>
         </div>
+
+        <!-- Non-Blocking Door Roll Feedback Toast -->
+        <div id="door-roll-toast" class="door-roll-toast" role="status" aria-live="polite" hidden></div>
 
         <!-- Steel-Blue Half-Fan Radial Action Menu (Beside Active Survivor) -->
         <div id="radial-menu" class="radial-menu" hidden></div>

@@ -174,6 +174,8 @@ export class SidebarRenderer {
     inspectedSurvivorId = null,
     availableActions = null,
     dashboard = null,
+    canUndoMove = false,
+    undoMoveCount = 0,
   }) {
     if (!this.scrollBodyEl || !this.pinnedFooterEl || !snap) return;
     this.scrollBodyEl.innerHTML = '';
@@ -203,7 +205,7 @@ export class SidebarRenderer {
     titleBtn.type = 'button';
     titleBtn.addEventListener('click', () => {
       this._questExpanded = !this._questExpanded;
-      this.render({ snap, questProgress, inspectedSurvivorId, availableActions, dashboard });
+      this.render({ snap, questProgress, inspectedSurvivorId, availableActions, dashboard, canUndoMove, undoMoveCount });
     });
     const dangerKey = String(snap.team_max_danger_level || 'BLUE').toLowerCase();
     titleRow.append(
@@ -337,17 +339,47 @@ export class SidebarRenderer {
       xpWrap.append(xpTrack, xpCaption, idBtn);
       dashCard.appendChild(xpWrap);
 
-      // Compact Turn CTA (Focus Radial Menu when active only)
+      // M2-7 Task 4: Preview-before-lock Start Action CTA (when no survivor is locked yet)
+      if (
+        snap.current_phase === PHASES.F_STATE_02_PLAYERS_PHASE &&
+        !snap.active_survivor_id &&
+        !snap.pending_input &&
+        inspected.is_alive &&
+        !inspected.has_activated_this_turn
+      ) {
+        const startActBtn = el('button', 'btn-primary-sm sb-start-turn-btn', '▶ 開始行動');
+        startActBtn.type = 'button';
+        startActBtn.dataset.cta = 'start-survivor-turn';
+        startActBtn.dataset.survivorId = inspected.id;
+        startActBtn.addEventListener('click', () => this.handlers.onActivateSurvivor?.(inspected.id));
+        dashCard.appendChild(startActBtn);
+      }
+
+      // Compact Turn CTA (Focus Radial Menu + M2-7 Task 5 Move-Only Undo when active)
       if (
         availableActions?.is_active_turn &&
         inspected.id === snap.active_survivor_id &&
         !snap.pending_input
       ) {
+        const ctaRow = el('div', 'sb-cta-row');
         const focusRadialBtn = el('button', 'btn-secondary-sm sb-turn-cta', '🎯 行動選單');
         focusRadialBtn.type = 'button';
         focusRadialBtn.dataset.cta = 'focus-radial';
         focusRadialBtn.addEventListener('click', () => this.handlers.onFocusRadialMenu?.());
-        dashCard.appendChild(focusRadialBtn);
+        ctaRow.appendChild(focusRadialBtn);
+
+        if (canUndoMove) {
+          const undoBtn = el(
+            'button',
+            'btn-secondary-sm sb-undo-move-btn',
+            undoMoveCount > 1 ? `↩ 回退一步 (${undoMoveCount})` : '↩ 回退一步'
+          );
+          undoBtn.type = 'button';
+          undoBtn.dataset.cta = 'undo-move';
+          undoBtn.addEventListener('click', () => this.handlers.onUndoMove?.());
+          ctaRow.appendChild(undoBtn);
+        }
+        dashCard.appendChild(ctaRow);
 
         const enchantAct = (availableActions.actions || []).find((a) => a.type === ACTION_TYPES.ENCHANT);
         const enchCards = resolveEnchantmentCards(inspected, enchantAct);
