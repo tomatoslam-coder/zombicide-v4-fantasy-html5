@@ -187,11 +187,12 @@ describe('M1-2-03: OPEN_DOOR + INT_BUILDING_SPAWN + ROOM_ORDER_CHOICE + PATCH-F0
         open_door_noisy: true,
       },
     ];
-    // Put a NECROMANCER card on top of zombie_deck to verify INT_NECROMANCER_EVENT push!
+    // Put a NECROMANCER card on top of zombie_deck to verify M2-6 real Necromancer spawn + token + bonus draw
     const necroCard = datasets.spawn.cards.find((c) => c.card_type === 'NECROMANCER');
     const stdCard = datasets.spawn.cards.find((c) => c.card_type === 'SPAWN');
     save.state.decks.zombie_deck = [
       structuredClone(necroCard),
+      structuredClone(stdCard), // bonus draw for Necromancer room
       ...multiBuilding.room_zone_ids.map(() => structuredClone(stdCard)),
     ];
     engine.loadFromSavePayload(save);
@@ -209,9 +210,14 @@ describe('M1-2-03: OPEN_DOOR + INT_BUILDING_SPAWN + ROOM_ORDER_CHOICE + PATCH-F0
     });
     assert.equal(resolved.spawn_results[0].zone_id, reversedOrder[0]);
     assert.equal(resolved.spawn_results[0].card_type, 'NECROMANCER');
-    // INT_NECROMANCER_EVENT was pushed onto INT_STACK
+    assert.equal(resolved.spawn_results[0].spawned, 1);
+    // Real Necromancer + Necromancer spawn token placed in reversedOrder[0]
+    const postNecroSnap = engine.getSnapshot();
     assert.ok(
-      engine.getSnapshot().interrupt_stack.some((f) => f.type === INTERRUPT_TYPES.INT_NECROMANCER_EVENT)
+      Object.values(postNecroSnap.zombies).some((z) => z.zone_id === reversedOrder[0] && z.type === 'necromancer')
+    );
+    assert.ok(
+      (postNecroSnap.active_spawn_tokens || []).some((t) => t.zone_id === reversedOrder[0] && t.is_necro_spawn)
     );
 
     // Pop remaining interrupts cleanly and verify Vault door opening NEVER spawns

@@ -1537,12 +1537,72 @@ export class ActionEngine {
 
       for (const card of nonDouble) {
         if (card.card_type === 'NECROMANCER') {
-          this.#sm.pushInterrupt(
-            INTERRUPT_TYPES.INT_NECROMANCER_EVENT,
-            { zone_id: roomId, card_id: card.id, source: 'INT_BUILDING_SPAWN' },
-            PHASES.ACT_LOOP
-          );
-          results.push({ zone_id: roomId, card_id: card.id, card_type: 'NECROMANCER', spawned: 0 });
+          if ((s.miniature_pool.necromancer || 0) > 0) {
+            s.miniature_pool.necromancer -= 1;
+            s.zombie_seq += 1;
+            const zid = `z_necromancer_${s.zombie_seq}`;
+            s.zombies[zid] = {
+              id: zid,
+              type: 'necromancer',
+              zone_id: roomId,
+              tag: 'necromancer',
+              origin_spawn_zone_id: roomId,
+              is_alive: true,
+            };
+
+            const newTokenId = `necro_spawn_${s.zombie_seq}`;
+            const newToken = {
+              token_id: newTokenId,
+              spawn_id: newTokenId,
+              zone_id: roomId,
+              color: 'necro',
+              is_active: true,
+              activation_trigger: null,
+              is_necromancer_token: true,
+              is_necro_spawn: true,
+              clockwise_order: s.active_spawn_tokens.length + 1,
+            };
+            s.active_spawn_tokens.push(newToken);
+
+            this.#bus.emit(EVENTS.NECRO_SPAWNED, {
+              zombie_id: zid,
+              zone_id: roomId,
+              token_id: newTokenId,
+            });
+            this.#bus.emit(EVENTS.SPAWN_TOKEN_ADDED, deepClone(newToken));
+
+            results.push({
+              zone_id: roomId,
+              card_id: card.id,
+              card_type: 'NECROMANCER',
+              zombie_type: 'necromancer',
+              spawned: 1,
+              spawned_necro_id: zid,
+              token_id: newTokenId,
+            });
+
+            // Immediate bonus draw at this room (respects Double Spawn queue)
+            processRoom(roomId, 1);
+          } else {
+            this.#sm.pushInterrupt(
+              INTERRUPT_TYPES.INT_EXTRA_ACTIVATION,
+              {
+                zombie_type: 'necromancer',
+                zone_id: roomId,
+                card_id: card.id,
+                reason: 'NECROMANCER_POOL_EXHAUSTED_EXTRA_ACT',
+                zombie_link_allowed: false,
+              },
+              PHASES.ACT_LOOP
+            );
+            results.push({
+              zone_id: roomId,
+              card_id: card.id,
+              card_type: 'NECROMANCER_EXTRA_ACTIVATION',
+              zombie_type: 'necromancer',
+              spawned: 0,
+            });
+          }
         } else if (card.card_type === 'EXTRA_ACTIVATION') {
           const tier = card.levels?.[dangerKey] || card.levels?.[s.team_max_danger_level];
           if (s.team_max_danger_level !== DANGER_LEVELS.BLUE && tier && tier.type !== 'none') {

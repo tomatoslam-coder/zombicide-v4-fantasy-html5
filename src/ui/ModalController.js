@@ -1530,14 +1530,21 @@ export class ModalController {
         card.append(descEl, listEl, confirmBtn);
       }
     } else if (pending.type === PENDING_INPUT_TYPES.NECRO_REMOVE) {
-      const tokens = payload.removable_token_ids || [];
+      const tokens = Array.isArray(payload?.removable_token_ids)
+        ? payload.removable_token_ids.filter(Boolean)
+        : (payload?.available_spawn_tokens || [])
+            .map((t) => (typeof t === 'string' ? t : t?.token_id || t?.id))
+            .filter(Boolean);
       card.appendChild(el('p', 'modal-desc', '擊殺死靈法師！請選擇移除 1 枚生怪點：'));
       const row = el('div', 'modal-btn-list');
       tokens.forEach((tid, idx) => {
-        const sp = (snap.active_spawn_tokens || []).find((t) => t.token_id === tid || t.id === tid);
+        const sp =
+          (snap.active_spawn_tokens || []).find((t) => t.token_id === tid || t.id === tid) ||
+          (payload?.available_spawn_tokens || []).find((t) => t && (t.token_id === tid || t.id === tid));
         const zoneDesc = sp?.zone_id ? `（${formatZoneLabelZh(sp.zone_id, snap)}）` : '';
         const b = el('button', 'btn-primary-sm', `移除生怪點 ${idx + 1}${zoneDesc}`);
         b.type = 'button';
+        b.dataset.tokenId = tid;
         b.addEventListener('click', () =>
           onSubmit({ type: PENDING_INPUT_TYPES.NECRO_REMOVE, token_id: tid })
         );

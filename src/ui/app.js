@@ -73,6 +73,19 @@ function svNameZh(id, snap) {
 }
 
 /**
+ * M2-6: Reads removable spawn token IDs from NECRO_REMOVE pending payload,
+ * supporting both legacy `removable_token_ids` and CombatEngine's `available_spawn_tokens`.
+ */
+export function getRemovableSpawnTokenIds(pPayload) {
+  if (Array.isArray(pPayload?.removable_token_ids)) {
+    return pPayload.removable_token_ids.filter(Boolean);
+  }
+  return (pPayload?.available_spawn_tokens || [])
+    .map((t) => (typeof t === 'string' ? t : t?.token_id || t?.id))
+    .filter(Boolean);
+}
+
+/**
  * Pure Traditional Chinese EventBus log formatter.
  * Zero raw JSON, zero English event codes, zero internal zone/door/condition IDs.
  */
@@ -1567,9 +1580,11 @@ export async function mountFantasyApp() {
       for (const zId of pPayload.next_steps || []) mapTargetZones.push(zId);
       if (pPayload.from_zone_id) mapSourceZones.push(pPayload.from_zone_id);
     } else if (pType === PENDING_INPUT_TYPES.NECRO_REMOVE) {
-      for (const tid of pPayload.removable_token_ids || []) {
+      for (const tid of getRemovableSpawnTokenIds(pPayload)) {
         removableSpawnTokenIds.push(tid);
-        const sp = (snap.active_spawn_tokens || []).find((t) => t.token_id === tid || t.id === tid);
+        const sp =
+          (snap.active_spawn_tokens || []).find((t) => t.token_id === tid || t.id === tid) ||
+          (pPayload.available_spawn_tokens || []).find((t) => t && (t.token_id === tid || t.id === tid));
         if (sp?.zone_id) mapTargetZones.push(sp.zone_id);
       }
     } else if (uiState.mapTargetMode) {
@@ -1714,7 +1729,7 @@ export async function mountFantasyApp() {
     onSpawnTokenClick: (tokenId) => {
       const snap = adapter.getSnapshot();
       if (snap.pending_input?.type === PENDING_INPUT_TYPES.NECRO_REMOVE) {
-        const removable = snap.pending_input.payload?.removable_token_ids || [];
+        const removable = getRemovableSpawnTokenIds(snap.pending_input.payload);
         if (removable.includes(tokenId)) {
           runWithSpawnTracking(() =>
             adapter.resolvePendingInput({
@@ -1779,8 +1794,12 @@ export async function mountFantasyApp() {
         return;
       }
       if (pType === PENDING_INPUT_TYPES.NECRO_REMOVE) {
-        const removable = pPayload.removable_token_ids || [];
-        const match = (snap.active_spawn_tokens || []).find(
+        const removable = getRemovableSpawnTokenIds(pPayload);
+        const candidates = [
+          ...(snap.active_spawn_tokens || []),
+          ...(Array.isArray(pPayload.available_spawn_tokens) ? pPayload.available_spawn_tokens : []),
+        ];
+        const match = candidates.find(
           (t) => t.zone_id === zoneId && removable.includes(t.token_id || t.id)
         );
         if (match) {

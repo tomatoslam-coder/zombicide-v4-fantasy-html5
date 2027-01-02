@@ -42,6 +42,89 @@ export function computeFiveToOneGroups(count) {
   };
 }
 
+function _rayBoxExitPoint(rect, dx, dy) {
+  const halfW = Math.max(1, (rect.x2 - rect.x) / 2);
+  const halfH = Math.max(1, (rect.y2 - rect.y) / 2);
+  const tx = Math.abs(dx) > 1e-6 ? halfW / Math.abs(dx) : Infinity;
+  const ty = Math.abs(dy) > 1e-6 ? halfH / Math.abs(dy) : Infinity;
+  const t = Math.min(tx, ty);
+  if (!Number.isFinite(t)) {
+    return { x: rect.cx, y: rect.cy };
+  }
+  return {
+    x: rect.cx + dx * t,
+    y: rect.cy + dy * t,
+  };
+}
+
+/**
+ * Pure helper: compute visual door coordinates along the shared wall between
+ * zone_a and zone_b (or clamped inside host room for VAULT_DOOR).
+ * Falls back to ray-box boundary intersection midpoint rather than raw center averaging.
+ * @param {object} door
+ * @param {Map<string, { x: number, y: number, w: number, h: number, x2: number, y2: number, cx: number, cy: number }>} zoneRects
+ * @returns {{ x: number, y: number, orientation: 'horizontal' | 'vertical' | 'vault' | 'boundary' } | null}
+ */
+export function computeDoorRenderPosition(door, zoneRects) {
+  if (!door || !zoneRects) return null;
+  const rectA = zoneRects.get(door.zone_a);
+  const rectB = zoneRects.get(door.zone_b);
+  const isVault = door.edge_type === 'VAULT_DOOR';
+
+  if (isVault) {
+    const hostRect = door.zone_a?.startsWith('vault:') ? rectB : rectA;
+    if (!hostRect) return null;
+    const x = hostRect.w < 40
+      ? hostRect.x + hostRect.w / 2
+      : clamp(hostRect.cx, hostRect.x + 20, hostRect.x2 - 20);
+    const y = hostRect.h < 40
+      ? hostRect.y + hostRect.h / 2
+      : clamp(hostRect.y + Math.min(26, hostRect.h * 0.25), hostRect.y + 20, hostRect.y2 - 20);
+    return { x, y, orientation: 'vault' };
+  }
+
+  if (!rectA || !rectB) return null;
+
+  const ovX1 = Math.max(rectA.x, rectB.x);
+  const ovX2 = Math.min(rectA.x2, rectB.x2);
+  const overlapX = ovX2 - ovX1;
+  const gapY = Math.max(rectB.y - rectA.y2, rectA.y - rectB.y2);
+  const hValid = overlapX > 6 && gapY >= -24 && gapY <= 80;
+
+  const ovY1 = Math.max(rectA.y, rectB.y);
+  const ovY2 = Math.min(rectA.y2, rectB.y2);
+  const overlapY = ovY2 - ovY1;
+  const gapX = Math.max(rectB.x - rectA.x2, rectA.x - rectB.x2);
+  const vValid = overlapY > 6 && gapX >= -24 && gapX <= 80;
+
+  if (hValid && (!vValid || overlapX >= overlapY)) {
+    const x = (ovX1 + ovX2) / 2;
+    const y = rectA.cy <= rectB.cy
+      ? (rectA.y2 + rectB.y) / 2
+      : (rectB.y2 + rectA.y) / 2;
+    return { x, y, orientation: 'horizontal' };
+  }
+
+  if (vValid) {
+    const x = rectA.cx <= rectB.cx
+      ? (rectA.x2 + rectB.x) / 2
+      : (rectB.x2 + rectA.x) / 2;
+    const y = (ovY1 + ovY2) / 2;
+    return { x, y, orientation: 'vertical' };
+  }
+
+  const dx = rectB.cx - rectA.cx;
+  const dy = rectB.cy - rectA.cy;
+  const exitA = _rayBoxExitPoint(rectA, dx, dy);
+  const exitB = _rayBoxExitPoint(rectB, -dx, -dy);
+  return {
+    x: (exitA.x + exitB.x) / 2,
+    y: (exitA.y + exitB.y) / 2,
+    orientation: 'boundary',
+  };
+}
+
+
 export class MapRenderer {
   constructor({
     viewportEl,
@@ -547,7 +630,7 @@ export class MapRenderer {
     if (zone.zone_type === 'VAULT') {
       const x = cols * TILE_PX + 16;
       const y = 20 + vaultIndex * 165;
-      return { x, y, w: 140, h: 140, cx: x + 70, cy: y + 70 };
+      return { x, y, w: 140, h: 140, x2: x + 140, y2: y + 140, cx: x + 70, cy: y + 70 };
     }
     const bb = Array.isArray(zone.bbox_local_rotated) ? zone.bbox_local_rotated : [0.1, 0.1, 0.9, 0.9];
     const col = zone.col ?? 0;
@@ -557,7 +640,7 @@ export class MapRenderer {
     const w = Math.max(24, (bb[2] - bb[0]) * TILE_PX);
     const h = Math.max(24, (bb[3] - bb[1]) * TILE_PX);
     const cg = Array.isArray(zone.center_global) ? zone.center_global : [col + 0.5, row + 0.5];
-    return { x, y, w, h, cx: cg[0] * TILE_PX, cy: cg[1] * TILE_PX };
+    return { x, y, w, h, x2: x + w, y2: y + h, cx: cg[0] * TILE_PX, cy: cg[1] * TILE_PX };
   }
 
   render(snap, viewOptions = {}) {
@@ -582,6 +665,7 @@ export class MapRenderer {
     this.tokensLayer.innerHTML = '';
 
     const zoneCenters = new Map();
+    const zoneRects = new Map();
     let vaultIdx = 0;
 
     // 1. Zones (Street, Building, Yellow/Violet Vault)
@@ -589,6 +673,7 @@ export class MapRenderer {
       const rect = this._computeZoneRect(zone, cols, vaultIdx);
       if (zone.zone_type === 'VAULT') vaultIdx += 1;
       zoneCenters.set(zone.zone_id, { x: rect.cx, y: rect.cy });
+      zoneRects.set(zone.zone_id, rect);
 
       const zoneEl = el('div', 'map-zone');
       zoneEl.dataset.zoneId = zone.zone_id;
@@ -640,19 +725,18 @@ export class MapRenderer {
       this.zonesLayer.appendChild(zoneEl);
     }
 
-    this._lastSnapMeta = { zoneCenters, tilePx: TILE_PX };
+    this._lastSnapMeta = { zoneCenters, zoneRects, tilePx: TILE_PX };
 
-    // 2. Doors (Standard, Blue/Green Locked Doors, Yellow/Violet Vault Doors + Vault Visual Link)
+    // 2. Doors (Standard, Blue/Green Locked Doors, Yellow/Violet Vault Doors — Aligned to Shared Walls)
     for (const door of Object.values(snap.doors || {})) {
-      const a = zoneCenters.get(door.zone_a);
-      const b = zoneCenters.get(door.zone_b);
-      if (!a || !b) continue;
+      const doorPos = computeDoorRenderPosition(door, zoneRects);
+      if (!doorPos) continue;
       const isVault = door.edge_type === 'VAULT_DOOR';
       const vaultZoneId = isVault
         ? (door.zone_a.startsWith('vault:') ? door.zone_a : door.zone_b)
         : null;
-      const mx = isVault ? (door.zone_a.startsWith('vault:') ? b.x : a.x) : (a.x + b.x) / 2;
-      const my = isVault ? (door.zone_a.startsWith('vault:') ? b.y - 26 : a.y - 26) : (a.y + b.y) / 2;
+      const mx = doorPos.x;
+      const my = doorPos.y;
       const vaultColor = isVault
         ? (door.zone_a.startsWith('vault:') ? door.zone_a.slice(6) : door.zone_b.slice(6))
         : null;
