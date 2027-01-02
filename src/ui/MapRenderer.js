@@ -210,8 +210,31 @@ export class MapRenderer {
     }
   }
 
+  isClickSuppressed() {
+    return Boolean(this._drag?.moved || Date.now() < (this._suppressZoneClickUntil || 0));
+  }
+
+  resetPointers() {
+    if (this._activePointers) {
+      for (const pid of this._activePointers.keys()) {
+        try {
+          this.viewportEl?.releasePointerCapture?.(pid);
+        } catch {
+          // ignore release error
+        }
+      }
+      this._activePointers.clear();
+    }
+    this._pinch = null;
+    this._drag = null;
+  }
+
   _bindInteractions() {
     if (!this.viewportEl) return;
+
+    const DRAG_THRESHOLD_PX = 8;
+    const PINCH_MIN_START_DIST = 32;
+    const PINCH_DEADZONE_PX = 6;
 
     this.viewportEl.addEventListener(
       'wheel',
@@ -226,9 +249,21 @@ export class MapRenderer {
     this._activePointers = new Map();
     this._pinch = null;
 
+    // Capture-phase click guard: any drag > 8px or recent pinch suppresses click on zones, doors, and standees
+    this.viewportEl.addEventListener(
+      'click',
+      (ev) => {
+        if (this.isClickSuppressed()) {
+          ev.stopPropagation();
+          ev.preventDefault();
+        }
+      },
+      true
+    );
+
     this.viewportEl.addEventListener('pointerdown', (ev) => {
       if (ev.pointerType === 'mouse' && ev.button !== 0) return;
-      if (ev.target.closest('button, .map-door-btn, .survivor-standee')) return;
+      // Allow single-finger drag starting on standees/doors/buttons; only move > 8px switches to drag & suppresses click
       this._activePointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
 
       if (this._activePointers.size === 1) {
@@ -244,7 +279,7 @@ export class MapRenderer {
         };
       } else if (this._activePointers.size === 2) {
         this._drag = null;
-        this._suppressZoneClickUntil = Date.now() + 300;
+        this._suppressZoneClickUntil = Date.now() + 350;
         for (const pid of this._activePointers.keys()) {
           try {
             this.viewportEl.setPointerCapture?.(pid);
@@ -256,8 +291,11 @@ export class MapRenderer {
         const rect = this.viewportEl.getBoundingClientRect();
         const midX = (pts[0].x + pts[1].x) / 2 - rect.left;
         const midY = (pts[0].y + pts[1].y) / 2 - rect.top;
+        const rawDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
         this._pinch = {
-          startDist: Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y)),
+          startDist: Math.max(PINCH_MIN_START_DIST, rawDist),
+          active: rawDist >= PINCH_MIN_START_DIST,
+          engaged: false,
           origZoom: this.camera.zoom,
           origCenterX: this.camera.panX + this.boardWidth / 2,
           origCenterY: this.camera.panY + this.boardHeight / 2,
@@ -276,9 +314,32 @@ export class MapRenderer {
         const rect = this.viewportEl.getBoundingClientRect();
         const curMidX = (pts[0].x + pts[1].x) / 2 - rect.left;
         const curMidY = (pts[0].y + pts[1].y) / 2 - rect.top;
-        const curDist = Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
-        const rawRatio = curDist / this._pinch.startDist;
-        const nextZoom = clamp(this._pinch.origZoom * rawRatio, 0.22, 2.4);
+        const rawDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+
+        // Wait until fingers are at least PINCH_MIN_START_DIST (32px) apart before anchoring zoom
+        if (!this._pinch.active) {
+          if (rawDist < PINCH_MIN_START_DIST) return;
+          this._pinch.active = true;
+          this._pinch.startDist = rawDist;
+          this._pinch.startMidX = curMidX;
+          this._pinch.startMidY = curMidY;
+          this._pinch.origZoom = this.camera.zoom;
+          this._pinch.origCenterX = this.camera.panX + this.boardWidth / 2;
+          this._pinch.origCenterY = this.camera.panY + this.boardHeight / 2;
+          return;
+        }
+
+        const distDelta = Math.abs(rawDist - this._pinch.startDist);
+        if (!this._pinch.engaged && distDelta >= PINCH_DEADZONE_PX) {
+          this._pinch.engaged = true;
+        }
+
+        let nextZoom = this._pinch.origZoom;
+        if (this._pinch.engaged) {
+          const curDist = Math.max(PINCH_MIN_START_DIST, rawDist);
+          const rawRatio = curDist / this._pinch.startDist;
+          nextZoom = clamp(this._pinch.origZoom * rawRatio, 0.22, 2.4);
+        }
         const effRatio = nextZoom / this._pinch.origZoom;
         const nextCenterX = curMidX + (this._pinch.origCenterX - this._pinch.startMidX) * effRatio;
         const nextCenterY = curMidY + (this._pinch.origCenterY - this._pinch.startMidY) * effRatio;
@@ -292,8 +353,10 @@ export class MapRenderer {
       if (this._drag && ev.pointerId === this._drag.pointerId) {
         const dx = ev.clientX - this._drag.startX;
         const dy = ev.clientY - this._drag.startY;
-        if (!this._drag.moved && (Math.abs(dx) > 5 || Math.abs(dy) > 5)) {
+        const movedDist = Math.hypot(dx, dy);
+        if (!this._drag.moved && movedDist > DRAG_THRESHOLD_PX) {
           this._drag.moved = true;
+          this._suppressZoneClickUntil = Date.now() + 300;
           if (!this._drag.captured) {
             this._drag.captured = true;
             try {
@@ -312,11 +375,12 @@ export class MapRenderer {
     });
 
     const endPointer = (ev) => {
+      const wasPinching = Boolean(this._pinch);
       this._activePointers.delete(ev.pointerId);
       if (this._activePointers.size < 2) this._pinch = null;
       if (this._drag && ev.pointerId === this._drag.pointerId) {
         if (this._drag.moved) {
-          this._suppressZoneClickUntil = Date.now() + 250;
+          this._suppressZoneClickUntil = Date.now() + 300;
         }
         if (this._drag.captured) {
           try {
@@ -326,6 +390,13 @@ export class MapRenderer {
           }
         }
         this._drag = null;
+      }
+      if (wasPinching) {
+        this._suppressZoneClickUntil = Date.now() + 350;
+      }
+      if (ev.type === 'pointercancel') {
+        this.resetPointers();
+        return;
       }
       if (this._activePointers.size === 1) {
         const [remId, pt] = [...this._activePointers.entries()][0];
@@ -343,6 +414,21 @@ export class MapRenderer {
     this.viewportEl.addEventListener('pointerup', endPointer);
     this.viewportEl.addEventListener('pointercancel', endPointer);
     this.viewportEl.addEventListener('lostpointercapture', endPointer);
+
+    const onWindowBlur = () => this.resetPointers();
+    const onVisibilityChange = () => {
+      if (typeof document !== 'undefined' && document.hidden) {
+        this.resetPointers();
+      } else {
+        this.resetPointers();
+      }
+    };
+    if (typeof window !== 'undefined' && window.addEventListener) {
+      window.addEventListener('blur', onWindowBlur);
+    }
+    if (typeof document !== 'undefined' && document.addEventListener) {
+      document.addEventListener('visibilitychange', onVisibilityChange);
+    }
   }
 
   _clampPan() {
@@ -718,7 +804,7 @@ export class MapRenderer {
       }
 
       zoneEl.addEventListener('click', (ev) => {
-        if (this._drag?.moved || Date.now() < (this._suppressZoneClickUntil || 0)) return;
+        if (this.isClickSuppressed()) return;
         ev.stopPropagation();
         this.onZoneClick?.(zone.zone_id);
       });
@@ -784,6 +870,7 @@ export class MapRenderer {
       const doorStateZh = door.is_open ? '已開啟' : door.is_locked ? '已上鎖' : '已關閉';
       btn.title = `${isVault ? '密室門' : '房門'}（${doorStateZh}）`;
       btn.addEventListener('click', (ev) => {
+        if (this.isClickSuppressed()) return;
         ev.stopPropagation();
         this.onDoorClick?.(door.door_id);
       });
@@ -931,6 +1018,7 @@ export class MapRenderer {
           woundPip.hidden = true;
           billboard.append(img, nameTag, woundPip);
           billboard.addEventListener('click', (ev) => {
+            if (this.isClickSuppressed()) return;
             ev.stopPropagation();
             this.onSurvivorClick?.(sv.id, { clientX: ev.clientX, clientY: ev.clientY });
           });

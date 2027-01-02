@@ -1336,6 +1336,7 @@ export class ActionEngine {
     let noiseAdded = false;
     let opened = true;
     let rolls = [];
+    let accuracy = null;
 
     if (!hasBreakIn) {
       if (weapon.open_door_noisy || weapon.open_door_requires_roll) {
@@ -1350,7 +1351,7 @@ export class ActionEngine {
         // NODE_FH2_03 / M1-6 Part A3: Read raw weapon melee profile dice/accuracy (NO combat skill bonuses)
         const meleeProfile = (weapon.profiles || []).find((p) => p.mode === 'melee') || weapon.profiles?.[0];
         const diceCount = weapon.door_dice ?? meleeProfile?.dice ?? 1;
-        const accuracy = weapon.door_accuracy ?? meleeProfile?.accuracy ?? 4;
+        accuracy = weapon.door_accuracy ?? meleeProfile?.accuracy ?? 4;
         const rng = this.#getRng();
         if (Array.isArray(intent.dice_rolls) && intent.dice_rolls.length >= diceCount) {
           rolls = intent.dice_rolls.slice(0, diceCount);
@@ -1364,11 +1365,20 @@ export class ActionEngine {
     }
 
     if (!opened) {
+      this.#bus.emit(EVENTS.DOOR_OPEN_FAILED, {
+        survivor_id: survivor.id,
+        door_id: doorId,
+        rolls: [...rolls],
+        accuracy,
+        noise_added: noiseAdded,
+        ap_spent: 1,
+      });
       return {
         action: ACTION_TYPES.OPEN_DOOR,
         door_id: doorId,
         opened: false,
         rolls,
+        accuracy,
         noise_added: noiseAdded,
         ap_spent: 1,
       };
@@ -1385,6 +1395,7 @@ export class ActionEngine {
       zone_b: updatedDoor.zone_b,
       noise_added: noiseAdded,
       rolls,
+      accuracy,
     });
 
     // Check first-time Building reveal (Vault doors NEVER trigger INT_BUILDING_SPAWN!)

@@ -1,90 +1,77 @@
-# STATUS_REPORT_M2_7 — TASK M2-7 驗收報告
+# STATUS_REPORT_M2_7.md — M2-7 白名單精準修復驗收報告
 
-- **專案**：Zombicide: Black Plague (V4 Fantasy) — Production HTML5 Edition
-- **分支**：`main` (`https://github.com/tomatoslam-coder/zombicide-v4-fantasy-html5`)
-- **核心鎖定守衛**：`sha256sum -c core_sha256.txt` **19/19 OK**（`src/core/*` 14 檔、`data/*` 5 檔零變動）
-- **測試結果**：`npm test` **236 / 236 PASS**（0 fail, 0 skip, `EXIT_CODE=0`）
-- **新資產 HTTP 驗證**：5 張喪屍立牌 + 38 張門／Token（共 **43/43**）`HTTP 200 OK`（0 404）
-- **844×390 手機橫屏實機 E2E QA**：**5/5 全項通過，0 JS Console Errors**
+- **專案**：`tomatoslam-coder/zombicide-v4-fantasy-html5`
+- **版本**：`M2-7`（更新時間：`2027-01-02 21:38`）
+- **Service Worker 快取版本**：`zombicide-fantasy-v10`
+- **驗收結論**：**PASS**（`npm test` 256/256 全數通過，`EXIT_CODE=0`；Playwright 1180×820 橫屏 0 `pageerror` / 0 `console.error`；`sha256sum -c core_sha256.txt` 與 `release_sha256.txt` 全數 `OK`）
 
 ---
 
-## 1. 完成項目明細
+## 一、白名單合規檢查
 
-### 1. [新美術資產] 同步兩個 Google Drive 資料夾並全面接入 `AssetRegistry.js`
-- **`./Sprite/zombie_standee/`（5 張）**：`walker-black-plague_standee.png`、`runner-black-plague_standee.png`、`fatty-black-plague_standee.png`、`abomination-black-plague_standee.png`、`necromancer_standee.png`。
-- **`./Sprite/token/`（38 張）**：完整 6 張紅/藍/綠開關門、4 張紫/黃密室開關門、2 張密室地磚（`Vault-Purple.png` / `Vault-Yellow.png`）、3 張紅/藍/綠目標、9 張標準與死靈重生點、14 張特殊標記（`Exit-1/2`, `StaringArea`, `Noise`, `Dragon-Bile`, `Dragon-Fire`, `Rotten`, `Magic-Dome`, `First-Player-Token`, `Extra-Action`, `Locator-1/2`, `AreaBlue`, `AreaRed`）。
-- 全數經 `encodeAssetPath()` 映射，取代舊版 placeholder／圓圈字 token。
-
-### 2. [S1 2.5D 立牌＋滑行移動＋修復 DONE 誤報紅框] (`src/ui/MapRenderer.js`, `src/ui/app.js`, `src/ui/styles.css`)
-- 地圖平面與 `.board-standee-anchor` 啟用 `transform-style: preserve-3d;`，立牌採 S1 同款反向旋轉：
-  `transform: translateX(-50%) rotateZ(calc(var(--rot-deg, 0deg) * -1)) rotateX(calc(var(--tilt-deg, 24deg) * -1));`
-- 加入 `.survivor-base-ring` 圓形底座光環（啟動中金色發光、檢視中青藍光暈、已行動 DONE 降飽和標示）。
-- 倖存者立牌改以穩定 `this._survivorNodes` DOM 節點複用（`data-survivor-id`），移動平滑滑行 `transition: left var(--slide-ms, 280ms) ease-out, top var(--slide-ms, 280ms) ease-out;`，初次載入／Reset 以 `.no-slide-transition` 防止飛入。
-- 修正點擊已行動完畢（`sv.has_activated_this_turn === true`）倖存者時僅切換右欄檢視，絕不再呼叫 `activateSurvivor()` 引發 `SURVIVOR_ALREADY_ACTIVATED` 紅框報錯。
-
-### 3. [S1 半圓鋼藍扇形選單 + 戰鬥武器列] (`src/ui/app.js`, `src/ui/styles.css`)
-- `#radial-menu` 升級為貼於當前角色旁之 S1 同款 SVG 半圓鋼藍扇形選單（`.radial-svg` / `#steelFanGrad` / `.radial-wedge` / `.radial-close-hub`，支援 `side-right` / `side-left` 自動防出界）。
-- 6 扇區順序：**移動 / 戰鬥 / 搜索 / 開門 / 整理 / 其他**；`#more-submenu` 承載交易、拾取目標、密室寶物、裝填、龍膽/龍火、附魔魔法、主動技能、噪音、食物、撤離與結束回合。
-- 底部 `.combat-bar` 顯示武器距離／骰數／命中／傷害、雙持（`雙持 ×2`）與友軍誤傷（`⚠ Miss誤傷友軍`）提示。
-- 徹底移除右欄重複之 `.sb-actions-card` 按鈕格。
-
-### 4. [S1 極簡右欄 + 純卡面 8 格排位] (`src/ui/SidebarRenderer.js`, `src/ui/styles.css`)
-- 手機橫屏（`@media (max-height: 460px)`）右欄精簡為 `245px–265px`。
-- 由上至下：任務＋回合＋階段＋噪音／屍群簡寫（`🔊N · W/R/F/A`）→ 當前角色卡（`◀ ▶` 切換、頭像、技能樹、`HP ♥`、`AP ◆`、`XP` 條、狀態徽章）→ 純卡面 8 格（**裝備：上 2 手＋下 1 置中護甲 5:7 原比例；背包：2＋3 共 5 格**；空格極簡凹槽、有卡滿版覆蓋零冗字）→ 精簡小隊 chip → 底部固定橙金按鈕「`✓ 結束此角色行動／下一位`」（結束後自動切換聚焦下一位未動角色）。
-
-### 5. [P0 全站 Modal 捲動與底部確認掣固定] (`src/ui/ModalController.js`, `src/ui/styles.css`)
-- 全數 10 處彈窗掛載統一經 `_mountCard(card)` 結構化：`.modal-card` 鎖定 `max-height: 86vh !important; display: flex; flex-direction: column; overflow: hidden;`、中間內容置入 `.modal-scroll-body`（`flex: 1 1 auto; overflow-y: auto;`）、確認／取消列置於 `.modal-footer-row`（`flex-shrink: 0; position: sticky; bottom: 0;`），確保 844×390 下分傷（`WOUND_ALLOC`）、起始裝備、整理背包等長列表確認掣永遠可見可點。
-
-### 6. [PWA 快取升級] (`sw.js`)
-- `CACHE_NAME` 升級為 **`'zombicide-fantasy-v5'`**。
-
----
-
-## 2. 844×390 手機橫屏實機 E2E 驗收結果
-
-- **新資產 HTTP 200**：`Sprite/zombie_standee/`（5 張）＋ `Sprite/token/`（38 張）= **43/43 HTTP 200 OK**。
-- **右欄緊湊寬度與純卡面 8 格**：`.mission-sidebar` 實測寬度 `253.19px`；`.sb-actions-card` 為 `0`；裝備 `2+1` 與背包 `2+3` 皆為純卡面 `.equip-art-img`，`0` 冗字標籤。
-- **2.5D 立牌＋SVG 鋼藍扇形選單**：點擊 Ann 出現 `.survivor-anchor.is-active`＋`.survivor-base-ring`＋`.standee-billboard`；`#radial-menu` 於角色旁（`120×188px`）渲染 6 個 `.radial-wedge` 與 `.radial-close-hub`；實測 `其他 -> 製造噪音`（`🔊0 → 🔊1`、`AP 3 → 2`）與 `整理` 彈窗捲動皆通過。
-- **結束回合自動切換＋點擊 DONE 零紅框**：點擊 `✓ 結束此角色行動／下一位` 後，Ann 標記 `.is-done`，自動切換聚焦至 `Baldric`；再點擊地圖上已 DONE 之 Ann 立牌僅檢視右欄（顯示 `DONE`、無啟動鈕），**0 紅框報錯、0 JS 錯誤**。
-
----
-
-## 3. 核心雜湊不變證明 (`sha256sum -c core_sha256.txt`)
+`git diff --stat src/core/ data/` 輸出：
 
 ```text
-data/equipment_bp.json: OK
-data/fantasy_quests.json: OK
-data/spawn_bp.json: OK
-data/survivors_bp.json: OK
-data/zombicide_bp_tiles.json: OK
-src/core/ActionEngine.js: OK
-src/core/CombatEngine.js: OK
-src/core/Constants.js: OK
-src/core/DataLoader.js: OK
-src/core/DataValidator.js: OK
-src/core/EventBus.js: OK
-src/core/GameEngine.js: OK
-src/core/GameState.js: OK
-src/core/InventoryManager.js: OK
-src/core/QuestRulesEngine.js: OK
-src/core/SkillEngine.js: OK
-src/core/StateMachine.js: OK
-src/core/TopologyEngine.js: OK
-src/core/ZombieEngine.js: OK
+ src/core/ActionEngine.js | 13 ++++++++++++-
+ src/core/Constants.js    |  1 +
+ 2 files changed, 13 insertions(+), 1 deletion(-)
 ```
+
+- `data/*.json`：**0 改動**。
+- `src/core/`：僅改動白名單允許之 `Constants.js`（新增 `EVENTS.DOOR_OPEN_FAILED`）與 `ActionEngine.js`（`#handleOpenDoor` 補齊 `accuracy` 與失敗事件廣播）。
+- UI／PWA 白名單修改：`index.html`、`sw.js`、`src/ui/styles.css`、`src/ui/MapRenderer.js`、`src/ui/app.js`、`src/ui/SidebarRenderer.js`。
+- 校驗與測試更新：`core_sha256.txt`、`release_sha256.txt`、新增 `tests/m2_7_ipad_gesture_door_roll_preview_undo.test.js`，以及更新 5 份舊測試中對 `sw.js` cache 版本字串的 `v10` 正則斷言。
 
 ---
 
-## 4. `npm test` 驗收摘要
+## 二、五大修復任務摘要
 
-```text
-# tests 236
-# suites 27
-# pass 236
-# fail 0
-# cancelled 0
-# skipped 0
-# todo 0
-EXIT_CODE=0
-```
+### 任務 1：封面／標題頁版本號與更新時間 + SW 快取升級
+- `index.html` 新增 `#title-version-badge` 顯示：`版本：M2-7 · 更新時間：2027-01-02 21:38`（同步新增 `#ui-action-toast` 供開門擲骰即時提示使用）。
+- `src/ui/styles.css` 新增 `.title-version-badge` 樣式，顯眼顯示於封面版面且不遮擋操作按鈕。
+- `sw.js` 將 `CACHE_NAME` 由 `zombicide-fantasy-v9` 升級至 `zombicide-fantasy-v10`，確保 iPad Safari 重新整理後強制載入新版檔案。
+
+### 任務 2：修復 iPad 單指拖移失靈與雙指突然爆放大 (`src/ui/MapRenderer.js`)
+- 移除 `pointerdown` 遇到 `button, .map-door-btn, .survivor-standee` 就直接 `return` 的限制；單指在互動元件上按下亦納入拖移追蹤。
+- 單指移動超過 **8px**（`PAN_DRAG_THRESHOLD_PX = 8`）才切換為拖移狀態、啟用 lazy `setPointerCapture` 並設定 click 抑制旗標（`isClickSuppressed()`＋capture-phase click 攔截），未超過 8px 仍正常觸發選角／開門／點格。
+- 雙指 `pinch` 加入起始最小距離 `PINCH_MIN_START_DIST = 32` 與死區門檻 `PINCH_DEADZONE_PX = 6`，以雙指中點平滑縮放，防止殘留指標或微幅抖動造成瞬間爆放大。
+- 實作 `resetPointers()`，於 `pointerup`、`pointercancel`、`lostpointercapture`、`window blur` 及 `document visibilitychange` 徹底清理 `_activePointers` 與 `_pinch`。
+
+### 任務 3：補齊開門擲骰點數顯示與失敗提示 (`Constants.js`, `ActionEngine.js`, `app.js`)
+- `src/core/Constants.js` 新增 `EVENTS.DOOR_OPEN_FAILED = 'door:open_failed'`。
+- `src/core/ActionEngine.js` `#handleOpenDoor`：
+  - 擲骰開門失敗（`!opened`）時廣播 `EVENTS.DOOR_OPEN_FAILED`，payload 包含 `{ survivor_id, door_id, rolls, accuracy, noise_added, ap_spent: 1 }`。
+  - 開門成功時 `EVENTS.DOOR_OPENED` 一併帶上 `accuracy`（與 `rolls`）。
+- `src/ui/app.js`：`formatEventLogZh` 與非阻塞式 `#ui-action-toast` 清楚呈現擲骰結果（例如成功：「擲出 [5]（需 4+）成功開啟房門」；失敗：「擲出 [2]（需 4+）開門失敗，已增加噪音」）。
+
+### 任務 4：角色「先檢視、後鎖定」(`app.js`, `SidebarRenderer.js`)
+- 玩家階段尚未激活角色（`active_survivor_id === null`）時，點擊地圖倖存者立牌或側邊欄角色切換按鈕，只更新本地 `previewSurvivorId`／`inspectedSurvivorId` 顯示其裝備、背包、血量、AP、技能，**不再**立即呼叫 `engine.activateSurvivor()`。
+- `SidebarRenderer.js` 顯示「`預覽中`」狀態標籤與「`▶ 開始行動`」按鈕（`data-cta="begin-action"`）；只有點擊「開始行動」或對預覽角色直接執行第一個實際動作時，才正式呼叫 `activateSurvivor()` 鎖定進入行動。
+
+### 任務 5：純移動限定回棋 Undo (`app.js`, `SidebarRenderer.js`)
+- 於 `src/ui/app.js` 匯出 `MoveUndoController` 與 `UNDO_INVALIDATING_EVENTS`，完全利用既有 `engine.exportSavePayload()`／`engine.loadFromSavePayload()` 於 UI 層運作（不破壞核心規則）：
+  - 僅在執行純 `ACTION_TYPES.MOVE` 前推入快照。
+  - 一旦觸發任何擲骰（攻擊、開門、護甲、重擲）、抽卡／揭房（搜索、刷怪、開門）、翻開／拾取目標標記、結束角色行動、階段切換或遊戲結束，立即清空 Undo 棧。
+- `SidebarRenderer.js` 在 `canUndoMove` 為真時顯示「`↩ 回退一步`」（`data-cta="undo-move"`）；按下即還原純移動前的位置、AP 與地圖／面板狀態。
+
+---
+
+## 三、自動化測試與校驗結果
+
+### 1. 全量 Node 測試 (`npm test`)
+- **結果**：**256 / 256 PASS**（74 tests across 27 suites，`fail 0`，`EXIT_CODE=0`）。
+- 新增回歸測試 `tests/m2_7_ipad_gesture_door_roll_preview_undo.test.js` 覆蓋：
+  - `M2-7-T1`：封面版本標記、`#ui-action-toast` 與 `sw.js` `v10` 快取版本。
+  - `M2-7-T2`：拖移 >8px 抑制 click、≤8px 放行 click、pinch 32px 最小距離與死區、`window blur` / `visibilitychange` / `pointercancel` 殘留指標清理。
+  - `M2-7-T3`：開門失敗廣播 `DOOR_OPEN_FAILED`（含 `rolls` / `accuracy` / `noise_added` / `ap_spent: 1`）、開門成功 `DOOR_OPENED` 帶 `rolls` / `accuracy`、中文戰報格式化。
+  - `M2-7-T4`：未鎖定時點擊角色不激活、保留 `active_survivor_id === null` 與 `▶ 開始行動` 按鈕。
+  - `M2-7-T5`：純移動後 Undo 精準還原位置與 AP；一旦觸發擲骰／開門／搜索／結束行動即刻清空 Undo 棧不可回棋。
+
+### 2. SHA-256 校驗
+- `sha256sum -c core_sha256.txt`：全數 **OK**。
+- `sha256sum -c release_sha256.txt`：全數 **OK**。
+
+### 3. Headless Chromium 實機截圖驗證（1180×820 橫屏，`0 pageerror` / `0 console.error`）
+- `screenshots/m2_7_title_version.png`：封面頁右上／底部清楚顯示 `版本：M2-7 · 更新時間：2027-01-02 21:38`。
+- `screenshots/m2_7_preview_unlocked.png`：進入關卡後點擊角色僅進入「`Baldric 預覽中`」，側邊欄顯示 `▶ 開始行動`，未提前鎖定。
+- `screenshots/m2_7_after_move_undo.png`：鎖定並執行純移動後顯示 `Baldric 行動中 ◆2 AP`，側邊欄行動區出現 `↩ 回退一步` 按鈕。

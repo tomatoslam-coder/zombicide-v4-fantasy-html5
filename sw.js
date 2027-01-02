@@ -6,7 +6,7 @@
  * Strategy: Cache-First for image assets (.png/.jpg/.jpeg/.webp), Network-First for app/data.
  */
 
-const CACHE_NAME = 'zombicide-fantasy-v9';
+const CACHE_NAME = 'zombicide-fantasy-v10';
 
 const PRECACHE_URLS = [
   './',

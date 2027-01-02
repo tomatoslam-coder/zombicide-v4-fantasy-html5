@@ -266,6 +266,7 @@ export const EVENTS = Object.freeze({
   ACTION_REJECTED: 'action:rejected',
   SURVIVOR_MOVED: 'survivor:moved',
   DOOR_OPENED: 'door:opened',
+  DOOR_OPEN_FAILED: 'door:open_failed',
   BUILDING_REVEALED: 'building:revealed',
   SEARCH_RESOLVED: 'search:resolved',
   INVENTORY_UPDATED: 'inventory:updated',

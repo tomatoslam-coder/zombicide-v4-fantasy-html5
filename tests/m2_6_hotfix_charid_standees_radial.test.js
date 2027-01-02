@@ -64,5 +64,5 @@ test('M2-6-03: P1 Sidebar Radial Menu CTA, map standee auto-activate & sw.js >= 
   assert.ok(appSrc.includes('F_STATE_02_PLAYERS_PHASE'), 'Map survivor click must auto-activate ready survivor in players phase');
 
   const swSrc = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.match(swSrc, /CACHE_NAME\s*=\s*['"]zombicide-fantasy-v[4-9]['"]/);
+  assert.match(swSrc, /CACHE_NAME\s*=\s*['"]zombicide-fantasy-v(?:1\d|[4-9])['"]/);
 });

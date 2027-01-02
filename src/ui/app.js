@@ -114,8 +114,21 @@ export function formatEventLogZh(evName, payload = {}, snap = null) {
       return `${sv} 結束行動`;
     case EVENTS.SURVIVOR_MOVED:
       return `${sv} 移動至${zoneLabel}`;
-    case EVENTS.DOOR_OPENED:
-      return `${sv} 開啟房門`;
+    case EVENTS.DOOR_OPENED: {
+      const rolls = Array.isArray(p.rolls) ? p.rolls : [];
+      if (rolls.length > 0) {
+        const accTxt = p.accuracy != null ? `（需 ${p.accuracy}+）` : '';
+        const noiseTxt = p.noise_added ? '，已增加噪音' : '';
+        return `${sv} 擲出 [${rolls.join(', ')}]${accTxt}成功開啟房門${noiseTxt}`;
+      }
+      return `${sv} 成功開啟房門${p.noise_added ? '（已增加噪音）' : ''}`;
+    }
+    case EVENTS.DOOR_OPEN_FAILED: {
+      const rolls = Array.isArray(p.rolls) ? p.rolls : [];
+      const accTxt = p.accuracy != null ? `（需 ${p.accuracy}+）` : '';
+      const noiseTxt = p.noise_added ? '，已增加噪音' : '';
+      return `${sv} 擲出 [${rolls.join(', ')}]${accTxt}開門失敗${noiseTxt}`;
+    }
     case EVENTS.BUILDING_REVEALED:
       return `建築已揭露（共 ${(p.room_zone_ids || []).length || 1} 房）`;
     case EVENTS.SEARCH_RESOLVED: {
@@ -223,6 +236,7 @@ export class FantasyUiAdapter {
       EVENTS.SURVIVOR_ACTIVATION_ENDED,
       EVENTS.SURVIVOR_MOVED,
       EVENTS.DOOR_OPENED,
+      EVENTS.DOOR_OPEN_FAILED,
       EVENTS.BUILDING_REVEALED,
       EVENTS.SEARCH_RESOLVED,
       EVENTS.COMBAT_ATTACK_RESOLVED,
@@ -362,6 +376,96 @@ export class FantasyUiAdapter {
 
   getVisibleZones(zoneId) {
     return this.engine.getVisibleZones(zoneId);
+  }
+}
+
+/**
+ * M2-7: Events that immediately invalidate the pure-move Undo stack
+ * (any dice roll, card draw/reveal, objective flip/take, activation end, phase change, or game over).
+ */
+export const UNDO_INVALIDATING_EVENTS = Object.freeze(
+  new Set([
+    EVENTS.COMBAT_ATTACK_RESOLVED,
+    EVENTS.COMBAT_FRIENDLY_FIRE,
+    EVENTS.DOOR_OPENED,
+    EVENTS.DOOR_OPEN_FAILED,
+    EVENTS.BUILDING_REVEALED,
+    EVENTS.ARMOR_ROLL_RESOLVED,
+    EVENTS.SEARCH_RESOLVED,
+    EVENTS.OBJECTIVE_TAKEN,
+    EVENTS.QUEST_OBJECTIVE_TAKEN,
+    EVENTS.ZOMBIE_SPAWNED,
+    EVENTS.NECRO_SPAWNED,
+    EVENTS.ZOMBIE_EXTRA_ACTIVATION,
+    EVENTS.ZOMBIE_POOL_EXHAUSTED,
+    EVENTS.DRAGON_FIRE_IGNITED,
+    EVENTS.SURVIVOR_ACTIVATION_ENDED,
+    EVENTS.SURVIVOR_DIED,
+    EVENTS.SURVIVOR_ESCAPED,
+    EVENTS.PHASE_CHANGED,
+    EVENTS.PHASE_ROUND_STARTED,
+    EVENTS.PHASE_END_RESOLVED,
+    EVENTS.PENDING_INPUT_OPENED,
+    EVENTS.GAME_OVER,
+    EVENTS.GAME_VICTORY,
+    EVENTS.GAME_DEFEAT,
+  ].filter(Boolean))
+);
+
+/**
+ * M2-7: Pure-Move-Only Undo Stack built strictly on engine.exportSavePayload() / loadFromSavePayload().
+ */
+export class MoveUndoController {
+  constructor(adapter) {
+    this.adapter = adapter;
+    this.stack = [];
+  }
+
+  canUndo() {
+    return this.stack.length > 0;
+  }
+
+  depth() {
+    return this.stack.length;
+  }
+
+  clear() {
+    this.stack.length = 0;
+  }
+
+  recordBeforeMove() {
+    const payload = this.adapter.exportSavePayload();
+    this.stack.push(payload);
+    if (this.stack.length > 20) this.stack.shift();
+    return payload;
+  }
+
+  performPureMove(targetZoneId) {
+    this.recordBeforeMove();
+    try {
+      return this.adapter.performAction({
+        type: ACTION_TYPES.MOVE,
+        target_zone_id: targetZoneId,
+      });
+    } catch (err) {
+      this.stack.pop();
+      throw err;
+    }
+  }
+
+  undo() {
+    if (this.stack.length === 0) return false;
+    const prevPayload = this.stack.pop();
+    this.adapter.loadFromSavePayload(prevPayload);
+    return true;
+  }
+
+  handleEvent(evName) {
+    if (UNDO_INVALIDATING_EVENTS.has(evName)) {
+      this.clear();
+      return true;
+    }
+    return false;
   }
 }
 
@@ -578,12 +682,14 @@ export async function mountFantasyApp() {
     survivorCount: 6,
     selectedSurvivors: ['ann', 'baldric', 'clovis', 'nelly', 'samson', 'silas'],
     inspectedSurvivorId: null,
+    previewSurvivorId: null,
     selectedActionMode: null,
     mapTargetMode: null,
     roomOrderPicked: [],
     splitDraft: null,
     speedMultiplier: 1,
   };
+  const moveUndo = new MoveUndoController(adapter);
 
   const dom = {
     banner: document.getElementById('global-banner'),
@@ -700,6 +806,26 @@ export async function mountFantasyApp() {
     while (dom.actionLogList.children.length > 80) {
       dom.actionLogList.lastChild.remove();
     }
+  };
+
+  let toastTimer = null;
+  const showActionToast = (msg, tone = 'info') => {
+    if (!dom.leftStage || !msg) return;
+    let toastEl = document.getElementById('ui-action-toast');
+    if (!toastEl) {
+      toastEl = el('div', 'ui-action-toast');
+      toastEl.id = 'ui-action-toast';
+      toastEl.setAttribute('role', 'status');
+      toastEl.setAttribute('aria-live', 'polite');
+      dom.leftStage.appendChild(toastEl);
+    }
+    toastEl.textContent = msg;
+    toastEl.className = `ui-action-toast${tone === 'danger' ? ' is-danger' : tone === 'success' ? ' is-success' : ''}`;
+    toastEl.hidden = false;
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      if (toastEl) toastEl.hidden = true;
+    }, 3200);
   };
 
   const appendLog = (evName, payload) => {
@@ -1534,18 +1660,42 @@ export async function mountFantasyApp() {
       uiState.roomOrderPicked = [];
       uiState.splitDraft = null;
     }
-    const inspectedId = activeId || uiState.inspectedSurvivorId || snap.survivor_order?.[0] || null;
+    const firstReadyId =
+      (snap.survivor_order || []).find((id) => {
+        const sv = snap.survivors?.[id];
+        return sv && sv.is_alive && !sv.has_activated_this_turn;
+      }) ||
+      snap.survivor_order?.[0] ||
+      null;
+    const inspectedId = activeId || uiState.previewSurvivorId || uiState.inspectedSurvivorId || firstReadyId;
     uiState.inspectedSurvivorId = inspectedId;
+    if (!activeId) {
+      uiState.previewSurvivorId = inspectedId;
+    } else {
+      uiState.previewSurvivorId = activeId;
+    }
 
     const availableActions = activeId ? adapter.getAvailableActions(activeId) : null;
     const dashboard = inspectedId && snap.survivors?.[inspectedId]
       ? adapter.getSurvivorDashboard(inspectedId)
       : null;
 
+    const previewSv = !activeId && inspectedId ? snap.survivors?.[inspectedId] : null;
+    const canPreviewAct = Boolean(
+      !activeId &&
+        snap.current_phase === PHASES.F_STATE_02_PLAYERS_PHASE &&
+        !snap.pending_input &&
+        previewSv &&
+        previewSv.is_alive &&
+        !previewSv.has_activated_this_turn
+    );
+
     const legalMoves =
       availableActions?.is_active_turn && !uiState.mapTargetMode && !snap.pending_input
         ? availableActions.legal_moves || []
-        : [];
+        : canPreviewAct && previewSv?.zone_id
+          ? adapter.getLegalMoves(previewSv.zone_id) || []
+          : [];
     const openableDoorIds =
       availableActions?.is_active_turn && !uiState.mapTargetMode && !snap.pending_input
         ? (availableActions.openable_doors || []).map((d) => d.door_id || d)
@@ -1611,6 +1761,8 @@ export async function mountFantasyApp() {
       inspectedSurvivorId: inspectedId,
       availableActions,
       dashboard,
+      canUndoMove: moveUndo.canUndo(),
+      undoDepth: moveUndo.depth(),
     });
 
     renderTacticalBars(snap, availableActions);
@@ -1814,6 +1966,25 @@ export async function mountFantasyApp() {
       }
 
       const activeId = snap.active_survivor_id;
+      if (!activeId && snap.current_phase === PHASES.F_STATE_02_PLAYERS_PHASE && !snap.pending_input) {
+        const previewId = uiState.previewSurvivorId || uiState.inspectedSurvivorId;
+        const previewSv = previewId ? snap.survivors?.[previewId] : null;
+        if (previewSv && previewSv.is_alive && !previewSv.has_activated_this_turn && previewSv.zone_id) {
+          const previewMoves = adapter.getLegalMoves(previewSv.zone_id) || [];
+          if (previewMoves.includes(zoneId)) {
+            safeRun(() => {
+              moveUndo.clear();
+              uiState.selectedActionMode = null;
+              uiState.mapTargetMode = null;
+              uiState.radialDismissedFor = null;
+              uiState.radialAnchorPos = null;
+              adapter.activateSurvivor(previewId);
+              moveUndo.performPureMove(zoneId);
+            });
+          }
+        }
+        return;
+      }
       if (!activeId || snap.current_phase !== PHASES.ACT_LOOP) return;
 
       // WS-4 & WS-2: Active non-blocking map-click skill / enchantment targeting
@@ -1931,12 +2102,24 @@ export async function mountFantasyApp() {
       const avail = adapter.getAvailableActions(activeId);
       if ((avail.legal_moves || []).includes(zoneId)) {
         safeRun(() => {
-          adapter.performAction({ type: ACTION_TYPES.MOVE, target_zone_id: zoneId });
+          moveUndo.performPureMove(zoneId);
         });
       }
     },
     onDoorClick: (doorId) => {
       const snap = adapter.getSnapshot();
+      if (!snap.active_survivor_id && snap.current_phase === PHASES.F_STATE_02_PLAYERS_PHASE && !snap.pending_input) {
+        const previewId = uiState.previewSurvivorId || uiState.inspectedSurvivorId;
+        const previewSv = previewId ? snap.survivors?.[previewId] : null;
+        if (previewSv && previewSv.is_alive && !previewSv.has_activated_this_turn) {
+          runWithSpawnTracking(() => {
+            moveUndo.clear();
+            adapter.activateSurvivor(previewId);
+            return adapter.performAction({ type: ACTION_TYPES.OPEN_DOOR, door_id: doorId });
+          });
+        }
+        return;
+      }
       if (!snap.active_survivor_id || snap.current_phase !== PHASES.ACT_LOOP) return;
       runWithSpawnTracking(() =>
         adapter.performAction({ type: ACTION_TYPES.OPEN_DOOR, door_id: doorId })
@@ -1992,6 +2175,9 @@ export async function mountFantasyApp() {
       }
 
       uiState.inspectedSurvivorId = svId;
+      if (!snap.active_survivor_id) {
+        uiState.previewSurvivorId = svId;
+      }
       if (!sv || !sv.is_alive) {
         refreshMatchView();
         return;
@@ -2008,17 +2194,19 @@ export async function mountFantasyApp() {
         refreshMatchView();
         return;
       }
-      // Clicking a ready survivor in Players Phase activates them & opens the radial menu beside them
+      // M2-7: Preview-before-lock in Players Phase (active_survivor_id === null):
+      // Clicking a ready survivor on the map ONLY previews their dashboard; never calls activateSurvivor().
       if (
         snap.current_phase === PHASES.F_STATE_02_PLAYERS_PHASE &&
+        !snap.active_survivor_id &&
         !snap.pending_input &&
         !sv.has_activated_this_turn
       ) {
+        uiState.previewSurvivorId = svId;
+        uiState.inspectedSurvivorId = svId;
         uiState.selectedActionMode = null;
         uiState.mapTargetMode = null;
-        uiState.radialDismissedFor = null;
-        uiState.radialAnchorPos = clickPos;
-        safeRun(() => adapter.activateSurvivor(svId));
+        refreshMatchView();
         return;
       }
       refreshMatchView();
@@ -2034,26 +2222,45 @@ export async function mountFantasyApp() {
     mapRenderer,
   });
 
+  const beginSurvivorAction = (svId) => {
+    const snap = adapter.getSnapshot();
+    const sv = snap.survivors?.[svId];
+    uiState.inspectedSurvivorId = svId;
+    uiState.previewSurvivorId = svId;
+    if (!sv || !sv.is_alive || sv.has_activated_this_turn) {
+      refreshMatchView();
+      return;
+    }
+    moveUndo.clear();
+    uiState.selectedActionMode = null;
+    uiState.mapTargetMode = null;
+    uiState.radialDismissedFor = null;
+    uiState.radialAnchorPos = null;
+    safeRun(() => adapter.activateSurvivor(svId));
+  };
+
   sidebar = new SidebarRenderer({
     scrollBodyEl: dom.sidebarScrollBody,
     pinnedFooterEl: dom.sidebarPinnedFooter,
     handlers: {
-      onActivateSurvivor: (svId) => {
-        const snap = adapter.getSnapshot();
-        const sv = snap.survivors?.[svId];
-        uiState.inspectedSurvivorId = svId;
-        if (!sv || !sv.is_alive || sv.has_activated_this_turn) {
-          refreshMatchView();
-          return;
-        }
-        uiState.selectedActionMode = null;
-        uiState.radialDismissedFor = null;
-        uiState.radialAnchorPos = null;
-        safeRun(() => adapter.activateSurvivor(svId));
-      },
+      onBeginSurvivorAction: beginSurvivorAction,
+      onActivateSurvivor: beginSurvivorAction,
       onInspectSurvivor: (svId) => {
         uiState.inspectedSurvivorId = svId;
+        if (!adapter.getSnapshot().active_survivor_id) {
+          uiState.previewSurvivorId = svId;
+        }
         refreshMatchView();
+      },
+      onUndoMove: () => {
+        safeRun(() => {
+          if (moveUndo.undo()) {
+            uiState.selectedActionMode = null;
+            uiState.mapTargetMode = null;
+            appendTextLog('↩ 已回退上一步純移動');
+            showActionToast('↩ 已回退上一步純移動', 'info');
+          }
+        });
       },
       onFocusRadialMenu: () => {
         uiState.radialDismissedFor = null;
@@ -2277,6 +2484,7 @@ export async function mountFantasyApp() {
       },
       onEndSurvivorActivation: () =>
         safeRun(() => {
+          moveUndo.clear();
           uiState.selectedActionMode = null;
           uiState.mapTargetMode = null;
           uiState.radialDismissedFor = null;
@@ -2288,14 +2496,17 @@ export async function mountFantasyApp() {
             .find((s) => s && s.is_alive && !s.has_activated_this_turn);
           if (nextReady) {
             uiState.inspectedSurvivorId = nextReady.id;
+            uiState.previewSurvivorId = nextReady.id;
           }
         }),
       onAdvanceZombiesPhase: () => {
+        moveUndo.clear();
         uiState.selectedActionMode = null;
         uiState.mapTargetMode = null;
         return runZombiePhaseWithVfx();
       },
       onAdvanceEndPhase: () => {
+        moveUndo.clear();
         uiState.selectedActionMode = null;
         uiState.mapTargetMode = null;
         return safeRun(() => adapter.advanceEndPhase());
@@ -2305,8 +2516,15 @@ export async function mountFantasyApp() {
   });
 
   adapter.subscribeAll((evName, payload) => {
+    moveUndo.handleEvent(evName);
     appendLog(evName, payload);
-    if (evName === EVENTS.ZOMBIE_MOVED) {
+    if (evName === EVENTS.DOOR_OPENED) {
+      if (Array.isArray(payload?.rolls) && payload.rolls.length > 0) {
+        showActionToast(formatEventLogZh(evName, payload, adapter.getSnapshot()), 'success');
+      }
+    } else if (evName === EVENTS.DOOR_OPEN_FAILED) {
+      showActionToast(formatEventLogZh(evName, payload, adapter.getSnapshot()), 'danger');
+    } else if (evName === EVENTS.ZOMBIE_MOVED) {
       if (isCapturingZombieMoves) {
         capturedZombieMoves.push({
           zombie_id: payload?.zombie_id,
@@ -2605,6 +2823,8 @@ export async function mountFantasyApp() {
       () => {
         const payload = SaveManager.load();
         if (!payload) return;
+        moveUndo.clear();
+        uiState.previewSurvivorId = null;
         adapter.loadFromSavePayload(payload);
         syncUiStateFromSnapshot();
         showScreen('match');
@@ -2632,6 +2852,8 @@ export async function mountFantasyApp() {
   });
   dom.btnWizardStart?.addEventListener('click', () => {
     safeRun(() => {
+      moveUndo.clear();
+      uiState.previewSurvivorId = null;
       adapter.startQuest(uiState.selectedQuestId, uiState.selectedSurvivors);
       showScreen('match');
     });

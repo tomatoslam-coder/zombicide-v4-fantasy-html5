@@ -53,6 +53,7 @@
           </button>
         </div>
         <div id="title-boot-status" class="title-boot-status">載入遊戲資料中…</div>
+        <div id="title-version-badge" class="title-version-badge" aria-label="版本資訊">版本：M2-7 · 更新時間：2027-01-02 21:38</div>
       </section>
     </main>
 
@@ -123,6 +124,9 @@
 
         <!-- Multi-Room Building Spawn Room-Ordering Bar -->
         <div id="building-order-bar" class="building-order-bar" hidden></div>
+
+        <!-- Non-Blocking Action Toast (Door Roll / Undo Feedback) -->
+        <div id="ui-action-toast" class="ui-action-toast" role="status" aria-live="polite" hidden></div>
 
         <!-- Collapsible Action Log Drawer -->
         <aside id="action-log-drawer" class="floating-drawer" hidden>

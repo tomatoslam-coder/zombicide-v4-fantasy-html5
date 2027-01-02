@@ -174,6 +174,8 @@ export class SidebarRenderer {
     inspectedSurvivorId = null,
     availableActions = null,
     dashboard = null,
+    canUndoMove = false,
+    undoDepth = 0,
   }) {
     if (!this.scrollBodyEl || !this.pinnedFooterEl || !snap) return;
     this.scrollBodyEl.innerHTML = '';
@@ -203,7 +205,7 @@ export class SidebarRenderer {
     titleBtn.type = 'button';
     titleBtn.addEventListener('click', () => {
       this._questExpanded = !this._questExpanded;
-      this.render({ snap, questProgress, inspectedSurvivorId, availableActions, dashboard });
+      this.render({ snap, questProgress, inspectedSurvivorId, availableActions, dashboard, canUndoMove, undoDepth });
     });
     const dangerKey = String(snap.team_max_danger_level || 'BLUE').toLowerCase();
     titleRow.append(
@@ -273,8 +275,31 @@ export class SidebarRenderer {
 
       const isActive = inspected.id === snap.active_survivor_id;
       const isDone = Boolean(inspected.has_activated_this_turn) && !isActive;
-      const statusText = !inspected.is_alive ? '陣亡' : isActive ? '行動中' : isDone ? '已完成' : '待命';
-      const statusClass = !inspected.is_alive ? 'is-dead' : isActive ? 'is-active' : isDone ? 'is-done' : 'is-ready';
+      const isPreviewReady = Boolean(
+        snap.current_phase === PHASES.F_STATE_02_PLAYERS_PHASE &&
+          !snap.active_survivor_id &&
+          !snap.pending_input &&
+          inspected.is_alive &&
+          !isDone
+      );
+      const statusText = !inspected.is_alive
+        ? '陣亡'
+        : isActive
+          ? '行動中'
+          : isDone
+            ? '已完成'
+            : isPreviewReady
+              ? '預覽中'
+              : '待命';
+      const statusClass = !inspected.is_alive
+        ? 'is-dead'
+        : isActive
+          ? 'is-active'
+          : isDone
+            ? 'is-done'
+            : isPreviewReady
+              ? 'is-preview'
+              : 'is-ready';
 
       // Top Hero Header: ◀ [Portrait + Name + Status] ▶ + ID Skill Tree Button
       const heroRow = el('div', 'sb-hero-header');
@@ -337,17 +362,38 @@ export class SidebarRenderer {
       xpWrap.append(xpTrack, xpCaption, idBtn);
       dashCard.appendChild(xpWrap);
 
-      // Compact Turn CTA (Focus Radial Menu when active only)
+      // M2-7: Preview-before-lock CTA (when Players Phase has no active survivor yet)
+      if (isPreviewReady) {
+        const beginBtn = el('button', 'btn-primary-sm sb-turn-cta sb-begin-action-btn', '▶ 開始行動');
+        beginBtn.type = 'button';
+        beginBtn.dataset.cta = 'begin-action';
+        beginBtn.dataset.survivorId = inspected.id;
+        beginBtn.addEventListener('click', () => this.handlers.onBeginSurvivorAction?.(inspected.id));
+        dashCard.appendChild(beginBtn);
+      }
+
+      // Compact Turn CTA (Focus Radial Menu + Pure-Move Undo when active)
       if (
         availableActions?.is_active_turn &&
         inspected.id === snap.active_survivor_id &&
         !snap.pending_input
       ) {
+        const ctaRow = el('div', 'sb-turn-cta-row');
         const focusRadialBtn = el('button', 'btn-secondary-sm sb-turn-cta', '🎯 行動選單');
         focusRadialBtn.type = 'button';
         focusRadialBtn.dataset.cta = 'focus-radial';
         focusRadialBtn.addEventListener('click', () => this.handlers.onFocusRadialMenu?.());
-        dashCard.appendChild(focusRadialBtn);
+        ctaRow.appendChild(focusRadialBtn);
+
+        if (canUndoMove) {
+          const undoBtn = el('button', 'btn-secondary-sm sb-undo-btn', '↩ 回退一步');
+          undoBtn.type = 'button';
+          undoBtn.dataset.cta = 'undo-move';
+          undoBtn.title = `回退上一步純移動（可回退 ${undoDepth} 步）`;
+          undoBtn.addEventListener('click', () => this.handlers.onUndoMove?.());
+          ctaRow.appendChild(undoBtn);
+        }
+        dashCard.appendChild(ctaRow);
 
         const enchantAct = (availableActions.actions || []).find((a) => a.type === ACTION_TYPES.ENCHANT);
         const enchCards = resolveEnchantmentCards(inspected, enchantAct);

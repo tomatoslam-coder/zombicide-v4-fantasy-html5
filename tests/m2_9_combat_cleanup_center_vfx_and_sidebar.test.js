@@ -271,5 +271,5 @@ test('M2-9-03: Sidebar redundant Start buttons removed, AP single-line nowrap, a
   assert.ok(resetMatches.length >= 8, `Expected >=8 selectedActionMode resets, got ${resetMatches.length}`);
 
   const swSrc = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.match(swSrc, /CACHE_NAME\s*=\s*['"]zombicide-fantasy-v9['"]/);
+  assert.match(swSrc, /CACHE_NAME\s*=\s*['"]zombicide-fantasy-v(?:1\d|9)['"]/);
 });
